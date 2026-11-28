@@ -89,3 +89,6 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .lesson-card.done{background:#f3faf5;border-color:#cfe6d6}
 .lesson-card.burned{background:#fff8f4;border-color:#f1d5c6}
 .lesson-card.moved{background:#f4f8fd;border-color:#d4e2f2}
+
+.lesson-history-item{width:100%;border:0;background:transparent;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.lesson-history-item:hover{background:var(--bg)}
