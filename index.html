@@ -59,12 +59,10 @@
    <div class="student-main">
     <div class="student-profile-grid">
      <section class="profile-tile profile-summary">
-      <div class="profile-title-row"><strong id="studentDetailName">Валерия</strong><button class="btn" id="backStudents">← Ученики</button></div>
+      <div class="profile-title-row"><strong id="studentDetailName">Валерия</strong></div>
       <label class="compact-field"><span>Статус</span><select class="select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select></label>
-      <div class="compact-field days-field"><span>Дни недели</span><div class="day-multiselect" id="studentDayOptions">
-       <label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label>
-      </div></div>
-      <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><strong id="profilePackageSize">8 занятий</strong><span>Стоимость</span><strong id="profilePackagePrice">Не указана</strong></div>
+      <div class="compact-field days-field"><span>Дни недели</span><div class="multi-wrap student-days-wrap" id="studentDayOptions"><button type="button" class="multi-trigger" id="studentDaysTrigger"><span id="studentDaysLabel">Выбрать дни</span><span class="multi-arrow">⌄</span></button><div class="multi-menu student-days-menu"><label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label></div></div></div>
+      <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><select id="profilePackageSize" class="select profile-package-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><span>Стоимость</span><label class="price-input-wrap"><input type="number" id="profilePackagePrice" min="0" step="1" placeholder="0"><span>руб.</span></label></div>
       <div class="schedule-rows-heading">Расписание занятий</div>
       <div id="studentScheduleEditor" class="student-schedule-editor"></div>
       <div class="schedule-date-fields"><label>Начало действия расписания<input type="date" id="scheduleStartDate"></label><label>Заполнить историю с<input type="date" id="historyStartDate"></label></div>
@@ -93,7 +91,7 @@
     </div>
    </div>
    <aside class="right-column student-sidebar">
-    <div class="panel"><div class="calendar-head"><button type="button" data-mini-month="prev" data-mini-calendar="student">‹</button><span id="studentMiniCalendarTitle"></span><button type="button" data-mini-month="next" data-mini-calendar="student">›</button></div><div class="calendar-grid mini-calendar" id="studentMiniCalendar"></div></div>
+    <button class="btn student-back-button" id="backStudents" type="button">← Ученики</button><div class="panel"><div class="calendar-head"><button type="button" data-mini-month="prev" data-mini-calendar="student">‹</button><span id="studentMiniCalendarTitle"></span><button type="button" data-mini-month="next" data-mini-calendar="student">›</button></div><div class="calendar-grid mini-calendar" id="studentMiniCalendar"></div></div>
     <button class="btn package-history-button" type="button" id="showPackageHistory">История абонементов</button>
    </aside>
   </div>
@@ -104,6 +102,7 @@
  <section class="page" id="settings">
   <div class="settings-wrap">
    <div class="panel"><h2>Рабочие дни недели</h2><p class="muted">Выберите дни, которые должны отображаться в расписании.</p><div class="workday-options"><label><input type="checkbox" data-workday="Пн" checked> Пн</label><label><input type="checkbox" data-workday="Вт" checked> Вт</label><label><input type="checkbox" data-workday="Ср" checked> Ср</label><label><input type="checkbox" data-workday="Чт" checked> Чт</label><label><input type="checkbox" data-workday="Пт" checked> Пт</label><label><input type="checkbox" data-workday="Сб" > Сб</label><label><input type="checkbox" data-workday="Вс" > Вс</label></div></div>
+   <div class="panel"><h2>Варианты абонементов</h2><p class="muted">Стандартные варианты: 8 и 12 занятий. Здесь можно добавить дополнительные.</p><div class="package-option-editor"><input type="number" id="newPackageOption" min="1" step="1" placeholder="Количество занятий"><button class="btn primary" type="button" id="addPackageOption">Добавить вариант</button></div><div id="packageOptionsList" class="package-options-list"></div></div>
    <div class="panel"><h2>Цвет интерфейса</h2><div class="theme-options"><button class="theme-choice" data-theme="lilac"><i class="swatch" style="--swatch:#8b70ad"></i>Лиловый</button><button class="theme-choice" data-theme="blue"><i class="swatch" style="--swatch:#77a9d8"></i>Голубой</button><button class="theme-choice" data-theme="mint"><i class="swatch" style="--swatch:#58b69f"></i>Мятный</button></div></div>
    <div class="panel"><h2>Правила переносов и отмен</h2><textarea placeholder="Пропишите свои правила"></textarea></div>
    <div class="panel"><h2>Отпуск преподавателя</h2><div class="vacation-row"><label>С<input type="date" id="vacFrom"></label><label>До<input type="date" id="vacTo"></label><button class="btn primary" id="addVacation">Добавить отпуск</button></div><div class="vacation-list" id="vacationList"></div></div>
