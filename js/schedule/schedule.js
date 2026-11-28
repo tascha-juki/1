@@ -123,7 +123,7 @@ function renderStudentHistory(){
   const meta=statusMeta[item.status]||statusMeta["Не отмечено"];
   const date=item.date.split("-").reverse().join(".");
   const moved=item.status==="Перенесено"?"<small>Исходно: "+item.originalDate.split("-").reverse().join(".")+" · "+item.originalStart+"–"+item.originalEnd+"</small>":"";
-  return '<div class="lesson-history-item"><span class="history-status '+meta.className+'">'+meta.symbol+'</span><div><strong>'+date+'</strong><span>'+item.start+'–'+item.end+'</span>'+moved+'</div><em>'+item.status+'</em></div>';
+  return '<button type="button" class="lesson-history-item" data-open-lesson="'+item.id+'"><span class="history-status '+meta.className+'">'+meta.symbol+'</span><div><strong>'+date+'</strong><span>'+item.start+'–'+item.end+'</span>'+moved+'</div><em>'+item.status+'</em></button>';
  }).join("")+'</div>':'<p class="muted">История занятий пока пуста.</p>';
 }
 
