@@ -24,15 +24,9 @@
  <section class="page active" id="home">
   <div class="layout">
    <div class="panel">
-    <div class="toolbar"><strong>Расписание</strong><div class="view-switch"><button class="active" data-view="board">Доска</button><button data-view="calendar">Календарь</button></div><button class="btn">‹</button><button class="btn">Сегодня</button><button class="btn">›</button><button class="btn primary">+ Добавить занятие</button></div>
-    <div class="week" id="boardView">
-     <div class="day"><div class="day-title">ПН</div><div class="lesson"><strong>Валерия</strong><small>60 мин.</small><time>11:00–12:00</time></div><div class="lesson"><strong>Мария</strong><small>60 мин.</small><time>12:30–13:30</time></div><div class="lesson"><strong>Ася</strong><small>60 мин.</small><time>16:00–17:00</time></div><div class="lesson"><strong>Оля</strong><small>60 мин.</small><time>17:30–18:30</time></div></div>
-     <div class="day"><div class="day-title">ВТ</div><div class="lesson"><strong>Мария</strong><small>60 мин.</small><time>12:30–13:30</time></div></div>
-     <div class="day"><div class="day-title">СР</div><div class="lesson"><strong>Ася</strong><small>60 мин.</small><time>16:00–17:00</time></div><div class="lesson"><strong>Влад</strong><small>60 мин.</small><time>19:00–20:00</time></div></div>
-     <div class="day"><div class="day-title">ЧТ</div><div class="lesson"><strong>Валерия</strong><small>60 мин.</small><time>11:00–12:00</time></div><div class="lesson"><strong>Мария</strong><small>60 мин.</small><time>12:30–13:30</time></div></div>
-     <div class="day"><div class="day-title">ПТ</div><div class="lesson"><strong>Оля</strong><small>60 мин.</small><time>17:30–18:30</time></div><div class="lesson"><strong>Артём</strong><small>60 мин.</small><time>20:00–21:00</time></div></div>
-    </div>
-    <div class="calendar-view" id="calendarView"><div class="calendar-grid"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span></div></div>
+    <div class="toolbar"><strong>Расписание</strong><div class="view-switch"><button class="active" data-view="board">Доска</button><button data-view="calendar">Календарь</button></div></div>
+    <div class="week" id="boardView"></div>
+    <div class="calendar-view" id="calendarView"></div>
    </div>
    <aside class="right-column">
     <div class="panel"><div class="calendar-head"><button>‹</button><span>Ноябрь 2026</span><button>›</button></div><div class="calendar-grid"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span><span></span><span></span><span></span><span></span><span></span><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span class="selected">27</span><span>28</span><span>29</span><span>30</span></div></div>
@@ -82,7 +76,7 @@
     <div class="panel"><div class="subscription"><div class="sub-head"><div><h2>Активный абонемент № 2</h2><span class="muted">02.11.26 – 12.12.26</span></div><strong>Стоимость — 16 000 руб.</strong></div><div class="lesson-balls"><span class="ball">1</span><span class="ball">2</span><span class="ball">3</span><span class="ball">4</span><span class="ball">5</span><span class="ball">6</span><span class="ball">7</span><span class="ball">8</span></div><div class="stats"><div>Проведено<br><b>8</b></div><div>Сгорело<br><b>0</b></div><div>Осталось<br><b>0</b></div></div></div></div>
     <div class="panel"><div class="tabs"><button class="active" data-tab="rulesTab">Правила отмен/переносов</button><button data-tab="historyTab">История абонементов</button></div><div class="tab-content active" id="rulesTab">Правила отмен и переносов, заданные преподавателем.</div><div class="tab-content" id="historyTab">История абонементов ученика.</div></div>
    </div>
-   <aside class="right-column"><div class="panel"><div class="calendar-head"><button>‹</button><span>Ноябрь 2026</span><button>›</button></div><div class="calendar-grid"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span><span></span><span></span><span></span><span></span><span></span><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span class="selected">27</span><span>28</span><span>29</span><span>30</span></div></div><div class="panel"><h3>Отпуск преподавателя</h3><p>• с 26.12.26 — до 10.01.27</p><p>• 08.03.27</p></div></aside>
+   <aside class="right-column"><div class="panel"><div class="calendar-head"><button>‹</button><span>Ноябрь 2026</span><button>›</button></div><div class="calendar-grid"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span><span></span><span></span><span></span><span></span><span></span><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span class="selected">27</span><span>28</span><span>29</span><span>30</span></div></div><div class="panel"><h3>Отпуск преподавателя</h3><div id="vacationSummary"></div></div></aside>
   </div>
  </section>
 
@@ -99,6 +93,22 @@
  <section class="page" id="account">
   <div class="panel account-form"><h2>Настройки аккаунта</h2><div style="display:flex;align-items:center;gap:14px"><div class="avatar" id="accountAvatar" style="width:64px;height:64px;font-size:25px">Ф</div><label>Фото профиля<input type="file" id="photoInput" accept="image/*"></label></div><div><div class="muted" style="margin-bottom:8px">Или выберите эмодзи</div><div class="emoji-row"><button class="emoji-choice active">Ф</button><button class="emoji-choice">🌸</button><button class="emoji-choice">🌿</button><button class="emoji-choice">📚</button><button class="emoji-choice">✨</button></div></div><label>Имя<input type="text" id="firstName" value="Имя"></label><label>Фамилия<input type="text" id="lastName" value="Фамилия"></label><button class="btn primary" id="saveAccount">Сохранить</button></div>
  </section>
+
+ <div class="lesson-modal" id="lessonModal" aria-hidden="true">
+  <form class="lesson-form" id="lessonForm">
+   <div class="lesson-form-head"><h2 id="lessonModalTitle">Занятие</h2><button class="btn" type="button" id="closeLessonModal">Закрыть</button></div>
+   <p class="muted" id="lessonOriginalTime"></p>
+   <label>Статус занятия
+    <select id="lessonStatus"><option>Не отмечено</option><option>Проведено</option><option>Сгорело</option><option>Перенесено</option></select>
+   </label>
+   <div class="lesson-transfer-fields" id="lessonTransferFields">
+    <label>Новая дата<input type="date" id="lessonNewDate"></label>
+    <label>Начало<input type="time" id="lessonNewStart"></label>
+    <label>Окончание<input type="time" id="lessonNewEnd"></label>
+   </div>
+   <div class="lesson-form-actions"><button class="btn primary" type="submit">Сохранить</button></div>
+  </form>
+ </div>
 </main>
 </div>
 <script type="module" src="js/app.js"></script>
