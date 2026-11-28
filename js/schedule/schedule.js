@@ -1,4 +1,4 @@
-import {studentRecords,lessonRecords,weekdays,formatLocalDate,isVacationDate} from "../data.js";
+import {studentRecords,lessonRecords,weekdays,formatLocalDate,parseLocalDate,isVacationDate,getScheduleForDate} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 
 let activeLessonId=null;
@@ -147,6 +147,19 @@ function renderSchedule(){
  renderMiniCalendars();
 }
 
+function hasScheduleConflict(lesson,date,start,end){
+ const dayDate=parseLocalDate(date);
+ if(!dayDate)return true;
+ const day=weekdays[(dayDate.getDay()+6)%7];
+ for(const student of studentRecords){
+  if(student.id===lesson.studentId&&date===lesson.originalDate)continue;
+  const slot=getScheduleForDate(student,date).find(item=>item.day===day);
+  if(!slot)continue;
+  if(student.id===lesson.studentId)return true;
+  if(start<slot.end&&end>slot.start)return true;
+ }
+ return lessonRecords.some(item=>item.id!==lesson.id&&item.date===date&&start<item.end&&end>item.start);
+}
 function openLesson(id){
  const lesson=lessonRecords.find(item=>item.id===id);
  if(!lesson)return;
@@ -201,8 +214,7 @@ export function initSchedule(){
    const start=document.getElementById("lessonNewStart").value;
    const end=document.getElementById("lessonNewEnd").value;
    if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
-   const conflict=lessonRecords.some(item=>item.id!==lesson.id&&item.studentId===lesson.studentId&&item.date===date);
-   if(conflict){alert("У ученика уже есть занятие в выбранную дату. Выберите другой день.");return}
+   if(hasScheduleConflict(lesson,date,start,end)){alert("В выбранные дату и время уже есть занятие или оно пересекается с другим уроком. Выберите другое время.");return}
    lesson.date=date;lesson.start=start;lesson.end=end;
   }
   lesson.status=status;
