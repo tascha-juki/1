@@ -84,3 +84,8 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .history-status.burned{background:#fff0e8;color:#a84e24}
 .history-status.moved{background:#e9f1fb;color:#376a9c}
 @media(max-width:560px){.student-schedule-row{grid-template-columns:48px minmax(80px,1fr) 8px minmax(80px,1fr);gap:5px}.schedule-actions .btn{font-size:12px;padding:8px}.lesson-history-item{grid-template-columns:24px minmax(0,1fr)}.lesson-history-item em{grid-column:2}}
+
+.calendar-grid .today{background:var(--accent);color:#fff;border-radius:50%;font-weight:700}
+.lesson-card.done{background:#f3faf5;border-color:#cfe6d6}
+.lesson-card.burned{background:#fff8f4;border-color:#f1d5c6}
+.lesson-card.moved{background:#f4f8fd;border-color:#d4e2f2}
