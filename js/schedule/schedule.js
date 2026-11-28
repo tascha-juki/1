@@ -25,15 +25,16 @@ function addDays(date,amount){
 
 function ensureWeekLessons(){
  let changed=false;
- const today=formatLocalDate(new Date());
  const start=mondayOf(new Date());
  for(let i=0;i<7;i++){
   const date=formatLocalDate(addDays(start,i));
-  if(date<today||isVacationDate(date))continue;
+  if(isVacationDate(date))continue;
   studentRecords.forEach(student=>{
-   const activeFrom=student.scheduleStartDate||today;
-   if(date<activeFrom)return;
-   const slot=(student.schedule||[]).find(item=>item.day===weekdays[i]);
+   let schedule=getScheduleForDate(student,date);
+   if(!student.scheduleStartDate&&!(student.scheduleVersions||[]).length){
+    schedule=student.schedule||[];
+   }
+   const slot=(schedule||[]).find(item=>item.day===weekdays[i]);
    if(!slot||lessonRecords.some(item=>item.studentId===student.id&&(item.date===date||item.originalDate===date)))return;
    lessonRecords.push({
     id:"lesson-"+student.id+"-"+date,
