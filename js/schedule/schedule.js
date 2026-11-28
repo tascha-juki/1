@@ -1,4 +1,4 @@
-import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,parseLocalDate,isVacationDate,getScheduleForDate} from "../data.js";
+import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 
 let activeLessonId=null;
@@ -24,6 +24,7 @@ function addDays(date,amount){
 }
 
 function ensureWeekLessons(){
+ let changed=false;
  const today=formatLocalDate(new Date());
  const start=mondayOf(new Date());
  for(let i=0;i<7;i++){
@@ -40,8 +41,10 @@ function ensureWeekLessons(){
     originalDate:date,originalStart:slot.start,originalEnd:slot.end,
     status:"Не отмечено"
    });
+   changed=true;
   });
  }
+ if(changed)saveAppData();
 }
 
 function statusButton(lesson){
@@ -223,6 +226,7 @@ export function initSchedule(){
    lesson.date=date;lesson.start=start;lesson.end=end;
   }
   lesson.status=status;
+  saveAppData();
   closeLesson();
   renderSchedule();
  });
