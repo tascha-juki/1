@@ -70,7 +70,7 @@ function renderBoard(){
 function renderCalendar(){
  const host=document.getElementById("calendarView");
  const start=mondayOf(new Date());
- const hours=Array.from({length:16},(_,i)=>i+7);
+ const hours=Array.from({length:13},(_,i)=>i+10);
  const headers=weekdays.map((day,index)=>{
   const date=addDays(start,index);
   return '<div class="time-day-head '+(formatLocalDate(date)===formatLocalDate(new Date())?"is-today":"")+'"><strong>'+day+'</strong><span>'+date.getDate()+'</span></div>';
@@ -82,7 +82,7 @@ function renderCalendar(){
    const student=studentRecords.find(item=>item.id===lesson.studentId);
    if(!student)return "";
    const [sh,sm]=lesson.start.split(":").map(Number),[eh,em]=lesson.end.split(":").map(Number);
-   const top=((sh-7)*60+sm),height=Math.max(28,(eh*60+em)-(sh*60+sm));
+   const top=((sh-10)*60+sm),height=Math.max(28,(eh*60+em)-(sh*60+sm));
    const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
    return '<button type="button" class="calendar-event '+meta.className+'" data-open-lesson="'+lesson.id+'" style="top:'+top+'px;height:'+height+'px"><span>'+meta.symbol+'</span><strong>'+escapeStudentText(student.name)+'</strong><small>'+lesson.start+'–'+lesson.end+'</small></button>';
   }).join("");
