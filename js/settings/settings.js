@@ -1,4 +1,4 @@
-import {themes,vacationPeriods,weekdays,selectedWorkdays} from "../data.js";
+import {themes,vacationPeriods,weekdays,selectedWorkdays,saveAppData} from "../data.js";
 import {refreshSchedule} from "../schedule/schedule.js";
 
 function formatDate(value){
@@ -28,6 +28,7 @@ export function initSettings(){
    if(input.checked&&!selectedWorkdays.includes(day))selectedWorkdays.push(day);
    if(!input.checked){const index=selectedWorkdays.indexOf(day);if(index>=0)selectedWorkdays.splice(index,1);}
    selectedWorkdays.sort((a,b)=>weekdays.indexOf(a)-weekdays.indexOf(b));
+   saveAppData();
    refreshSchedule();
   });
  });
@@ -46,6 +47,7 @@ export function initSettings(){
    return;
   }
   vacationPeriods.push({from,to});
+  saveAppData();
   renderVacations();
   document.getElementById("vacFrom").value="";
   document.getElementById("vacTo").value="";
