@@ -1,4 +1,22 @@
-import {themes} from "../data.js";
+import {themes,vacationPeriods} from "../data.js";
+
+function formatDate(value){
+ const [year,month,day]=value.split("-");
+ return day+"."+month+"."+year.slice(-2);
+}
+
+function renderVacations(){
+ const html=vacationPeriods
+  .slice()
+  .sort((a,b)=>a.from.localeCompare(b.from))
+  .map(item=>"<p>• "+formatDate(item.from)+(item.from===item.to?"":" — "+formatDate(item.to))+"</p>")
+  .join("")||'<p class="muted">Даты отпуска не добавлены.</p>';
+ const settingsList=document.getElementById("vacationList");
+ const summary=document.getElementById("vacationSummary");
+ if(settingsList)settingsList.innerHTML=html;
+ if(summary)summary.innerHTML=html;
+}
+
 export function initSettings(){
  document.querySelectorAll("[data-theme]").forEach(b=>b.addEventListener("click",()=>{
   const v=themes[b.dataset.theme];
@@ -9,8 +27,15 @@ export function initSettings(){
  document.getElementById("addVacation").addEventListener("click",()=>{
   const from=document.getElementById("vacFrom").value,to=document.getElementById("vacTo").value;
   if(!from||!to){alert("Укажите обе даты отпуска.");return}
-  const item=document.createElement("p");
-  item.textContent="• "+from+" — "+to;
-  document.getElementById("vacationList").appendChild(item);
+  if(from>to){alert("Дата окончания отпуска не может быть раньше даты начала.");return}
+  if(vacationPeriods.some(v=>from<=v.to&&to>=v.from)){
+   alert("Этот период пересекается с уже добавленным отпуском.");
+   return;
+  }
+  vacationPeriods.push({from,to});
+  renderVacations();
+  document.getElementById("vacFrom").value="";
+  document.getElementById("vacTo").value="";
  });
+ renderVacations();
 }
