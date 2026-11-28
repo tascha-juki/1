@@ -48,7 +48,7 @@
     <label>Статус<select id="newStudentStatus"><option>Активный</option><option>На паузе</option></select></label>
     <label>Уроков в неделю<select id="newStudentFrequency"><option value="2">2</option><option value="3">3</option></select></label>
     <label>Абонемент<select id="newStudentPackage"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></label>
-    <div class="days-field"><div style="font-size:13px;color:var(--muted);margin-bottom:7px">Дни недели</div><div class="student-days" id="newStudentDays"><label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label></div></div>
+    <div class="days-field"><div style="font-size:13px;color:var(--muted);margin-bottom:7px">Дни недели</div><div class="student-days" id="newStudentDays"><label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label></div><div id="newStudentScheduleTimes" class="new-student-schedule-times"></div></div>
    </div>
    <div class="student-form-actions"><button class="btn" type="button" id="cancelAddStudent">Отмена</button><button class="btn primary" type="submit">Создать ученика</button></div>
   </form>
@@ -62,7 +62,7 @@
      <div class="student-info">
       <div class="student-basic-info">
        <div class="field"><span class="field-label">Статус ученика</span><select class="select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select></div>
-       <div class="field"><span class="field-label">Дни недели</span><div class="multi-wrap" id="daysMulti"><button class="multi-trigger" type="button"><span class="chips" id="dayChips"></span><span class="multi-arrow">⌄</span></button><div class="multi-menu" id="daysMenu"></div></div></div>
+       <div class="field schedule-editor-field"><span class="field-label">Расписание занятий</span><div id="studentScheduleEditor" class="student-schedule-editor"></div></div><div class="field"><span class="field-label">Начало действия расписания</span><input type="date" id="scheduleStartDate"></div><div class="schedule-actions"><button class="btn primary" type="button" id="saveStudentSchedule">Сохранить расписание</button><button class="btn" type="button" id="generateStudentHistory">Заполнить историю</button></div>
        <div class="field"><span class="field-label">Уроков в неделю</span><select class="select" id="lessonsPerWeek"><option value="2">2</option><option value="3">3</option></select></div>
        <div class="field"><span class="field-label">Абонемент</span><select class="select" id="packageSize"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></div>
       </div>
