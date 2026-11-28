@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,generatePastLessons,formatLocalDate,saveAppData} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,generatePastLessons,formatLocalDate,isVacationDate,saveAppData} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule} from "../schedule/schedule.js";
 
@@ -243,12 +243,15 @@ function makePackageDates(firstDate,schedule,count){
  if(Number.isNaN(start.getTime())||formatLocalDate(start)!==firstDate)throw new Error("Укажите корректную дату первого занятия.");
  const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
  if(!schedule.some(item=>item.day===dayLabels[start.getDay()]))throw new Error("Дата первого занятия должна совпадать с одним из выбранных дней недели.");
+ if(isVacationDate(firstDate))throw new Error("Дата первого занятия попадает на отпуск преподавателя. Выберите другую дату.");
  const dates=[];
  const cursor=new Date(start);
- for(let guard=0;dates.length<count&&guard<120;guard++,cursor.setDate(cursor.getDate()+1)){
+ for(let guard=0;dates.length<count&&guard<180;guard++,cursor.setDate(cursor.getDate()+1)){
+  const date=formatLocalDate(cursor);
+  if(isVacationDate(date))continue;
   const day=dayLabels[cursor.getDay()];
   const slot=schedule.find(item=>item.day===day);
-  if(slot)dates.push({date:formatLocalDate(cursor),start:slot.start,end:slot.end});
+  if(slot)dates.push({date,start:slot.start,end:slot.end});
  }
  if(dates.length!==count)throw new Error("Не удалось рассчитать все даты абонемента.");
  return dates;
@@ -352,6 +355,9 @@ function saveNewPackage(){
  const firstDate=document.getElementById("newPackageFirstDate").value;
  const first=new Date(firstDate+"T00:00:00");
  const end=new Date(first);end.setDate(end.getDate()+39);
+ for(let day=new Date(first);day<=end;day.setDate(day.getDate()+1)){
+  if(isVacationDate(formatLocalDate(day)))end.setDate(end.getDate()+1);
+ }
  const pkg={
   id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),
   price:document.getElementById("newPackagePrice").value===""?null:Number(document.getElementById("newPackagePrice").value),
