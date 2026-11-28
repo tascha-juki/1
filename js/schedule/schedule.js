@@ -32,7 +32,7 @@ function ensureWeekLessons(){
    const activeFrom=student.scheduleStartDate||today;
    if(date<activeFrom)return;
    const slot=(student.schedule||[]).find(item=>item.day===weekdays[i]);
-   if(!slot||lessonRecords.some(item=>item.studentId===student.id&&item.date===date))return;
+   if(!slot||lessonRecords.some(item=>item.studentId===student.id&&(item.date===date||item.originalDate===date)))return;
    lessonRecords.push({
     id:"lesson-"+student.id+"-"+date,
     studentId:student.id,date,start:slot.start,end:slot.end,
@@ -90,10 +90,25 @@ function renderCalendar(){
  host.innerHTML='<div class="week-calendar"><div class="time-header"><div></div>'+headers+'</div><div class="time-body"><div class="time-labels">'+labels+'</div><div class="time-columns">'+columns+'</div></div></div>';
 }
 
+
+function renderStudentHistory(){
+ const host=document.getElementById("historyTab");
+ const studentId=document.getElementById("student-card").dataset.studentId;
+ if(!host||!studentId)return;
+ const records=lessonRecords.filter(item=>item.studentId===studentId).sort((a,b)=>b.date.localeCompare(a.date)||b.start.localeCompare(a.start));
+ host.innerHTML=records.length?'<div class="lesson-history-list">'+records.map(item=>{
+  const meta=statusMeta[item.status]||statusMeta["Не отмечено"];
+  const date=item.date.split("-").reverse().join(".");
+  const moved=item.status==="Перенесено"?"<small>Исходно: "+item.originalDate.split("-").reverse().join(".")+" · "+item.originalStart+"–"+item.originalEnd+"</small>":"";
+  return '<div class="lesson-history-item"><span class="history-status '+meta.className+'">'+meta.symbol+'</span><div><strong>'+date+'</strong><span>'+item.start+'–'+item.end+'</span>'+moved+'</div><em>'+item.status+'</em></div>';
+ }).join("")+'</div>':'<p class="muted">История занятий пока пуста.</p>';
+}
+
 function renderSchedule(){
  ensureWeekLessons();
  renderBoard();
  renderCalendar();
+ renderStudentHistory();
 }
 
 function openLesson(id){
