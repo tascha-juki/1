@@ -19,6 +19,7 @@ export const weekdays=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
 export const selectedWorkdays=["Пн","Вт","Ср","Чт","Пт"];
 export const lessonRecords=[];
 export const vacationPeriods=[];
+export const packageOptions=[8,12];
 
 const STORAGE_KEY="teacherCabinetDataV1";
 
@@ -32,6 +33,7 @@ export function loadAppData(){
   if(Array.isArray(saved.lessons)){lessonRecords.splice(0,lessonRecords.length,...saved.lessons);}
   if(Array.isArray(saved.vacations)){vacationPeriods.splice(0,vacationPeriods.length,...saved.vacations);}
   if(Array.isArray(saved.workdays)){selectedWorkdays.splice(0,selectedWorkdays.length,...saved.workdays);}
+  if(Array.isArray(saved.packageOptions)){packageOptions.splice(0,packageOptions.length,...saved.packageOptions.map(Number).filter(value=>Number.isInteger(value)&&value>0));}
   return true;
  }catch(error){
   console.warn("Не удалось загрузить сохранённые данные приложения.",error);
@@ -46,7 +48,8 @@ export function saveAppData(){
    students:studentRecords,
    lessons:lessonRecords,
    vacations:vacationPeriods,
-   workdays:selectedWorkdays
+   workdays:selectedWorkdays,
+   packageOptions
   }));
   return true;
  }catch(error){
@@ -64,6 +67,12 @@ export const themes={
 export function formatLocalDate(date){
  const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");
  return y+"-"+m+"-"+d;
+}
+
+export function formatDisplayDate(value){
+ if(!value)return "";
+ const [year,month,day]=value.split("-");
+ return day+"."+month+"."+year;
 }
 
 export function parseLocalDate(value){
