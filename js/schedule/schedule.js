@@ -1,4 +1,4 @@
-import {studentRecords,lessonRecords,weekdays,formatLocalDate,parseLocalDate,isVacationDate,getScheduleForDate} from "../data.js";
+import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,parseLocalDate,isVacationDate,getScheduleForDate} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 
 let activeLessonId=null;
@@ -59,7 +59,10 @@ function lessonCard(lesson){
 function renderBoard(){
  const host=document.getElementById("boardView");
  const start=mondayOf(new Date());
- host.innerHTML=weekdays.slice(0,5).map((day,index)=>{
+ const visibleDays=weekdays.filter(day=>selectedWorkdays.includes(day));
+ host.style.gridTemplateColumns="repeat("+visibleDays.length+",minmax(105px,1fr))";
+ host.innerHTML=visibleDays.map(day=>{
+  const index=weekdays.indexOf(day);
   const date=formatLocalDate(addDays(start,index));
   const dayLessons=lessonRecords.filter(item=>item.date===date).sort((a,b)=>a.start.localeCompare(b.start));
   const today=date===formatLocalDate(new Date());
@@ -71,12 +74,14 @@ function renderCalendar(){
  const host=document.getElementById("calendarView");
  const start=mondayOf(new Date());
  const hours=Array.from({length:13},(_,i)=>i+10);
- const headers=weekdays.map((day,index)=>{
-  const date=addDays(start,index);
+ const visibleDays=weekdays.filter(day=>selectedWorkdays.includes(day));
+ const headers=visibleDays.map((day,index)=>{
+  const date=addDays(start,weekdays.indexOf(day));
   return '<div class="time-day-head '+(formatLocalDate(date)===formatLocalDate(new Date())?"is-today":"")+'"><strong>'+day+'</strong><span>'+date.getDate()+'</span></div>';
  }).join("");
  const labels=hours.map(hour=>'<div class="time-label">'+String(hour).padStart(2,"0")+':00</div>').join("");
- const columns=weekdays.map((day,index)=>{
+ const columns=visibleDays.map(day=>{
+  const index=weekdays.indexOf(day);
   const date=formatLocalDate(addDays(start,index));
   const events=lessonRecords.filter(item=>item.date===date).map(lesson=>{
    const student=studentRecords.find(item=>item.id===lesson.studentId);
@@ -88,7 +93,7 @@ function renderCalendar(){
   }).join("");
   return '<div class="time-day-column">'+events+'</div>';
  }).join("");
- host.innerHTML='<div class="week-calendar"><div class="time-header"><div></div>'+headers+'</div><div class="time-body"><div class="time-labels">'+labels+'</div><div class="time-columns">'+columns+'</div></div></div>';
+ host.innerHTML='<div class="week-calendar"><div class="time-header" style="grid-template-columns:48px repeat('+visibleDays.length+',minmax(85px,1fr))"><div></div>'+headers+'</div><div class="time-body"><div class="time-labels">'+labels+'</div><div class="time-columns" style="grid-template-columns:repeat('+visibleDays.length+',minmax(85px,1fr))">'+columns+'</div></div></div>';
 }
 
 
