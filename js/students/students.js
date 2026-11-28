@@ -6,6 +6,7 @@ let currentStudent=studentRecords[0];
 let navigateToPage;
 let calculatedPackageDates=[];
 let packageScheduleDraft=[];
+let activationPromptedFor=null;
 
 function renderStudentGroups(){
  const host=document.getElementById("studentsAll");
@@ -466,6 +467,16 @@ export function initStudents(openPage){
  const closeHistory=()=>{document.getElementById("packageHistoryModal").classList.remove("open");document.getElementById("packageHistoryModal").setAttribute("aria-hidden","true")};
  document.getElementById("closePackageHistory").addEventListener("click",closeHistory);
  document.getElementById("packageHistoryModal").addEventListener("click",event=>{if(event.target.id==="packageHistoryModal")closeHistory()});
- document.addEventListener("schedule-rendered",()=>{if(currentStudent&&document.getElementById("student-card").classList.contains("active"))renderActivePackage()});
+ document.addEventListener("schedule-rendered",()=>{
+  if(!currentStudent||!document.getElementById("student-card").classList.contains("active"))return;
+  renderActivePackage();
+  if(document.getElementById("packageHistoryModal").classList.contains("open"))renderPackageHistory();
+  const active=getActivePackage();
+  const pending=(currentStudent.packages||[]).find(item=>item.status==="Ожидает активации");
+  if(active&&pending&&packageCounts(active).used>=Number(active.size)&&activationPromptedFor!==active.id){
+   activationPromptedFor=active.id;
+   if(confirm("Все занятия абонемента № "+active.number+" использованы. Активировать следующий оплаченный абонемент № "+pending.number+"?"))activatePackage(pending.id);
+  }
+ });
  renderStudentGroups();
 }
