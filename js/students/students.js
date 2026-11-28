@@ -89,7 +89,7 @@ function saveStudentSchedule(){
  if(changed&&futureLessons){
   const answer=prompt("С какой даты применить новое расписание? Введите дату в формате ГГГГ-ММ-ДД.",effectiveDate);
   if(answer===null)return;
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
   const parsed=new Date(answer+"T00:00:00");
   if(Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer){alert("Укажите существующую календарную дату.");return}
   if(answer<today){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
@@ -103,7 +103,7 @@ function saveStudentSchedule(){
    const answer=prompt("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
    if(answer===null)return;
    const parsed=new Date(answer+"T00:00:00");
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(answer)||Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer||answer>=effectiveDate){alert("Укажите корректную дату начала прежнего расписания, которая раньше даты нового расписания.");return}
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)||Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer||answer>=effectiveDate){alert("Укажите корректную дату начала прежнего расписания, которая раньше даты нового расписания.");return}
    firstDate=answer;
   }
   versions.push({from:firstDate,schedule:previousSchedule});
