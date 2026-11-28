@@ -1,4 +1,4 @@
-import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js";
+import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 
 let activeLessonId=null;
@@ -146,8 +146,8 @@ function renderStudentHistory(){
  const records=allRecords.filter(item=>item.originalDate<=today).sort((a,b)=>b.originalDate.localeCompare(a.originalDate)||b.originalStart.localeCompare(a.originalStart));
  host.innerHTML=records.length?'<div class="lesson-history-list">'+records.map(item=>{
   const meta=statusMeta[item.status]||statusMeta["Не отмечено"];
-  const date=item.date.split("-").reverse().join(".");
-  const moved=item.status==="Перенесено"?"<small>Исходно: "+item.originalDate.split("-").reverse().join(".")+" · "+item.originalStart+"–"+item.originalEnd+"</small>":"";
+  const date=formatDisplayDate(item.date);
+  const moved=item.status==="Перенесено"?"<small>Исходно: "+formatDisplayDate(item.originalDate)+" · "+item.originalStart+"–"+item.originalEnd+"</small>":"";
   return '<button type="button" class="lesson-history-item" data-open-lesson="'+item.id+'"><span class="history-status '+meta.className+'">'+meta.symbol+'</span><div><strong>'+date+'</strong><span>'+item.start+'–'+item.end+'</span>'+moved+'</div><em>'+item.status+'</em></button>';
  }).join("")+'</div>':'<p class="muted">История занятий пока пуста.</p>';
 }
@@ -180,7 +180,7 @@ function openLesson(id){
  activeLessonId=id;
  const student=studentRecords.find(item=>item.id===lesson.studentId);
  document.getElementById("lessonModalTitle").textContent=student?student.name:"Занятие";
- document.getElementById("lessonOriginalTime").textContent="Исходное время: "+lesson.originalDate+" · "+lesson.originalStart+"–"+lesson.originalEnd;
+ document.getElementById("lessonOriginalTime").textContent="Исходное время: "+formatDisplayDate(lesson.originalDate)+" · "+lesson.originalStart+"–"+lesson.originalEnd;
  document.getElementById("lessonStatus").value=lesson.status;
  document.getElementById("lessonNewDate").value=lesson.date;
  document.getElementById("lessonNewStart").value=lesson.start;
