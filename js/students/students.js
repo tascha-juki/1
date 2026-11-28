@@ -28,12 +28,16 @@ function syncDayOptions(schedule){
  if(label)label.textContent=schedule.map(item=>item.day).join(", ")||"Выбрать дни";
 }
 
-function renderProfilePackageOptions(selected){
- const select=document.getElementById("profilePackageSize");
+function renderPackageSelect(id,selected){
+ const select=document.getElementById(id);
  if(!select)return;
  const values=[...new Set([...packageOptions,Number(selected)].filter(value=>Number.isInteger(value)&&value>0))].sort((a,b)=>a-b);
  select.innerHTML=values.map(value=>'<option value="'+value+'">'+value+' занятий</option>').join("");
  select.value=String(selected||8);
+}
+
+function renderProfilePackageOptions(selected){
+ renderPackageSelect("profilePackageSize",selected);
 }
 
 function renderScheduleEditor(schedule){
@@ -330,6 +334,7 @@ function openPackageBuilder(){
  document.getElementById("nextPackageNumber").textContent=String(Math.max(0,...packages.map(item=>Number(item.number)||0))+1);
  document.getElementById("newPackagePrice").value="";
  document.getElementById("newPackageFirstDate").value="";
+ renderPackageSelect("newPackageSize",8);
  document.getElementById("newPackageSize").value="8";
  const schedule=currentStudent.schedule||[];
  const frequency=schedule.length===3?3:2;
@@ -414,6 +419,7 @@ export function initStudents(openPage){
  navigateToPage=openPage;
  document.getElementById("addStudentButton").addEventListener("click",()=>{
   document.getElementById("studentForm").reset();
+  renderPackageSelect("newStudentPackage",8);
   document.getElementById("newStudentScheduleStartDate").value=formatLocalDate(new Date());
   renderNewStudentTimes();
   document.getElementById("studentModal").classList.add("open");
