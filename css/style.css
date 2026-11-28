@@ -19,7 +19,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 
 
 /* Weekly schedule and lesson states */
-.week{grid-template-columns:repeat(7,minmax(105px,1fr));gap:7px;overflow-x:auto}
+.week{grid-template-columns:repeat(5,minmax(105px,1fr));gap:7px;overflow-x:auto}
 .day{min-height:440px;padding:8px}
 .day-title{display:flex;justify-content:space-between;font-size:12px}
 .day.is-today{background:var(--bg);border-color:var(--accent)}
@@ -59,7 +59,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .lesson-transfer-fields{display:none;grid-template-columns:1fr 1fr;gap:10px}
 .lesson-transfer-fields.visible{display:grid}
 .lesson-form-actions{display:flex;justify-content:flex-end}
-@media(max-width:850px){.week{grid-template-columns:repeat(7,115px)}}
+@media(max-width:850px){.week{grid-template-columns:repeat(5,115px)}}
 
 
 /* Per-student schedule editor and lesson history */
