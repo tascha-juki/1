@@ -1,7 +1,11 @@
 import {initNavigation,openPage} from "./navigation.js";
 import {initStudents} from "./students/students.js";
-import {initInterface} from "./interface.js";
+import {initSchedule} from "./schedule/schedule.js";
+import {initSettings} from "./settings/settings.js";
+import {initAccount} from "./account.js";
 
 initNavigation();
 initStudents(openPage);
-initInterface();
+initSchedule();
+initSettings();
+initAccount();
