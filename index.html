@@ -47,7 +47,7 @@
     <label>Эмодзи<input type="text" id="newStudentEmoji" maxlength="8" placeholder="🌸"></label>
     <label>Статус<select id="newStudentStatus"><option>Активный</option><option>На паузе</option></select></label>
     <label>Уроков в неделю<select id="newStudentFrequency"><option value="2">2</option><option value="3">3</option></select></label>
-    <label>Абонемент<select id="newStudentPackage"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></label>
+    <label>Абонемент<select id="newStudentPackage"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></label><label>Начало действия расписания<input type="date" id="newStudentScheduleStartDate" required></label>
     <div class="days-field"><div style="font-size:13px;color:var(--muted);margin-bottom:7px">Дни недели</div><div class="student-days" id="newStudentDays"><label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label></div><div id="newStudentScheduleTimes" class="new-student-schedule-times"></div></div>
    </div>
    <div class="student-form-actions"><button class="btn" type="button" id="cancelAddStudent">Отмена</button><button class="btn primary" type="submit">Создать ученика</button></div>
