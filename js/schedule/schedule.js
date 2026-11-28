@@ -2,6 +2,7 @@ import {studentRecords,lessonRecords,weekdays,formatLocalDate,isVacationDate} fr
 import {escapeStudentText} from "../utils.js";
 
 let activeLessonId=null;
+const miniMonths={home:new Date(),student:new Date()};
 const statusMeta={
  "Не отмечено":{symbol:"·",className:"unmarked"},
  "Проведено":{symbol:"✓",className:"done"},
@@ -94,12 +95,13 @@ function renderCalendar(){
 
 function renderMiniCalendars(){
  const now=new Date();
- const year=now.getFullYear(),month=now.getMonth(),today=now.getDate();
- const title=now.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
  ["home","student"].forEach(prefix=>{
+  const monthDate=miniMonths[prefix]||now;
+  const year=monthDate.getFullYear(),month=monthDate.getMonth();
   const heading=document.getElementById(prefix+"MiniCalendarTitle");
   const host=document.getElementById(prefix+"MiniCalendar");
   if(!heading||!host)return;
+  const title=monthDate.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
   heading.textContent=title.charAt(0).toUpperCase()+title.slice(1);
   const offset=(new Date(year,month,1).getDay()+6)%7;
   const count=new Date(year,month+1,0).getDate();
@@ -107,12 +109,12 @@ function renderMiniCalendars(){
   const blanks=Array.from({length:offset},()=>"<span></span>").join("");
   const dates=Array.from({length:count},(_,index)=>{
    const day=index+1;
-   return '<span class="'+(day===today?"today":"")+'">'+day+"</span>";
+   const isToday=year===now.getFullYear()&&month===now.getMonth()&&day===now.getDate();
+   return '<span class="'+(isToday?"today":"")+'">'+day+"</span>";
   }).join("");
   host.innerHTML=labels+blanks+dates;
  });
 }
-
 function renderStudentHistory(){
  const host=document.getElementById("historyTab");
  const studentId=document.getElementById("student-card").dataset.studentId;
@@ -176,6 +178,13 @@ export function initSchedule(){
   document.querySelectorAll("[data-view]").forEach(item=>item.classList.toggle("active",item===button));
   document.getElementById("boardView").style.display=button.dataset.view==="board"?"grid":"none";
   document.getElementById("calendarView").classList.toggle("active",button.dataset.view==="calendar");
+ }));
+ document.querySelectorAll("[data-mini-month]").forEach(button=>button.addEventListener("click",()=>{
+  const prefix=button.dataset.miniCalendar;
+  const current=miniMonths[prefix]||new Date();
+  const direction=button.dataset.miniMonth==="next"?1:-1;
+  miniMonths[prefix]=new Date(current.getFullYear(),current.getMonth()+direction,1);
+  renderMiniCalendars();
  }));
  document.getElementById("closeLessonModal").addEventListener("click",closeLesson);
  document.getElementById("lessonModal").addEventListener("click",event=>{if(event.target.id==="lessonModal")closeLesson()});
