@@ -60,7 +60,7 @@ function getPackages(student){
  const records=lessonRecords.filter(item=>item.studentId===student.id&&!item.packageId);
  const first=records.map(item=>item.originalDate||item.date).filter(Boolean).sort()[0]||"";
  return [{
-  id:"legacy-"+student.id,number:1,size:student.packageSize||8,price:student.packagePrice??null,
+  id:"legacy-"+student.id,number:null,size:student.packageSize||8,price:student.packagePrice??null,
   status:"Активный",firstLessonDate:first,endDate:"",schedule:student.schedule||[],legacy:true
  }];
 }
@@ -481,7 +481,7 @@ export function initStudents(openPage){
   const pending=(currentStudent.packages||[]).find(item=>item.status==="Ожидает активации");
   if(active&&pending&&packageCounts(active).used>=Number(active.size)&&activationPromptedFor!==active.id){
    activationPromptedFor=active.id;
-   if(confirm("Все занятия абонемента № "+active.number+" использованы. Активировать следующий оплаченный абонемент № "+pending.number+"?"))activatePackage(pending.id);
+   if(confirm("Все занятия действующего абонемента использованы. Активировать следующий оплаченный абонемент № "+pending.number+"?"))activatePackage(pending.id);
   }
  });
  renderStudentGroups();
