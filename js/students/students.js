@@ -1,5 +1,6 @@
 const studentRecords=[{id:"valeria",name:"Валерия",emoji:"",status:"Активный",days:["Пн","Чт"],frequency:2,packageSize:8}];
 let currentStudent=studentRecords[0];
+let navigateToPage;
 const weekdays=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],selectedDays=new Set(["Пн","Чт"]);
 const daysMenu=document.getElementById("daysMenu"),dayChips=document.getElementById("dayChips");
 function renderStudentGroups(){
@@ -9,10 +10,11 @@ function renderStudentGroups(){
  document.querySelectorAll("[data-student-id]").forEach(b=>b.addEventListener("click",()=>showStudent(b.dataset.studentId)));
 }
 function escapeStudentText(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function showStudent(id,openPage){currentStudent=studentRecords.find(s=>s.id===id)||studentRecords[0];document.getElementById("studentDetailName").textContent=(currentStudent.emoji?currentStudent.emoji+" ":"")+currentStudent.name;document.getElementById("studentStatus").value=currentStudent.status;document.getElementById("lessonsPerWeek").value=String(currentStudent.frequency);document.getElementById("packageSize").value=String(currentStudent.packageSize);selectedDays.clear();currentStudent.days.forEach(d=>selectedDays.add(d));renderDays();openPage("student-card")}
+function showStudent(id){currentStudent=studentRecords.find(s=>s.id===id)||studentRecords[0];document.getElementById("studentDetailName").textContent=(currentStudent.emoji?currentStudent.emoji+" ":"")+currentStudent.name;document.getElementById("studentStatus").value=currentStudent.status;document.getElementById("lessonsPerWeek").value=String(currentStudent.frequency);document.getElementById("packageSize").value=String(currentStudent.packageSize);selectedDays.clear();currentStudent.days.forEach(d=>selectedDays.add(d));renderDays();navigateToPage("student-card")}
 function closeStudentModal(){document.getElementById("studentModal").classList.remove("open");document.getElementById("studentModal").setAttribute("aria-hidden","true")}
 function renderDays(){dayChips.innerHTML=[...selectedDays].map(d=>'<span class="chip">'+d+'</span>').join("")||'<span class="muted">Выбрать дни</span>';daysMenu.innerHTML=weekdays.map(d=>'<label><input type="checkbox" value="'+d+'" '+(selectedDays.has(d)?"checked":"")+'> '+d+'</label>').join("");daysMenu.querySelectorAll("input").forEach(input=>input.addEventListener("change",()=>{input.checked?selectedDays.add(input.value):selectedDays.delete(input.value);renderDays()}));}
 export function initStudents(openPage){
+ navigateToPage=openPage;
  document.getElementById("addStudentButton").addEventListener("click",()=>{document.getElementById("studentForm").reset();document.getElementById("studentModal").classList.add("open");document.getElementById("studentModal").setAttribute("aria-hidden","false")});
  document.getElementById("cancelAddStudent").addEventListener("click",closeStudentModal);
  document.getElementById("studentModal").addEventListener("click",e=>{if(e.target.id==="studentModal")closeStudentModal()});
