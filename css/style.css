@@ -60,3 +60,27 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .lesson-transfer-fields.visible{display:grid}
 .lesson-form-actions{display:flex;justify-content:flex-end}
 @media(max-width:850px){.week{grid-template-columns:repeat(7,115px)}}
+
+
+/* Per-student schedule editor and lesson history */
+.student-schedule-editor{display:grid;gap:7px;max-width:470px}
+.student-schedule-row{display:grid;grid-template-columns:58px minmax(88px,1fr) 12px minmax(88px,1fr);align-items:center;gap:7px}
+.student-schedule-row label{display:flex;align-items:center;gap:6px;color:var(--text);font-size:13px}
+.student-schedule-row input[type=time],.new-student-time-row input[type=time]{width:100%;min-width:0;padding:6px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text);font-size:12px}
+.student-schedule-row input:disabled{opacity:.35}
+.schedule-actions{display:flex;gap:8px;flex-wrap:wrap;padding:9px 0 12px;border-bottom:1px solid var(--line)}
+.new-student-schedule-times{display:grid;gap:8px;margin-top:12px}
+.new-student-time-row{display:grid;grid-template-columns:36px 1fr 1fr;gap:9px;align-items:center}
+.new-student-time-row strong{color:var(--text)}
+.new-student-time-row label{display:grid;gap:4px}
+.lesson-history-list{display:grid;gap:7px}
+.lesson-history-item{display:grid;grid-template-columns:25px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.lesson-history-item>div{display:grid;gap:2px}
+.lesson-history-item strong{font-size:13px;color:var(--text)}
+.lesson-history-item span,.lesson-history-item small{font-size:12px;color:var(--muted)}
+.lesson-history-item em{font-size:12px;color:var(--muted);font-style:normal}
+.history-status{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:var(--soft);font-size:13px;font-weight:700}
+.history-status.done{background:#e8f4ec;color:#287445}
+.history-status.burned{background:#fff0e8;color:#a84e24}
+.history-status.moved{background:#e9f1fb;color:#376a9c}
+@media(max-width:560px){.student-schedule-row{grid-template-columns:48px minmax(80px,1fr) 8px minmax(80px,1fr);gap:5px}.schedule-actions .btn{font-size:12px;padding:8px}.lesson-history-item{grid-template-columns:24px minmax(0,1fr)}.lesson-history-item em{grid-column:2}}
