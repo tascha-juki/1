@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кабинет преподавателя — прототип</title>
+<style>
+:root{--bg:#f7f5fa;--surface:#fff;--sidebar:#f0ebf6;--accent:#8b70ad;--accent-dark:#624a7d;--soft:#eee7f5;--text:#211c27;--muted:#817987;--line:#e9e3ee;--shadow:0 5px 20px rgba(67,48,84,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Arial,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}
+.app{min-height:100vh;display:flex}.sidebar{width:252px;flex:none;background:var(--sidebar);padding:16px 14px;display:flex;flex-direction:column;transition:width .2s;min-height:100vh;border-right:1px solid var(--line)}.sidebar.collapsed{width:76px}.sidebar-top{display:flex;gap:10px;align-items:center;margin-bottom:26px}.toggle{width:47px;height:47px;flex:none;border:0;border-radius:12px;background:var(--accent);color:white;font-size:21px}.brand{height:47px;display:flex;align-items:center;justify-content:center;flex:1;background:#fff;border-radius:11px;font-weight:600}.nav{display:grid;gap:7px}.nav button{width:100%;min-height:48px;padding:12px 14px;border:0;border-radius:11px;background:transparent;color:var(--text);text-align:left}.nav button.active,.nav button:hover{background:#fff;color:var(--accent-dark)}.account-link{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 5px 4px;border:0;background:transparent;text-align:left;color:var(--text)}.avatar{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--accent-dark);font-size:20px;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.account-name{font-weight:600}
+.sidebar.collapsed .brand,.sidebar.collapsed .nav button span,.sidebar.collapsed .account-name{display:none}.sidebar.collapsed .nav button{font-size:0;text-align:center;padding:10px}.sidebar.collapsed .account-link{justify-content:center}
+main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}.page-head h1{font-size:25px;font-weight:500;margin:0}.page{display:none}.page.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start}.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow);min-width:0}.right-column{display:grid;gap:16px}.panel h2,.panel h3{margin:0 0 14px;font-weight:600}.panel h2{font-size:17px}.panel h3{font-size:15px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}.toolbar strong{margin-right:auto}.btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:9px;padding:9px 13px}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.view-switch{display:flex;gap:5px;background:var(--soft);padding:4px;border-radius:10px}.view-switch button{border:0;background:transparent;padding:7px 12px;border-radius:7px;color:var(--text)}.view-switch button.active{background:#fff;color:var(--accent-dark)}
+.week{display:grid;grid-template-columns:repeat(5,minmax(125px,1fr));gap:10px;overflow-x:auto}.day{background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:10px;min-height:440px}.day-title{font-weight:700;margin-bottom:10px}.lesson{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:4px}.lesson small{color:var(--muted)}.lesson time{font-size:12px;color:var(--muted)}.calendar-view{display:none;min-height:440px}.calendar-view.active{display:block}.calendar-view .calendar-grid{grid-template-rows:repeat(6,66px)}.calendar-view .calendar-grid span{border:1px solid var(--line);border-radius:7px;text-align:left;padding:7px;background:#fff}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;font-weight:600}.calendar-head button{border:0;background:var(--soft);border-radius:7px;padding:5px 9px;color:var(--accent-dark)}.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:12px}.calendar-grid span{padding:6px 0;font-size:12px;color:var(--muted)}.calendar-grid .selected{background:var(--accent);color:#fff;border-radius:50%}.todo label{display:flex;align-items:center;gap:9px;margin:10px 0;color:var(--muted)}.todo input{accent-color:var(--accent)}
+.student-list{display:grid;gap:12px;max-width:900px}.student-card{width:100%;border:1px solid var(--line);border-radius:16px;background:#fff;padding:22px 25px;text-align:left;color:var(--text);box-shadow:var(--shadow)}.student-card:hover{border-color:var(--accent)}.student-card strong{display:block;font-size:19px;margin-bottom:7px}.student-card p{margin:3px 0;color:var(--muted)}
+.student-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px}.student-main{display:grid;gap:15px}.student-info{display:grid;grid-template-columns:1fr 1fr;gap:12px}.info{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px}.info h3{margin:0 0 9px;font-size:14px}.info p{margin:5px 0;color:var(--muted)}.field{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.field-label{color:var(--muted);min-width:145px}.select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 30px 8px 10px;color:var(--text);min-width:145px}.multi-wrap{position:relative;display:inline-block}.multi-trigger{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;min-width:190px;text-align:left;display:flex;gap:7px;align-items:center;flex-wrap:wrap}.chips{display:flex;gap:4px;flex-wrap:wrap}.chip{background:var(--soft);color:var(--accent-dark);padding:3px 7px;border-radius:6px;font-size:12px}.multi-menu{display:none;position:absolute;z-index:5;top:calc(100% + 5px);left:0;width:210px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px;box-shadow:var(--shadow)}.multi-wrap.open .multi-menu{display:grid;grid-template-columns:1fr 1fr;gap:4px}.multi-menu label{padding:7px;border-radius:7px;display:flex;align-items:center;gap:6px}.multi-menu label:hover{background:var(--soft)}.multi-menu input{accent-color:var(--accent)}
+.subscription{background:var(--soft);border-radius:15px;padding:17px}.sub-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.lesson-balls{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.ball{width:39px;height:39px;border-radius:50%;background:#fff;display:grid;place-items:center}.stats{display:flex;gap:8px;margin-top:13px}.stats div{flex:1;background:#fff;border-radius:9px;text-align:center;padding:9px;font-size:12px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);padding-bottom:10px}.tabs button{border:0;background:var(--soft);padding:9px 12px;border-radius:8px}.tabs button.active{background:var(--accent);color:#fff}.tab-content{display:none;padding:13px 0;color:var(--muted)}.tab-content.active{display:block}
+.settings-wrap{max-width:900px;display:grid;gap:16px}.theme-options{display:flex;gap:12px;flex-wrap:wrap}.theme-choice{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 13px;display:flex;align-items:center;gap:8px}.swatch{width:18px;height:18px;border-radius:50%;background:var(--swatch)}textarea{width:100%;min-height:125px;border:1px solid var(--line);border-radius:10px;padding:12px;resize:vertical}.vacation-row{display:flex;gap:9px;align-items:end;flex-wrap:wrap}.vacation-row label{display:grid;gap:5px;color:var(--muted)}input[type=date],input[type=text]{border:1px solid var(--line);border-radius:9px;padding:9px 10px}.vacation-list{margin-top:12px;color:var(--muted)}.account-form{display:grid;gap:14px;max-width:520px}.account-form label{display:grid;gap:6px;color:var(--muted)}.account-form input[type=text]{width:100%}.emoji-row{display:flex;gap:8px;flex-wrap:wrap}.emoji-choice{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 11px;font-size:20px}.emoji-choice.active{border-color:var(--accent);background:var(--soft)}
+.placeholder{min-height:300px;background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;place-items:center;color:var(--muted)}
+@media(max-width:1050px){.layout,.student-layout{grid-template-columns:1fr}.right-column{grid-template-columns:1fr 1fr}.student-info{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.sidebar{width:76px;padding:12px 9px}.sidebar .brand,.sidebar .nav button span,.sidebar .account-name{display:none}.sidebar .nav button{font-size:0;text-align:center;padding:10px}.sidebar .account-link{justify-content:center}main{padding:16px 12px}.page-head h1{font-size:21px}.right-column{grid-template-columns:1fr}.student-info{grid-template-columns:1fr}.field-label{min-width:100%}.week{grid-template-columns:repeat(5,145px)}.student-card{padding:17px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="sidebar-top"><button class="toggle" id="sidebarToggle" aria-label="Свернуть или открыть меню">☰</button><div class="brand">Личный кабинет</div></div>
+ <nav class="nav">
+  <button class="active" data-page="home"><span>Главная страница</span>⌂</button>
+  <button data-page="students"><span>Ученики</span>♙</button>
+  <button data-page="schedule"><span>Расписание</span>▦</button>
+  <button data-page="settings"><span>Настройки</span>⚙</button>
+ </nav>
+ <button class="account-link" data-page="account"><span class="avatar" id="sideAvatar">Ф</span><span class="account-name" id="sideName">Имя Фамилия</span></button>
+</aside>
+<main>
+ <header class="page-head"><h1 id="pageTitle">Главная страница</h1></header>
+
+ <section class="page active" id="home">
+  <div class="layout">
+   <div class="panel">
+    <div class="toolbar"><strong>Расписание</strong><div class="view-switch"><button class="active" data-view="board">Доска</button><button data-view="calendar">Календарь</button></div><button class="btn">‹</button><button class="btn">Сегодня</button><button class="btn">›</button><button class="btn primary">+ Добавить занятие</button></div>
+    <div class="week" id="boardView">
+     <div class="day"><div class="day-title">ПН</div><div class="lesson"><strong>Валерия</strong><small>60 мин.</small><time>11:00–12:00</time></div><div class="lesson"><strong>Мария</strong><small>60 мин.</small><time>12:30–13:30</time></div><div class="lesson"><strong>Ася</strong><small>60 мин.</small><time>16:00–17:00</time></div><div class="lesson"><strong>Оля</strong><small>60 мин.</small><time>17:30–18:30</time></div></div>
+     <div class="day"><div class="day-title">ВТ</div><div class="lesson"><strong>Мария</strong><small>60 мин.</small><time>12:30–13:30</time></div></div>
+     <div class="day"><div class="day-title">СР</div><div class="lesson"><strong>Ася</strong><small>60 мин.</small><time>16:00–17:00</time></div><div class="lesson"><strong>Влад</strong><small>60 мин.</small><time>19:00–20:00</time></div></div>
+     <div class="day"><div class="day-title">ЧТ</div><div class="lesson"><strong>Валерия</strong><small>60 мин.</small><time>11:00–12:00</time></div><div class="lesson"><strong>Мария</strong><small>60 мин.</small><time>12:30–13:30</time></div></div>
+     <div class="day"><div class="day-title">ПТ</div><div class="lesson"><strong>Оля</strong><small>60 мин.</small><time>17:30–18:30</time></div><div class="lesson"><strong>Артём</strong><small>60 мин.</small><time>20:00–21:00</time></div></div>
+    </div>
+    <div class="calendar-view" id="calendarView"><div class="calendar-grid"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span></div></div>
+   </div>
+   <aside class="right-column">
+    <div class="panel"><div class="calendar-head"><button>‹</button><span>Ноябрь 2026</span><button>›</button></div><div class="calendar-grid"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span><span></span><span></span><span></span><span></span><span></span><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span class="selected">27</span><span>28</span><span>29</span><span>30</span></div></div>
+    <div class="panel todo"><h3 style="text-align:center">TO DO</h3><label><input type="checkbox"> Задача 1</label><label><input type="checkbox"> Задача 2</label><label><input type="checkbox"> Задача 3</label><label><input type="checkbox"> Задача 4</label></div>
+   </aside>
+  </div>
+ </section>
+
+ <section class="page" id="students">
+  <div class="student-list"><button class="student-card" id="openValeria"><strong>Валерия</strong><p>Статус: Активный</p><p>Дни недели: Пн, Чт</p><p>Уроков в неделю: 2</p><p>Абонемент: 8 занятий</p></button></div>
+ </section>
+
+ <section class="page" id="student-card">
+  <div class="student-layout">
+   <div class="student-main">
+    <div class="panel">
+     <div class="toolbar"><strong style="font-size:20px">Валерия</strong><button class="btn" id="backStudents">← Ученики</button></div>
+     <div class="student-info">
+      <div class="info">
+       <div class="field"><span class="field-label">Статус ученика</span><select class="select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select></div>
+       <div class="field"><span class="field-label">Дни недели</span><div class="multi-wrap" id="daysMulti"><button class="multi-trigger" type="button"><span class="chips" id="dayChips"></span><span>⌄</span></button><div class="multi-menu" id="daysMenu"></div></div></div>
+       <div class="field"><span class="field-label">Уроков в неделю</span><select class="select" id="lessonsPerWeek"><option value="2">2</option><option value="3">3</option></select></div>
+       <div class="field"><span class="field-label">Абонемент</span><select class="select" id="packageSize"><option>8 занятий</option><option>12 занятий</option></select></div>
+      </div>
+      <div class="info"><h3>🎯 Цели ученика</h3><p>Цель 1</p><p>Цель 2</p><p>Цель 3</p></div>
+      <div class="info"><h3>💡 Особенности</h3><p>Любит тест</p><p>Любимый цвет — лиловый</p></div>
+      <div class="info"><h3>📊 Результаты диагностики</h3><p>Чтение:</p><p>Аудирование:</p><p>Говорение:</p></div>
+      <div class="info"><h3>🎁 Предыдущий опыт</h3><p>Информация о предыдущем опыте ученика</p></div>
+      <div class="info"><h3>Действия преподавателя</h3><button class="btn primary">+ Добавить абонемент</button></div>
+     </div>
+    </div>
+    <div class="panel"><div class="subscription"><div class="sub-head"><div><h2>Активный абонемент № 2</h2><span class="muted">02.11.26 – 12.12.26</span></div><strong>Стоимость — 16 000 руб.</strong></div><div class="lesson-balls"><span class="ball">1</span><span class="ball">2</span><span class="ball">3</span><span class="ball">4</span><span class="ball">5</span><span class="ball">6</span><span class="ball">7</span><span class="ball">8</span></div><div class="stats"><div>Проведено<br><b>8</b></div><div>Сгорело<br><b>0</b></div><div>Осталось<br><b>0</b></div></div></div></div>
+    <div class="panel"><div class="tabs"><button class="active" data-tab="rulesTab">Правила отмен/переносов</button><button data-tab="historyTab">История абонементов</button></div><div class="tab-content active" id="rulesTab">Правила отмен и переносов, заданные преподавателем.</div><div class="tab-content" id="historyTab">История абонементов ученика.</div></div>
+   </div>
+   <aside class="right-column"><div class="panel"><div class="calendar-head"><button>‹</button><span>Ноябрь 2026</span><button>›</button></div><div class="calendar-grid"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span><span></span><span></span><span></span><span></span><span></span><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span class="selected">27</span><span>28</span><span>29</span><span>30</span></div></div><div class="panel"><h3>Отпуск преподавателя</h3><p>• с 26.12.26 — до 10.01.27</p><p>• 08.03.27</p></div></aside>
+  </div>
+ </section>
+
+ <section class="page" id="schedule"><div class="placeholder">Раздел «Расписание»</div></section>
+
+ <section class="page" id="settings">
+  <div class="settings-wrap">
+   <div class="panel"><h2>Цвет интерфейса</h2><div class="theme-options"><button class="theme-choice" data-theme="lilac"><i class="swatch" style="--swatch:#8b70ad"></i>Лиловый</button><button class="theme-choice" data-theme="blue"><i class="swatch" style="--swatch:#77a9d8"></i>Голубой</button><button class="theme-choice" data-theme="mint"><i class="swatch" style="--swatch:#58b69f"></i>Мятный</button></div></div>
+   <div class="panel"><h2>Правила переносов и отмен</h2><textarea placeholder="Пропишите свои правила"></textarea></div>
+   <div class="panel"><h2>Отпуск преподавателя</h2><div class="vacation-row"><label>С<input type="date" id="vacFrom"></label><label>До<input type="date" id="vacTo"></label><button class="btn primary" id="addVacation">Добавить отпуск</button></div><div class="vacation-list" id="vacationList"></div></div>
+  </div>
+ </section>
+
+ <section class="page" id="account">
+  <div class="panel account-form"><h2>Настройки аккаунта</h2><div style="display:flex;align-items:center;gap:14px"><div class="avatar" id="accountAvatar" style="width:64px;height:64px;font-size:25px">Ф</div><label>Фото профиля<input type="file" id="photoInput" accept="image/*"></label></div><div><div class="muted" style="margin-bottom:8px">Или выберите эмодзи</div><div class="emoji-row"><button class="emoji-choice active">Ф</button><button class="emoji-choice">🌸</button><button class="emoji-choice">🌿</button><button class="emoji-choice">📚</button><button class="emoji-choice">✨</button></div></div><label>Имя<input type="text" id="firstName" value="Имя"></label><label>Фамилия<input type="text" id="lastName" value="Фамилия"></label><button class="btn primary" id="saveAccount">Сохранить</button></div>
+ </section>
+</main>
+</div>
+<script>
+const pages={home:"Главная страница",students:"Ученики",schedule:"Расписание",settings:"Настройки",account:"Настройки аккаунта","student-card":"Карточка ученика"};
+function openPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll(".nav [data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===id));document.getElementById("pageTitle").textContent=pages[id]||"Карточка ученика";}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
+document.getElementById("sidebarToggle").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("collapsed"));
+document.getElementById("openValeria").addEventListener("click",()=>openPage("student-card"));
+document.getElementById("backStudents").addEventListener("click",()=>openPage("students"));
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));document.getElementById("boardView").style.display=b.dataset.view==="board"?"grid":"none";document.getElementById("calendarView").classList.toggle("active",b.dataset.view==="calendar")}));
+const weekdays=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"],selectedDays=new Set(["Пн","Чт"]);
+const daysMenu=document.getElementById("daysMenu"),dayChips=document.getElementById("dayChips");
+function renderDays(){dayChips.innerHTML=[...selectedDays].map(d=>'<span class="chip">'+d+'</span>').join("")||'<span class="muted">Выбрать дни</span>';daysMenu.innerHTML=weekdays.map(d=>'<label><input type="checkbox" value="'+d+'" '+(selectedDays.has(d)?"checked":"")+'> '+d+'</label>').join("");daysMenu.querySelectorAll("input").forEach(input=>input.addEventListener("change",()=>{input.checked?selectedDays.add(input.value):selectedDays.delete(input.value);renderDays()}));}
+renderDays();
+document.querySelector("#daysMulti .multi-trigger").addEventListener("click",()=>document.getElementById("daysMulti").classList.toggle("open"));
+document.addEventListener("click",e=>{const m=document.getElementById("daysMulti");if(!m.contains(e.target))m.classList.remove("open")});
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab-content").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab))}));
+document.querySelectorAll("[data-theme]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.theme;const themes={lilac:["#f7f5fa","#f0ebf6","#8b70ad","#eee7f5","#624a7d"],blue:["#f3f7fb","#e8f0f8","#6d9fcf","#e5eff8","#416f9d"],mint:["#f1f8f5","#e8f4ef","#58b69f","#e4f3ed","#27685a"]};const v=themes[t];document.documentElement.style.setProperty("--bg",v[0]);document.documentElement.style.setProperty("--sidebar",v[1]);document.documentElement.style.setProperty("--accent",v[2]);document.documentElement.style.setProperty("--soft",v[3]);document.documentElement.style.setProperty("--accent-dark",v[4]);document.querySelectorAll("[data-theme]").forEach(x=>x.style.outline=x===b?"2px solid var(--accent)":"none")}));
+document.getElementById("addVacation").addEventListener("click",()=>{const a=document.getElementById("vacFrom").value,b=document.getElementById("vacTo").value;if(!a||!b){alert("Укажите обе даты отпуска.");return}const p=document.createElement("p");p.textContent="• "+a+" — "+b;document.getElementById("vacationList").appendChild(p);});
+document.querySelectorAll(".emoji-choice").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".emoji-choice").forEach(x=>x.classList.toggle("active",x===b));document.getElementById("accountAvatar").textContent=b.textContent;document.getElementById("sideAvatar").textContent=b.textContent}));
+document.getElementById("photoInput").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);["accountAvatar","sideAvatar"].forEach(id=>{const el=document.getElementById(id);el.innerHTML='<img src="'+url+'" alt="Фото профиля">'})});
+document.getElementById("saveAccount").addEventListener("click",()=>{const name=(document.getElementById("firstName").value+" "+document.getElementById("lastName").value).trim();document.getElementById("sideName").textContent=name||"Имя Фамилия";});
+</script>
+</body>
+</html>
