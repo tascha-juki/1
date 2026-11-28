@@ -20,6 +20,41 @@ export const selectedWorkdays=["Пн","Вт","Ср","Чт","Пт"];
 export const lessonRecords=[];
 export const vacationPeriods=[];
 
+const STORAGE_KEY="teacherCabinetDataV1";
+
+export function loadAppData(){
+ try{
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(!raw)return false;
+  const saved=JSON.parse(raw);
+  if(!saved||saved.version!==1)return false;
+  if(Array.isArray(saved.students)){studentRecords.splice(0,studentRecords.length,...saved.students);}
+  if(Array.isArray(saved.lessons)){lessonRecords.splice(0,lessonRecords.length,...saved.lessons);}
+  if(Array.isArray(saved.vacations)){vacationPeriods.splice(0,vacationPeriods.length,...saved.vacations);}
+  if(Array.isArray(saved.workdays)){selectedWorkdays.splice(0,selectedWorkdays.length,...saved.workdays);}
+  return true;
+ }catch(error){
+  console.warn("Не удалось загрузить сохранённые данные приложения.",error);
+  return false;
+ }
+}
+
+export function saveAppData(){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({
+   version:1,
+   students:studentRecords,
+   lessons:lessonRecords,
+   vacations:vacationPeriods,
+   workdays:selectedWorkdays
+  }));
+  return true;
+ }catch(error){
+  console.warn("Не удалось сохранить данные приложения.",error);
+  return false;
+ }
+}
+
 export const themes={
  lilac:["#f7f5fa","#f0ebf6","#8b70ad","#eee7f5","#624a7d"],
  blue:["#f3f7fb","#e8f0f8","#6d9fcf","#e5eff8","#416f9d"],
