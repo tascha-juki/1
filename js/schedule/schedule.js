@@ -91,11 +91,34 @@ function renderCalendar(){
 }
 
 
+
+function renderMiniCalendars(){
+ const now=new Date();
+ const year=now.getFullYear(),month=now.getMonth(),today=now.getDate();
+ const title=now.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
+ ["home","student"].forEach(prefix=>{
+  const heading=document.getElementById(prefix+"MiniCalendarTitle");
+  const host=document.getElementById(prefix+"MiniCalendar");
+  if(!heading||!host)return;
+  heading.textContent=title.charAt(0).toUpperCase()+title.slice(1);
+  const offset=(new Date(year,month,1).getDay()+6)%7;
+  const count=new Date(year,month+1,0).getDate();
+  const labels=weekdays.map(day=>"<span>"+day+"</span>").join("");
+  const blanks=Array.from({length:offset},()=>"<span></span>").join("");
+  const dates=Array.from({length:count},(_,index)=>{
+   const day=index+1;
+   return '<span class="'+(day===today?"today":"")+'">'+day+"</span>";
+  }).join("");
+  host.innerHTML=labels+blanks+dates;
+ });
+}
+
 function renderStudentHistory(){
  const host=document.getElementById("historyTab");
  const studentId=document.getElementById("student-card").dataset.studentId;
  if(!host||!studentId)return;
- const records=lessonRecords.filter(item=>item.studentId===studentId).sort((a,b)=>b.date.localeCompare(a.date)||b.start.localeCompare(a.start));
+ const today=formatLocalDate(new Date());
+ const records=lessonRecords.filter(item=>item.studentId===studentId&&item.originalDate<=today).sort((a,b)=>b.originalDate.localeCompare(a.originalDate)||b.originalStart.localeCompare(a.originalStart));
  host.innerHTML=records.length?'<div class="lesson-history-list">'+records.map(item=>{
   const meta=statusMeta[item.status]||statusMeta["Не отмечено"];
   const date=item.date.split("-").reverse().join(".");
@@ -109,6 +132,7 @@ function renderSchedule(){
  renderBoard();
  renderCalendar();
  renderStudentHistory();
+ renderMiniCalendars();
 }
 
 function openLesson(id){
@@ -158,6 +182,8 @@ export function initSchedule(){
    const start=document.getElementById("lessonNewStart").value;
    const end=document.getElementById("lessonNewEnd").value;
    if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
+   const conflict=lessonRecords.some(item=>item.id!==lesson.id&&item.studentId===lesson.studentId&&item.date===date);
+   if(conflict){alert("У ученика уже есть занятие в выбранную дату. Выберите другой день.");return}
    lesson.date=date;lesson.start=start;lesson.end=end;
   }
   lesson.status=status;
