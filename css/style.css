@@ -104,3 +104,84 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .workday-options input{accent-color:var(--accent)}
 .time-body{padding-top:10px}
 .time-label{top:-2px}
+
+
+/* Student profile — approved three-column mockup */
+.student-layout{grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
+.student-main{display:grid;gap:14px;min-width:0}
+.student-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto auto;gap:12px;align-items:stretch}
+.profile-tile{min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.profile-tile h3{margin:0 0 9px;font-size:14px}
+.profile-summary{grid-column:1;grid-row:1}
+.profile-diagnostics{grid-column:1;grid-row:2}
+.profile-experience{grid-column:1;grid-row:3}
+.active-package-tile{grid-column:2/4;grid-row:2/4;background:#8bcbed;border-color:#8bcbed;display:flex;flex-direction:column;gap:12px}
+.profile-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.profile-title-row>strong{font-size:18px}
+.profile-title-row .btn{padding:6px 9px;font-size:12px;white-space:nowrap}
+.compact-field{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.compact-field .select{min-width:0;width:max-content;max-width:100%;font-size:12px;padding:6px 24px 6px 8px}
+.day-multiselect{display:flex;flex-wrap:wrap;gap:4px}
+.day-multiselect label{display:flex;align-items:center;gap:3px;padding:3px 5px;border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:11px;cursor:pointer}
+.day-multiselect input{margin:0;accent-color:var(--accent)}
+.profile-meta{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+.profile-meta span{color:var(--muted)}
+.profile-meta strong{font-weight:600;text-align:right}
+.schedule-rows-heading{font-size:12px;color:var(--muted);margin:9px 0 5px}
+.student-schedule-editor{max-width:none;gap:5px}
+.student-schedule-row{grid-template-columns:minmax(65px, .75fr) minmax(70px,1fr) 8px minmax(70px,1fr);gap:5px}
+.student-schedule-row select{min-width:0;width:100%;padding:6px 3px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:11px}
+.student-schedule-row input[type=time]{font-size:11px;padding:5px 3px}
+.schedule-date-fields{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.schedule-date-fields label{display:grid;gap:4px;color:var(--muted);font-size:10px}
+.schedule-date-fields input{min-width:0;width:100%;padding:6px 4px;font-size:10px}
+.schedule-actions{padding:8px 0 0;border:0;gap:5px}
+.schedule-actions .btn{padding:7px 8px;font-size:10px}
+.student-notes{width:100%;min-height:90px;height:100%;border:0;background:transparent;padding:2px 0;resize:vertical;font:12px/1.5 Arial,sans-serif;color:var(--text);outline:none}
+.student-notes:focus{box-shadow:inset 0 -1px var(--accent)}
+.profile-diagnostics .student-notes,.profile-experience .student-notes{min-height:78px}
+.active-package-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.active-package-heading h3{margin:0;font-size:15px}
+.active-package-subtitle{font-size:11px;color:#23475b}
+.package-price{font-size:12px;font-weight:600;color:#23475b}
+.package-contents{display:grid;grid-template-columns:minmax(180px,1fr) minmax(160px,1fr);gap:12px;align-items:start}
+.package-lesson-grid{display:grid;grid-template-columns:repeat(4,minmax(38px,1fr));gap:8px;align-content:start}
+.package-lesson-dot{aspect-ratio:1;border:0;border-radius:50%;background:#fff;color:var(--text);font-size:14px;display:grid;place-items:center;min-width:0}
+.package-lesson-dot.done{background:#d8f0df;color:#247342}
+.package-lesson-dot.burned{background:#f8d7d7;color:#a52b2b}
+.package-lesson-dot.moved{background:#dce9f8;color:#315f91}
+.package-lesson-dot.unmarked{background:#fff;color:#6d6671}
+.package-date-list{max-height:160px;overflow:auto;background:rgba(255,255,255,.92);border-radius:10px;padding:9px 11px;font-size:10px;line-height:1.55;color:var(--text)}
+.package-date-list ol{margin:0;padding-left:17px}
+.package-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.package-stat{background:#fff;border-radius:9px;text-align:center;padding:6px 3px;font-size:10px}
+.package-stat strong{display:block;font-size:15px}
+.package-stat.done strong{color:#247342}
+.package-stat.burned strong{color:#b32d2d}
+.package-stat.remaining strong{color:#315f91}
+.package-empty{color:#23475b;font-size:12px}
+.package-builder-wrap{display:grid;gap:8px}
+.add-package-button{justify-self:start;border-radius:22px;padding:8px 22px}
+.package-builder{display:none;background:#8bcbed;border:1px solid #8bcbed;border-radius:14px;padding:14px;gap:12px}
+.package-builder.open{display:grid}
+.package-builder-head{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end}
+.package-builder-head label,.package-frequency-field{display:grid;gap:4px;font-size:11px;color:#23475b}
+.package-builder-head input,.package-builder-head select,.package-frequency-field select{width:100%;min-width:0;padding:7px 6px;border:0;border-radius:18px;background:#fff;font-size:11px}
+.package-builder-head .btn{border:0;border-radius:18px;padding:8px 10px;font-size:11px}
+.package-frequency-field{max-width:180px}
+.package-schedule-editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.package-schedule-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;align-items:center;background:rgba(255,255,255,.65);border-radius:9px;padding:7px}
+.package-schedule-row select,.package-schedule-row input{width:100%;min-width:0;padding:6px 3px;border:0;border-radius:6px;background:#fff;font-size:10px}
+.package-preview{background:rgba(255,255,255,.7);border-radius:10px;padding:10px;font-size:11px}
+.package-preview-list{columns:2;margin:0;padding-left:20px;line-height:1.7}
+.package-builder-actions{display:flex;justify-content:flex-end}
+.package-builder-actions .btn{border-radius:18px}
+.package-history-button{width:100%;border:0;background:#8bcbed;border-radius:22px;font-size:15px}
+.student-history-modal{display:none;position:fixed;inset:0;z-index:35;background:rgba(35,27,42,.35);align-items:center;justify-content:center;padding:18px}
+.student-history-modal.open{display:flex}
+.student-history-dialog{width:min(100%,650px);max-height:85vh;overflow:auto;background:#fff;border-radius:16px;padding:18px}
+.package-history-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.package-history-row p{margin:3px 0;color:var(--muted);font-size:11px}
+.package-history-row button{align-self:center}
+@media(max-width:1100px){.student-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-summary{grid-column:1}.profile-diagnostics{grid-column:1;grid-row:2}.profile-experience{grid-column:1;grid-row:3}.active-package-tile{grid-column:2;grid-row:2/4}.package-builder-head{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.student-profile-grid{grid-template-columns:1fr}.profile-summary,.profile-diagnostics,.profile-experience,.active-package-tile{grid-column:1;grid-row:auto}.package-contents{grid-template-columns:1fr 1fr}.package-builder-head{grid-template-columns:1fr 1fr}.package-schedule-editor{grid-template-columns:1fr}.schedule-date-fields{grid-template-columns:1fr}}
