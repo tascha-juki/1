@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,generatePastLessons,formatLocalDate} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,generatePastLessons,formatLocalDate,saveAppData} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule} from "../schedule/schedule.js";
 
@@ -129,6 +129,7 @@ function saveStudentSchedule(){
  currentStudent.frequency=schedule.length;
  currentStudent.scheduleStartDate=versions[versions.length-1].from;
  currentStudent.historyStartDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate||versions[0].from;
+ saveAppData();
  document.getElementById("lessonsPerWeek").value=String(schedule.length);
  document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate;
  document.getElementById("historyStartDate").value=currentStudent.historyStartDate;
@@ -147,6 +148,7 @@ function fillStudentHistory(){
  const confirmed=confirm("Приложение рассчитает занятия по расписанию с "+fromDate+" по сегодня, пропустит даты отпуска и предложит отметить все найденные занятия как «Проведено». Продолжить?");
  if(!confirmed)return;
  const created=generatePastLessons(currentStudent,fromDate);
+ saveAppData();
  refreshSchedule();
  alert(created.length?"Добавлено занятий в историю: "+created.length+". Все они отмечены как «Проведено». Вы можете изменить статус каждого занятия в расписании.":"Новых занятий для истории не найдено.");
 }
@@ -187,6 +189,7 @@ export function initStudents(openPage){
    historyStartDate:document.getElementById("newStudentScheduleStartDate").value,
    scheduleVersions:[{from:document.getElementById("newStudentScheduleStartDate").value,schedule}]
   });
+  saveAppData();
   renderStudentGroups();
   closeStudentModal();
   refreshSchedule();
@@ -194,8 +197,8 @@ export function initStudents(openPage){
  document.getElementById("backStudents").addEventListener("click",()=>openPage("students"));
  document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
  document.getElementById("generateStudentHistory").addEventListener("click",fillStudentHistory);
- document.getElementById("studentStatus").addEventListener("change",event=>{currentStudent.status=event.target.value;renderStudentGroups()});
- document.getElementById("packageSize").addEventListener("change",event=>{currentStudent.packageSize=Number(event.target.value);renderStudentGroups()});
+ document.getElementById("studentStatus").addEventListener("change",event=>{currentStudent.status=event.target.value;saveAppData();renderStudentGroups()});
+ document.getElementById("packageSize").addEventListener("change",event=>{currentStudent.packageSize=Number(event.target.value);saveAppData();renderStudentGroups()});
  document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
   document.querySelectorAll("[data-tab]").forEach(item=>item.classList.toggle("active",item===button));
   document.querySelectorAll(".tab-content").forEach(item=>item.classList.toggle("active",item.id===button.dataset.tab));
