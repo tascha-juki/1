@@ -209,3 +209,10 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .package-option-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;background:var(--soft);font-size:12px}
 .package-option-chip small{color:var(--muted)}
 .package-option-chip button{border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1;padding:0 2px}
+
+
+/* Student profile — goals/features compact and package card raised */
+.profile-tile:has(#studentGoals),.profile-tile:has(#studentFeatures){align-self:start}
+.profile-tile:has(#studentGoals) .student-notes,.profile-tile:has(#studentFeatures) .student-notes{height:36px;min-height:36px}
+.active-package-tile{margin-top:-54px}
+@media(max-width:1100px){.active-package-tile{margin-top:0}}
