@@ -43,9 +43,10 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .time-label{position:relative;top:-8px;padding-right:7px;text-align:right;font-size:10px;color:var(--muted)}
 .time-columns{display:grid;grid-template-columns:repeat(7,minmax(85px,1fr));background:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,var(--line) 59px,var(--line) 60px)}
 .time-day-column{position:relative;height:780px;border-left:1px solid var(--line)}
-.calendar-event{position:absolute;left:3px;right:3px;display:grid;align-content:start;gap:2px;overflow:hidden;padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--text);text-align:left;font-size:10px}
+.calendar-event{position:absolute;left:3px;right:3px;display:grid;align-content:start;gap:2px;overflow:hidden;padding:5px 28px 5px 5px;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--text);text-align:left;font-size:10px;cursor:pointer}
 .calendar-event strong{font-size:11px}
 .calendar-event small{font-size:10px;color:var(--muted)}
+.calendar-event .lesson-status{right:4px;top:4px}
 .calendar-event.done{background:#e8f4ec;border-color:#cfe6d6}
 .calendar-event.burned{background:#fff0e8;border-color:#f1d5c6}
 .calendar-event.moved{background:#e9f1fb;border-color:#d4e2f2}
