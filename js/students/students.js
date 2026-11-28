@@ -99,7 +99,7 @@ function renderActivePackage(){
   const lesson=lessons[index];
   const status=lesson?lesson.status:"Не отмечено";
   const cls=status==="Проведено"?"done":status==="Сгорело"?"burned":status==="Перенесено"?"moved":"unmarked";
-  return '<button type="button" class="package-lesson-dot '+cls+'" '+(lesson?'data-open-lesson="'+lesson.id+'"':'disabled')+' title="'+(lesson?status:"Занятие ещё не создано")+'">'+(index+1)+'</button>';
+  return '<button type="button" class="package-lesson-dot '+cls+'" '+(lesson?'data-package-lesson="'+lesson.id+'"':'disabled')+' title="'+(lesson?status:"Занятие ещё не создано")+'">'+(index+1)+'</button>';
  }).join("");
  const dateList=lessons.length?'<ol>'+lessons.map(item=>{
   const date=(item.date||item.originalDate).split("-").reverse().join(".");
