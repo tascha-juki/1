@@ -51,7 +51,9 @@ function showStudent(id){
  document.getElementById("packageSize").value=String(currentStudent.packageSize);
  document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate||"";
  renderScheduleEditor(currentStudent.schedule||[]);
+ document.getElementById("student-card").dataset.studentId=currentStudent.id;
  navigateToPage("student-card");
+ refreshSchedule();
 }
 
 function closeStudentModal(){
