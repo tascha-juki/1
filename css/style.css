@@ -16,3 +16,47 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .placeholder{min-height:300px;background:#fff;border:1px solid var(--line);border-radius:16px;display:grid;place-items:center;color:var(--muted)}
 @media(max-width:1050px){.layout,.student-layout{grid-template-columns:1fr}.right-column{grid-template-columns:1fr 1fr}.student-info{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.sidebar{width:58px;padding:12px 9px}.sidebar .brand,.sidebar .nav button span,.sidebar .account-name{display:none}.sidebar .nav button{font-size:0;text-align:center;padding:10px}.sidebar .account-link{justify-content:center}main{padding:16px 12px}.page-head h1{font-size:21px}.right-column{grid-template-columns:1fr}.student-info{grid-template-columns:1fr}.field-label{min-width:100%}.week{grid-template-columns:repeat(5,145px)}.student-card{padding:17px}}
+
+
+/* Weekly schedule and lesson states */
+.week{grid-template-columns:repeat(7,minmax(105px,1fr));gap:7px;overflow-x:auto}
+.day{min-height:440px;padding:8px}
+.day-title{display:flex;justify-content:space-between;font-size:12px}
+.day.is-today{background:var(--bg);border-color:var(--accent)}
+.lesson-card{position:relative;display:grid;gap:5px;width:100%;margin:0 0 7px;padding:10px 28px 10px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;text-align:left;color:var(--text);cursor:pointer}
+.lesson-card strong{font-size:12px;overflow-wrap:anywhere}
+.lesson-card time{font-size:11px;color:var(--muted)}
+.lesson-status{position:absolute;right:5px;top:5px;width:21px;height:21px;border:0;border-radius:6px;background:var(--soft);color:var(--accent-dark);font-weight:700;line-height:1}
+.lesson-status.done{background:#e8f4ec;color:#287445}
+.lesson-status.burned{background:#fff0e8;color:#a84e24}
+.lesson-status.moved{background:#e9f1fb;color:#376a9c}
+.lesson-status.unmarked{background:#f1eef3;color:var(--muted)}
+.calendar-view{display:none;min-height:0;overflow-x:auto}
+.calendar-view.active{display:block}
+.week-calendar{min-width:720px}
+.time-header{display:grid;grid-template-columns:48px repeat(7,minmax(85px,1fr));position:sticky;top:0;background:#fff;z-index:2}
+.time-header>div:first-child{border-bottom:1px solid var(--line)}
+.time-day-head{display:flex;justify-content:center;gap:7px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.time-day-head.is-today{color:var(--accent-dark);background:var(--soft);border-radius:8px 8px 0 0}
+.time-body{display:grid;grid-template-columns:48px 1fr}
+.time-labels{display:grid;grid-template-rows:repeat(16,60px)}
+.time-label{position:relative;top:-8px;padding-right:7px;text-align:right;font-size:10px;color:var(--muted)}
+.time-columns{display:grid;grid-template-columns:repeat(7,minmax(85px,1fr));background:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,var(--line) 59px,var(--line) 60px)}
+.time-day-column{position:relative;height:960px;border-left:1px solid var(--line)}
+.calendar-event{position:absolute;left:3px;right:3px;display:grid;align-content:start;gap:2px;overflow:hidden;padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--soft);color:var(--text);text-align:left;font-size:10px}
+.calendar-event strong{font-size:11px}
+.calendar-event small{font-size:10px;color:var(--muted)}
+.calendar-event.done{background:#e8f4ec;border-color:#cfe6d6}
+.calendar-event.burned{background:#fff0e8;border-color:#f1d5c6}
+.calendar-event.moved{background:#e9f1fb;border-color:#d4e2f2}
+.lesson-modal{display:none;position:fixed;inset:0;z-index:30;background:rgba(35,27,42,.35);align-items:center;justify-content:center;padding:18px}
+.lesson-modal.open{display:flex}
+.lesson-form{width:min(100%,420px);display:grid;gap:14px;padding:22px;background:#fff;border-radius:16px;box-shadow:0 16px 50px rgba(35,27,42,.2)}
+.lesson-form-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lesson-form h2{margin:0;font-size:19px}
+.lesson-form label{display:grid;gap:6px;color:var(--muted);font-size:13px}
+.lesson-form select,.lesson-form input{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
+.lesson-transfer-fields{display:none;grid-template-columns:1fr 1fr;gap:10px}
+.lesson-transfer-fields.visible{display:grid}
+.lesson-form-actions{display:flex;justify-content:flex-end}
+@media(max-width:850px){.week{grid-template-columns:repeat(7,115px)}}
