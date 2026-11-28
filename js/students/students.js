@@ -451,9 +451,5 @@ export function initStudents(openPage){
  document.getElementById("closePackageHistory").addEventListener("click",closeHistory);
  document.getElementById("packageHistoryModal").addEventListener("click",event=>{if(event.target.id==="packageHistoryModal")closeHistory()});
  document.addEventListener("schedule-rendered",()=>{if(currentStudent&&document.getElementById("student-card").classList.contains("active"))renderActivePackage()});
- document.addEventListener("open-student-lesson",event=>{
-  const lesson=lessonRecords.find(item=>item.id===event.detail.id);
-  if(lesson)document.querySelector('[data-open-lesson="'+lesson.id+'"]')?.click();
- });
  renderStudentGroups();
 }
