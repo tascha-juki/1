@@ -42,14 +42,13 @@ export function generatePastLessons(student,fromDate,toDate=formatLocalDate(new 
  const from=parseLocalDate(fromDate),to=parseLocalDate(toDate);
  if(!from||!to||from>to)return [];
  const created=[];
- const dayIndex=new Map(weekdays.map((day,index)=>[day,(index+1)%7]));
  for(let cursor=new Date(from);cursor<=to;cursor.setDate(cursor.getDate()+1)){
   const date=formatLocalDate(cursor);
   if(isVacationDate(date))continue;
   const day=weekdays[(cursor.getDay()+6)%7];
   const slot=student.schedule.find(item=>item.day===day);
   if(!slot)continue;
-  if(lessonRecords.some(item=>item.studentId===student.id&&item.date===date))continue;
+  if(lessonRecords.some(item=>item.studentId===student.id&&(item.date===date||item.originalDate===date)))continue;
   const lesson={
    id:"lesson-"+student.id+"-"+date,
    studentId:student.id,
