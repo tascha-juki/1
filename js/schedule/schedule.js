@@ -1,7 +1,157 @@
+import {studentRecords,lessonRecords,weekdays,formatLocalDate,isVacationDate} from "../data.js";
+import {escapeStudentText} from "../utils.js";
+
+let activeLessonId=null;
+const statusMeta={
+ "Не отмечено":{symbol:"·",className:"unmarked"},
+ "Проведено":{symbol:"✓",className:"done"},
+ "Сгорело":{symbol:"🔥",className:"burned"},
+ "Перенесено":{symbol:"↗",className:"moved"}
+};
+
+function mondayOf(date){
+ const result=new Date(date);
+ result.setHours(0,0,0,0);
+ result.setDate(result.getDate()-(result.getDay()+6)%7);
+ return result;
+}
+
+function addDays(date,amount){
+ const result=new Date(date);
+ result.setDate(result.getDate()+amount);
+ return result;
+}
+
+function ensureWeekLessons(){
+ const today=formatLocalDate(new Date());
+ const start=mondayOf(new Date());
+ for(let i=0;i<7;i++){
+  const date=formatLocalDate(addDays(start,i));
+  if(date<today||isVacationDate(date))continue;
+  studentRecords.forEach(student=>{
+   const activeFrom=student.scheduleStartDate||today;
+   if(date<activeFrom)return;
+   const slot=(student.schedule||[]).find(item=>item.day===weekdays[i]);
+   if(!slot||lessonRecords.some(item=>item.studentId===student.id&&item.date===date))return;
+   lessonRecords.push({
+    id:"lesson-"+student.id+"-"+date,
+    studentId:student.id,date,start:slot.start,end:slot.end,
+    originalDate:date,originalStart:slot.start,originalEnd:slot.end,
+    status:"Не отмечено"
+   });
+  });
+ }
+}
+
+function statusButton(lesson){
+ const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
+ return '<button class="lesson-status '+meta.className+'" type="button" data-open-lesson="'+lesson.id+'" aria-label="Статус: '+lesson.status+'">'+meta.symbol+'</button>';
+}
+
+function lessonCard(lesson){
+ const student=studentRecords.find(item=>item.id===lesson.studentId);
+ if(!student)return "";
+ const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
+ return '<article class="lesson-card '+meta.className+'" data-open-lesson="'+lesson.id+'">'+statusButton(lesson)+'<strong>'+(student.emoji?student.emoji+" ":"")+escapeStudentText(student.name)+'</strong><time>'+lesson.start+'–'+lesson.end+'</time></article>';
+}
+
+function renderBoard(){
+ const host=document.getElementById("boardView");
+ const start=mondayOf(new Date());
+ host.innerHTML=weekdays.map((day,index)=>{
+  const date=formatLocalDate(addDays(start,index));
+  const dayLessons=lessonRecords.filter(item=>item.date===date).sort((a,b)=>a.start.localeCompare(b.start));
+  const today=date===formatLocalDate(new Date());
+  return '<section class="day '+(today?"is-today":"")+'"><div class="day-title">'+day.toUpperCase()+' <span>'+addDays(start,index).getDate()+'</span></div>'+dayLessons.map(lessonCard).join("")+'</section>';
+ }).join("");
+}
+
+function renderCalendar(){
+ const host=document.getElementById("calendarView");
+ const start=mondayOf(new Date());
+ const hours=Array.from({length:16},(_,i)=>i+7);
+ const headers=weekdays.map((day,index)=>{
+  const date=addDays(start,index);
+  return '<div class="time-day-head '+(formatLocalDate(date)===formatLocalDate(new Date())?"is-today":"")+'"><strong>'+day+'</strong><span>'+date.getDate()+'</span></div>';
+ }).join("");
+ const labels=hours.map(hour=>'<div class="time-label">'+String(hour).padStart(2,"0")+':00</div>').join("");
+ const columns=weekdays.map((day,index)=>{
+  const date=formatLocalDate(addDays(start,index));
+  const events=lessonRecords.filter(item=>item.date===date).map(lesson=>{
+   const student=studentRecords.find(item=>item.id===lesson.studentId);
+   if(!student)return "";
+   const [sh,sm]=lesson.start.split(":").map(Number),[eh,em]=lesson.end.split(":").map(Number);
+   const top=((sh-7)*60+sm),height=Math.max(28,(eh*60+em)-(sh*60+sm));
+   const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
+   return '<button type="button" class="calendar-event '+meta.className+'" data-open-lesson="'+lesson.id+'" style="top:'+top+'px;height:'+height+'px"><span>'+meta.symbol+'</span><strong>'+escapeStudentText(student.name)+'</strong><small>'+lesson.start+'–'+lesson.end+'</small></button>';
+  }).join("");
+  return '<div class="time-day-column">'+events+'</div>';
+ }).join("");
+ host.innerHTML='<div class="week-calendar"><div class="time-header"><div></div>'+headers+'</div><div class="time-body"><div class="time-labels">'+labels+'</div><div class="time-columns">'+columns+'</div></div></div>';
+}
+
+function renderSchedule(){
+ ensureWeekLessons();
+ renderBoard();
+ renderCalendar();
+}
+
+function openLesson(id){
+ const lesson=lessonRecords.find(item=>item.id===id);
+ if(!lesson)return;
+ activeLessonId=id;
+ const student=studentRecords.find(item=>item.id===lesson.studentId);
+ document.getElementById("lessonModalTitle").textContent=student?student.name:"Занятие";
+ document.getElementById("lessonOriginalTime").textContent="Исходное время: "+lesson.originalDate+" · "+lesson.originalStart+"–"+lesson.originalEnd;
+ document.getElementById("lessonStatus").value=lesson.status;
+ document.getElementById("lessonNewDate").value=lesson.date;
+ document.getElementById("lessonNewStart").value=lesson.start;
+ document.getElementById("lessonNewEnd").value=lesson.end;
+ document.getElementById("lessonTransferFields").classList.toggle("visible",lesson.status==="Перенесено");
+ document.getElementById("lessonModal").classList.add("open");
+ document.getElementById("lessonModal").setAttribute("aria-hidden","false");
+}
+
+function closeLesson(){
+ document.getElementById("lessonModal").classList.remove("open");
+ document.getElementById("lessonModal").setAttribute("aria-hidden","true");
+ activeLessonId=null;
+}
+
+export function refreshSchedule(){
+ renderSchedule();
+}
+
 export function initSchedule(){
- document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>{
-  document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));
-  document.getElementById("boardView").style.display=b.dataset.view==="board"?"grid":"none";
-  document.getElementById("calendarView").classList.toggle("active",b.dataset.view==="calendar");
+ document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{
+  document.querySelectorAll("[data-view]").forEach(item=>item.classList.toggle("active",item===button));
+  document.getElementById("boardView").style.display=button.dataset.view==="board"?"grid":"none";
+  document.getElementById("calendarView").classList.toggle("active",button.dataset.view==="calendar");
  }));
+ document.getElementById("closeLessonModal").addEventListener("click",closeLesson);
+ document.getElementById("lessonModal").addEventListener("click",event=>{if(event.target.id==="lessonModal")closeLesson()});
+ document.getElementById("lessonStatus").addEventListener("change",event=>{
+  document.getElementById("lessonTransferFields").classList.toggle("visible",event.target.value==="Перенесено");
+ });
+ document.getElementById("lessonForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const lesson=lessonRecords.find(item=>item.id===activeLessonId);
+  if(!lesson)return;
+  const status=document.getElementById("lessonStatus").value;
+  if(status==="Перенесено"){
+   const date=document.getElementById("lessonNewDate").value;
+   const start=document.getElementById("lessonNewStart").value;
+   const end=document.getElementById("lessonNewEnd").value;
+   if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
+   lesson.date=date;lesson.start=start;lesson.end=end;
+  }
+  lesson.status=status;
+  closeLesson();
+  renderSchedule();
+ });
+ document.addEventListener("click",event=>{
+  const trigger=event.target.closest("[data-open-lesson]");
+  if(trigger)openLesson(trigger.dataset.openLesson);
+ });
+ renderSchedule();
 }
