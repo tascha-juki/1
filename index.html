@@ -57,29 +57,48 @@
  <section class="page" id="student-card">
   <div class="student-layout">
    <div class="student-main">
-    <div class="panel">
-     <div class="toolbar"><strong style="font-size:20px" id="studentDetailName">Валерия</strong><button class="btn" id="backStudents">← Ученики</button></div>
-     <div class="student-info">
-      <div class="student-basic-info">
-       <div class="field"><span class="field-label">Статус ученика</span><select class="select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select></div>
-       <div class="field schedule-editor-field"><span class="field-label">Расписание занятий</span><div id="studentScheduleEditor" class="student-schedule-editor"></div></div><div class="field"><span class="field-label">Начало действия расписания</span><input type="date" id="scheduleStartDate"></div><div class="field"><span class="field-label">Заполнить историю с</span><input type="date" id="historyStartDate"></div><div class="schedule-actions"><button class="btn primary" type="button" id="saveStudentSchedule">Сохранить расписание</button><button class="btn" type="button" id="generateStudentHistory">Заполнить историю</button></div>
-       <div class="field"><span class="field-label">Уроков в неделю</span><select class="select" id="lessonsPerWeek" disabled><option value="2">2</option><option value="3">3</option></select></div>
-       <div class="field"><span class="field-label">Абонемент</span><select class="select" id="packageSize"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></div>
-      </div>
-      <div class="info"><h3>🎯 Цели ученика</h3><p>Цель 1</p><p>Цель 2</p><p>Цель 3</p></div>
-      <div class="info"><h3>💡 Особенности</h3><p>Любит тест</p><p>Любимый цвет — лиловый</p></div>
-      <div class="info"><h3>📊 Результаты диагностики</h3><p>Чтение:</p><p>Аудирование:</p><p>Говорение:</p></div>
-      <div class="info"><h3>🎁 Предыдущий опыт</h3><p>Информация о предыдущем опыте ученика</p></div>
-      <div class="info"><h3>Действия преподавателя</h3><button class="btn primary">+ Добавить абонемент</button></div>
-     </div>
+    <div class="student-profile-grid">
+     <section class="profile-tile profile-summary">
+      <div class="profile-title-row"><strong id="studentDetailName">Валерия</strong><button class="btn" id="backStudents">← Ученики</button></div>
+      <label class="compact-field"><span>Статус</span><select class="select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select></label>
+      <div class="compact-field days-field"><span>Дни недели</span><div class="day-multiselect" id="studentDayOptions">
+       <label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label>
+      </div></div>
+      <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><strong id="profilePackageSize">8 занятий</strong><span>Стоимость</span><strong id="profilePackagePrice">Не указана</strong></div>
+      <div class="schedule-rows-heading">Расписание занятий</div>
+      <div id="studentScheduleEditor" class="student-schedule-editor"></div>
+      <div class="schedule-date-fields"><label>Начало действия расписания<input type="date" id="scheduleStartDate"></label><label>Заполнить историю с<input type="date" id="historyStartDate"></label></div>
+      <div class="schedule-actions"><button class="btn primary" type="button" id="saveStudentSchedule">Сохранить расписание</button><button class="btn" type="button" id="generateStudentHistory">Заполнить историю</button></div>
+     </section>
+     <section class="profile-tile"><h3>🎯 Цели ученика</h3><textarea class="student-notes" id="studentGoals" placeholder="Добавьте цели ученика"></textarea></section>
+     <section class="profile-tile"><h3>💡 Особенности</h3><textarea class="student-notes" id="studentFeatures" placeholder="Особенности ученика"></textarea></section>
+     <section class="profile-tile profile-diagnostics"><h3>📊 Результаты диагностики</h3><textarea class="student-notes" id="studentDiagnostics" placeholder="Чтение, аудирование, говорение..."></textarea></section>
+     <section class="profile-tile profile-experience"><h3>🎁 Предыдущий опыт</h3><textarea class="student-notes" id="studentExperience" placeholder="Опишите предыдущий опыт обучения"></textarea></section>
+     <section class="profile-tile active-package-tile" id="activePackageCard"></section>
     </div>
-    <div class="panel"><h2>Статусы занятий</h2><div class="stats" id="studentLessonSummary"></div></div>
-    <div class="panel"><div class="tabs"><button class="active" data-tab="rulesTab">Правила отмен/переносов</button><button data-tab="historyTab">История занятий</button></div><div class="tab-content active" id="rulesTab">Правила отмен и переносов, заданные преподавателем.</div><div class="tab-content" id="historyTab">История абонементов ученика.</div></div>
+    <div class="package-builder-wrap">
+     <button class="btn primary add-package-button" type="button" id="togglePackageBuilder">+ Добавить абонемент</button>
+     <section class="package-builder" id="packageBuilder">
+      <div class="package-builder-head">
+       <label>Абонемент № <strong id="nextPackageNumber">2</strong></label>
+       <label>Количество занятий<select id="newPackageSize"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></label>
+       <label>Стоимость<input type="number" id="newPackagePrice" min="0" step="1" placeholder="Стоимость"></label>
+       <label>Дата первого занятия<input type="date" id="newPackageFirstDate"></label>
+       <button class="btn" type="button" id="calculatePackageDates">Рассчитать даты</button>
+      </div>
+      <div class="package-schedule-editor" id="packageScheduleEditor"></div>
+      <div class="package-preview" id="packagePreview"><p class="muted">Выберите дни и время занятий, укажите дату первого занятия и рассчитайте даты абонемента.</p></div>
+      <div class="package-builder-actions"><button class="btn primary" type="button" id="saveNewPackage" disabled>Сохранить абонемент</button></div>
+     </section>
+    </div>
    </div>
-   <aside class="right-column"><div class="panel"><div class="calendar-head"><button type="button" data-mini-month="prev" data-mini-calendar="student">‹</button><span id="studentMiniCalendarTitle"></span><button type="button" data-mini-month="next" data-mini-calendar="student">›</button></div><div class="calendar-grid mini-calendar" id="studentMiniCalendar"></div></div><div class="panel"><h3>Отпуск преподавателя</h3><div id="vacationSummary"></div></div></aside>
+   <aside class="right-column student-sidebar">
+    <div class="panel"><div class="calendar-head"><button type="button" data-mini-month="prev" data-mini-calendar="student">‹</button><span id="studentMiniCalendarTitle"></span><button type="button" data-mini-month="next" data-mini-calendar="student">›</button></div><div class="calendar-grid mini-calendar" id="studentMiniCalendar"></div></div>
+    <button class="btn package-history-button" type="button" id="showPackageHistory">История абонементов</button>
+   </aside>
   </div>
+  <div class="student-history-modal" id="packageHistoryModal" aria-hidden="true"><div class="student-history-dialog"><div class="profile-title-row"><h2>История абонементов</h2><button class="btn" type="button" id="closePackageHistory">Закрыть</button></div><div id="packageHistoryList"></div></div></div>
  </section>
-
  <section class="page" id="schedule"><div class="placeholder">Раздел «Расписание»</div></section>
 
  <section class="page" id="settings">
