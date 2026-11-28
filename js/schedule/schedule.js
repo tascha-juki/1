@@ -118,7 +118,17 @@ function renderStudentHistory(){
  const studentId=document.getElementById("student-card").dataset.studentId;
  if(!host||!studentId)return;
  const today=formatLocalDate(new Date());
- const records=lessonRecords.filter(item=>item.studentId===studentId&&item.originalDate<=today).sort((a,b)=>b.originalDate.localeCompare(a.originalDate)||b.originalStart.localeCompare(a.originalStart));
+ const allRecords=lessonRecords.filter(item=>item.studentId===studentId);
+ const summary=document.getElementById("studentLessonSummary");
+ if(summary){
+  const statuses=["Проведено","Сгорело","Перенесено","Не отмечено"];
+  summary.innerHTML=statuses.map(status=>{
+   const meta=statusMeta[status];
+   const count=allRecords.filter(item=>item.status===status).length;
+   return '<div><span class="history-status '+meta.className+'">'+meta.symbol+'</span><br>'+status+'<br><b>'+count+'</b></div>';
+  }).join("");
+ }
+ const records=allRecords.filter(item=>item.originalDate<=today).sort((a,b)=>b.originalDate.localeCompare(a.originalDate)||b.originalStart.localeCompare(a.originalStart));
  host.innerHTML=records.length?'<div class="lesson-history-list">'+records.map(item=>{
   const meta=statusMeta[item.status]||statusMeta["Не отмечено"];
   const date=item.date.split("-").reverse().join(".");
