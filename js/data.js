@@ -16,6 +16,7 @@ export const studentRecords=[{
 }];
 
 export const weekdays=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+export const selectedWorkdays=["Пн","Вт","Ср","Чт","Пт"];
 export const lessonRecords=[];
 export const vacationPeriods=[];
 
