@@ -64,7 +64,14 @@ function closeStudentModal(){
 function renderNewStudentTimes(){
  const selected=[...document.querySelectorAll("#newStudentDays input:checked")].map(input=>input.value);
  const host=document.getElementById("newStudentScheduleTimes");
- host.innerHTML=selected.map(day=>'<div class="new-student-time-row"><strong>'+day+'</strong><label>С<input type="time" data-new-start="'+day+'" required></label><label>До<input type="time" data-new-end="'+day+'" required></label></div>').join("");
+ const previous=new Map([...host.querySelectorAll("[data-new-start]")].map(input=>[input.dataset.newStart,{
+  start:input.value,
+  end:host.querySelector('[data-new-end="'+input.dataset.newStart+'"]').value
+ }]));
+ host.innerHTML=selected.map(day=>{
+  const time=previous.get(day)||{start:"",end:""};
+  return '<div class="new-student-time-row"><strong>'+day+'</strong><label>С<input type="time" data-new-start="'+day+'" value="'+time.start+'" required></label><label>До<input type="time" data-new-end="'+day+'" value="'+time.end+'" required></label></div>';
+ }).join("");
 }
 
 function saveStudentSchedule(){
