@@ -3,7 +3,9 @@ import {initStudents} from "./students/students.js";
 import {initSchedule} from "./schedule/schedule.js";
 import {initSettings} from "./settings/settings.js";
 import {initAccount} from "./account.js";
+import {loadAppData} from "./data.js";
 
+loadAppData();
 initNavigation();
 initStudents(openPage);
 initSchedule();
