@@ -331,9 +331,14 @@ function calculateNewPackage(){
   const schedule=readPackageSchedule();
   const firstDate=document.getElementById("newPackageFirstDate").value;
   const count=Number(document.getElementById("newPackageSize").value);
-  calculatedPackageDates=makePackageDates(firstDate,schedule,count);
+  const dates=makePackageDates(firstDate,schedule,count);
+  for(const candidate of dates){
+   const conflict=lessonRecords.find(item=>item.date===candidate.date&&candidate.start<item.end&&candidate.end>item.start);
+   if(conflict)throw new Error("На "+candidate.date.split("-").reverse().join(".")+" в это время уже есть занятие. Выберите другую дату или время.");
+  }
+  calculatedPackageDates=dates;
   renderPackagePreview();
- }catch(error){alert(error.message)}
+ }catch(error){calculatedPackageDates=[];renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;alert(error.message)}
 }
 
 function saveNewPackage(){
@@ -441,6 +446,17 @@ export function initStudents(openPage){
   while(schedule.length<frequency)schedule.push({day:weekdays.find(day=>!schedule.some(item=>item.day===day))||weekdays[schedule.length],start:"",end:""});
   renderPackageScheduleEditor(schedule);
   calculatedPackageDates=[];renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;
+ });
+ const invalidatePackagePreview=()=>{
+  calculatedPackageDates=[];renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;
+ };
+ document.getElementById("packageScheduleEditor").addEventListener("input",invalidatePackagePreview);
+ document.getElementById("packageScheduleEditor").addEventListener("change",invalidatePackagePreview);
+ ["newPackageSize","newPackageFirstDate"].forEach(id=>document.getElementById(id).addEventListener("change",invalidatePackagePreview));
+ document.getElementById("newPackagePrice").addEventListener("input",()=>{
+  const value=document.getElementById("newPackagePrice").value;
+  if(value!==""&&(!Number.isFinite(Number(value))||Number(value)<0)){document.getElementById("newPackagePrice").setCustomValidity("Стоимость не может быть отрицательной.");}
+  else document.getElementById("newPackagePrice").setCustomValidity("");
  });
  document.getElementById("calculatePackageDates").addEventListener("click",calculateNewPackage);
  document.getElementById("saveNewPackage").addEventListener("click",saveNewPackage);
