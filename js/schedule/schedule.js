@@ -93,7 +93,7 @@ function renderCalendar(){
    const [sh,sm]=lesson.start.split(":").map(Number),[eh,em]=lesson.end.split(":").map(Number);
    const top=((sh-10)*60+sm),height=Math.max(28,(eh*60+em)-(sh*60+sm));
    const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
-   return '<button type="button" class="calendar-event '+meta.className+'" data-open-lesson="'+lesson.id+'" style="top:'+top+'px;height:'+height+'px"><span>'+meta.symbol+'</span><strong>'+escapeStudentText(student.name)+'</strong><small>'+lesson.start+'–'+lesson.end+'</small></button>';
+   return '<div class="calendar-event '+meta.className+'" data-open-lesson="'+lesson.id+'" style="top:'+top+'px;height:'+height+'px">'+statusButton(lesson)+'<strong>'+escapeStudentText(student.name)+'</strong><small>'+lesson.start+'–'+lesson.end+'</small></div>';
   }).join("");
   return '<div class="time-day-column">'+events+'</div>';
  }).join("");
