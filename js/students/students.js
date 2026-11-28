@@ -84,9 +84,13 @@ function saveStudentSchedule(){
  if(changed&&futureLessons){
   const answer=prompt("С какой даты применить новое расписание? Введите дату в формате ГГГГ-ММ-ДД.",effectiveDate);
   if(answer===null)return;
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
+  const parsed=new Date(answer+"T00:00:00");
+  if(Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer){alert("Укажите существующую календарную дату.");return}
+  if(answer<formatLocalDate(new Date())){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
   effectiveDate=answer;
  }
+ if(effectiveDate<formatLocalDate(new Date())&&changed){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
  if(changed){
   for(let i=lessonRecords.length-1;i>=0;i--){
    const lesson=lessonRecords[i];
