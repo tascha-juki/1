@@ -106,7 +106,7 @@ function renderActivePackage(){
   const label=item.status==="Проведено"?"проведено":item.status==="Сгорело"?"сгорело":item.status==="Перенесено"?"перенесено":"запланировано";
   return '<li>'+date+' · '+label+'</li>';
  }).join("")+'</ol>':'<span>Даты занятий пока не рассчитаны.</span>';
- host.innerHTML='<div class="active-package-heading"><div><h3>Активный абонемент № '+pkg.number+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
+ host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
  document.getElementById("profilePackageSize").textContent=pkg.size+" занятий";
  document.getElementById("profilePackagePrice").textContent=price;
  host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
@@ -271,7 +271,7 @@ function renderPackageHistory(){
   const counts=packageCounts(pkg);
   const canActivate=pkg.status==="Ожидает активации"&&(!getActivePackage()||packageCounts(getActivePackage()).used>=Number(getActivePackage().size));
   const action=canActivate?'<button class="btn primary" type="button" data-activate-package="'+pkg.id+'">Активировать</button>':"";
-  return '<div class="package-history-row"><div><strong>Абонемент № '+pkg.number+' · '+pkg.size+' занятий</strong><p>'+pkg.status+' · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>Первое занятие: '+(pkg.firstLessonDate||"не указано")+' · Стоимость: '+(pkg.price===null||pkg.price===undefined?"не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.")+'</p></div>'+action+'</div>';
+  return '<div class="package-history-row"><div><strong>'+(pkg.number?"Абонемент № "+pkg.number:"Действующий абонемент")+' · '+pkg.size+' занятий</strong><p>'+pkg.status+' · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>Первое занятие: '+(pkg.firstLessonDate||"не указано")+' · Стоимость: '+(pkg.price===null||pkg.price===undefined?"не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.")+'</p></div>'+action+'</div>';
  }).join("");
  host.querySelectorAll("[data-activate-package]").forEach(button=>button.addEventListener("click",()=>activatePackage(button.dataset.activatePackage)));
 }
