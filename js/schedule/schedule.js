@@ -154,6 +154,7 @@ function renderSchedule(){
  renderCalendar();
  renderStudentHistory();
  renderMiniCalendars();
+ document.dispatchEvent(new CustomEvent("schedule-rendered"));
 }
 
 function hasScheduleConflict(lesson,date,start,end){
@@ -208,6 +209,7 @@ export function initSchedule(){
   miniMonths[prefix]=new Date(current.getFullYear(),current.getMonth()+direction,1);
   renderMiniCalendars();
  }));
+ document.addEventListener("open-student-lesson",event=>openLesson(event.detail.id));
  document.getElementById("closeLessonModal").addEventListener("click",closeLesson);
  document.getElementById("lessonModal").addEventListener("click",event=>{if(event.target.id==="lessonModal")closeLesson()});
  document.getElementById("lessonStatus").addEventListener("change",event=>{
