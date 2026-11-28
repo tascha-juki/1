@@ -43,7 +43,8 @@ export function isVacationDate(value){
 export function getScheduleForDate(student,date){
  const versions=(student.scheduleVersions||[]).filter(version=>version.from<=date).sort((a,b)=>a.from.localeCompare(b.from));
  if(versions.length)return versions[versions.length-1].schedule;
- return student.scheduleStartDate&&student.scheduleStartDate<=date?student.schedule:[];
+ const startDate=student.scheduleStartDate||formatLocalDate(new Date());
+ return startDate<=date?student.schedule:[];
 }
 export function generatePastLessons(student,fromDate,toDate=formatLocalDate(new Date())){
  const from=parseLocalDate(fromDate),to=parseLocalDate(toDate);
