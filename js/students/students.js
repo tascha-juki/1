@@ -109,7 +109,7 @@ function renderActivePackage(){
  host.innerHTML='<div class="active-package-heading"><div><h3>Активный абонемент № '+pkg.number+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
  document.getElementById("profilePackageSize").textContent=pkg.size+" занятий";
  document.getElementById("profilePackagePrice").textContent=price;
- host.querySelectorAll("[data-open-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.openLesson}}))));
+ host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
 }
 
 function showStudent(id){
