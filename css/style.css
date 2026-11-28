@@ -95,3 +95,11 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 
 #studentLessonSummary .history-status{display:inline-grid;margin-bottom:4px}
 #studentLessonSummary div{line-height:1.55}
+
+
+/* Workday settings and calendar top spacing */
+.workday-options{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.workday-options label{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text);cursor:pointer}
+.workday-options input{accent-color:var(--accent)}
+.time-body{padding-top:10px}
+.time-label{top:-2px}
