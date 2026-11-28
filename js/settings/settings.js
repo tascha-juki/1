@@ -1,4 +1,5 @@
-import {themes,vacationPeriods} from "../data.js";
+import {themes,vacationPeriods,weekdays,selectedWorkdays} from "../data.js";
+import {refreshSchedule} from "../schedule/schedule.js";
 
 function formatDate(value){
  const [year,month,day]=value.split("-");
@@ -18,6 +19,18 @@ function renderVacations(){
 }
 
 export function initSettings(){
+ document.querySelectorAll("[data-workday]").forEach(input=>{
+  input.checked=selectedWorkdays.includes(input.dataset.workday);
+  input.addEventListener("change",()=>{
+   const day=input.dataset.workday;
+   if(!input.checked&&!selectedWorkdays.includes(day))return;
+   if(!input.checked&&selectedWorkdays.length===1){input.checked=true;alert("Нужно оставить хотя бы один рабочий день.");return;}
+   if(input.checked&&!selectedWorkdays.includes(day))selectedWorkdays.push(day);
+   if(!input.checked){const index=selectedWorkdays.indexOf(day);if(index>=0)selectedWorkdays.splice(index,1);}
+   selectedWorkdays.sort((a,b)=>weekdays.indexOf(a)-weekdays.indexOf(b));
+   refreshSchedule();
+  });
+ });
  document.querySelectorAll("[data-theme]").forEach(b=>b.addEventListener("click",()=>{
   const v=themes[b.dataset.theme];
   if(!v)return;
