@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,generatePastLessons,formatLocalDate,isVacationDate,saveAppData} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,packageOptions,generatePastLessons,formatLocalDate,formatDisplayDate,isVacationDate,saveAppData} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule} from "../schedule/schedule.js";
 
@@ -24,13 +24,23 @@ function renderStudentGroups(){
 function syncDayOptions(schedule){
  const selected=new Set(schedule.map(item=>item.day));
  document.querySelectorAll("#studentDayOptions input").forEach(input=>input.checked=selected.has(input.value));
+ const label=document.getElementById("studentDaysLabel");
+ if(label)label.textContent=schedule.map(item=>item.day).join(", ")||"Выбрать дни";
+}
+
+function renderProfilePackageOptions(selected){
+ const select=document.getElementById("profilePackageSize");
+ if(!select)return;
+ const values=[...new Set([...packageOptions,Number(selected)].filter(value=>Number.isInteger(value)&&value>0))].sort((a,b)=>a-b);
+ select.innerHTML=values.map(value=>'<option value="'+value+'">'+value+' занятий</option>').join("");
+ select.value=String(selected||8);
 }
 
 function renderScheduleEditor(schedule){
  const host=document.getElementById("studentScheduleEditor");
  host.innerHTML=schedule.map((slot,index)=>{
   const options=weekdays.map(day=>'<option value="'+day+'" '+(slot.day===day?"selected":"")+'>'+day+'</option>').join("");
-  return '<div class="student-schedule-row"><select data-schedule-day aria-label="День занятия '+(index+1)+'">'+options+'</select><input type="time" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>—</span><input type="time" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
+  return '<div class="student-schedule-row"><select data-schedule-day aria-label="День занятия '+(index+1)+'">'+options+'</select><input type="time" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="time" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
  }).join("");
  host.querySelectorAll("[data-schedule-day]").forEach(select=>select.addEventListener("change",()=>{
   const rows=readScheduleEditor(false);
@@ -87,14 +97,14 @@ function renderActivePackage(){
  const pkg=getActivePackage();
  if(!pkg){
   host.innerHTML='<div class="active-package-heading"><h3>Действующего абонемента нет</h3></div><p class="package-empty">Добавьте абонемент и активируйте его, когда он будет готов к использованию.</p>';
-  document.getElementById("profilePackageSize").textContent="—";
-  document.getElementById("profilePackagePrice").textContent="—";
+  document.getElementById("profilePackageSize").value=String(currentStudent.packageSize||8);
+  document.getElementById("profilePackagePrice").value=currentStudent.packagePrice??"";
   return;
  }
  const counts=packageCounts(pkg);
  const lessons=counts.lessons.slice().sort((a,b)=>(a.originalDate||a.date).localeCompare(b.originalDate||b.date));
  const price=pkg.price===null||pkg.price===""||pkg.price===undefined?"Не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.";
- const period=pkg.firstLessonDate?(pkg.firstLessonDate.split("-").reverse().join(".")+(pkg.endDate?" — "+pkg.endDate.split("-").reverse().join("."):"")):"Дата начала не указана";
+ const period=pkg.firstLessonDate?(formatDisplayDate(pkg.firstLessonDate)+(pkg.endDate?" — "+formatDisplayDate(pkg.endDate):"")):"Дата начала не указана";
  const dots=Array.from({length:Number(pkg.size)||0},(_,index)=>{
   const lesson=lessons[index];
   const status=lesson?lesson.status:"Не отмечено";
@@ -102,13 +112,13 @@ function renderActivePackage(){
   return '<button type="button" class="package-lesson-dot '+cls+'" '+(lesson?'data-package-lesson="'+lesson.id+'"':'disabled')+' title="'+(lesson?status:"Занятие ещё не создано")+'">'+(index+1)+'</button>';
  }).join("");
  const dateList=lessons.length?'<ol>'+lessons.map(item=>{
-  const date=(item.date||item.originalDate).split("-").reverse().join(".");
+  const date=formatDisplayDate(item.date||item.originalDate);
   const label=item.status==="Проведено"?"проведено":item.status==="Сгорело"?"сгорело":item.status==="Перенесено"?"перенесено":"запланировано";
   return '<li>'+date+' · '+label+'</li>';
  }).join("")+'</ol>':'<span>Даты занятий пока не рассчитаны.</span>';
  host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
- document.getElementById("profilePackageSize").textContent=pkg.size+" занятий";
- document.getElementById("profilePackagePrice").textContent=price;
+ renderProfilePackageOptions(pkg.size);
+ document.getElementById("profilePackagePrice").value=pkg.price??"";
  host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
 }
 
@@ -121,6 +131,8 @@ function showStudent(id){
  syncDayOptions(schedule);
  renderScheduleEditor(schedule);
  document.getElementById("profileFrequency").textContent=String(schedule.length||currentStudent.frequency||0);
+ renderProfilePackageOptions(getActivePackage()?.size||currentStudent.packageSize||8);
+ document.getElementById("profilePackagePrice").value=getActivePackage()?.price??currentStudent.packagePrice??"";
  document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate||(currentStudent.scheduleVersions||[]).slice(-1)[0]?.from||"";
  document.getElementById("historyStartDate").value=currentStudent.historyStartDate||"";
  document.getElementById("studentGoals").value=currentStudent.goals||"";
@@ -260,7 +272,7 @@ function makePackageDates(firstDate,schedule,count){
 function renderPackagePreview(){
  const host=document.getElementById("packagePreview");
  if(!calculatedPackageDates.length){host.innerHTML='<p class="muted">Укажите параметры и нажмите «Рассчитать даты».</p>';return}
- host.innerHTML='<strong>Рассчитанные занятия</strong><ol class="package-preview-list">'+calculatedPackageDates.map(item=>'<li>'+item.date.split("-").reverse().join(".")+' · '+item.start+'–'+item.end+'</li>').join("")+'</ol>';
+ host.innerHTML='<strong>Рассчитанные занятия</strong><ol class="package-preview-list">'+calculatedPackageDates.map(item=>'<li>'+formatDisplayDate(item.date)+' · '+item.start+'–'+item.end+'</li>').join("")+'</ol>';
  document.getElementById("saveNewPackage").disabled=false;
 }
 
@@ -271,7 +283,7 @@ function renderPackageHistory(){
   const counts=packageCounts(pkg);
   const canActivate=pkg.status==="Ожидает активации"&&(!getActivePackage()||packageCounts(getActivePackage()).used>=Number(getActivePackage().size));
   const action=canActivate?'<button class="btn primary" type="button" data-activate-package="'+pkg.id+'">Активировать</button>':"";
-  return '<div class="package-history-row"><div><strong>'+(pkg.number?"Абонемент № "+pkg.number:"Действующий абонемент")+' · '+pkg.size+' занятий</strong><p>'+pkg.status+' · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>Первое занятие: '+(pkg.firstLessonDate||"не указано")+' · Стоимость: '+(pkg.price===null||pkg.price===undefined?"не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.")+'</p></div>'+action+'</div>';
+  return '<div class="package-history-row"><div><strong>'+(pkg.number?"Абонемент № "+pkg.number:"Действующий абонемент")+' · '+pkg.size+' занятий</strong><p>'+pkg.status+' · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>Первое занятие: '+(pkg.firstLessonDate?formatDisplayDate(pkg.firstLessonDate):"не указано")+' · Стоимость: '+(pkg.price===null||pkg.price===undefined?"не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.")+'</p></div>'+action+'</div>';
  }).join("");
  host.querySelectorAll("[data-activate-package]").forEach(button=>button.addEventListener("click",()=>activatePackage(button.dataset.activatePackage)));
 }
@@ -338,7 +350,7 @@ function calculateNewPackage(){
   const dates=makePackageDates(firstDate,schedule,count);
   for(const candidate of dates){
    const conflict=lessonRecords.find(item=>item.date===candidate.date&&candidate.start<item.end&&candidate.end>item.start);
-   if(conflict)throw new Error("На "+candidate.date.split("-").reverse().join(".")+" в это время уже есть занятие. Выберите другую дату или время.");
+   if(conflict)throw new Error("На "+formatDisplayDate(candidate.date)+" в это время уже есть занятие. Выберите другую дату или время.");
   }
   calculatedPackageDates=dates;
   renderPackagePreview();
@@ -430,6 +442,8 @@ export function initStudents(openPage){
   saveAppData();renderStudentGroups();closeStudentModal();refreshSchedule();
  });
  document.getElementById("backStudents").addEventListener("click",()=>openPage("students"));
+ document.getElementById("studentDaysTrigger").addEventListener("click",()=>document.getElementById("studentDayOptions").classList.toggle("open"));
+ document.addEventListener("click",event=>{const wrap=document.getElementById("studentDayOptions");if(wrap&&!wrap.contains(event.target))wrap.classList.remove("open")});
  document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
  document.getElementById("generateStudentHistory").addEventListener("click",fillStudentHistory);
  document.getElementById("studentStatus").addEventListener("change",event=>{currentStudent.status=event.target.value;saveAppData();renderStudentGroups()});
@@ -440,8 +454,20 @@ export function initStudents(openPage){
   const schedule=selected.map(day=>map.get(day)||({day,start:"",end:""}));
   renderScheduleEditor(schedule);
   document.getElementById("profileFrequency").textContent=String(schedule.length);
+  syncDayOptions(schedule);
  });
  document.querySelectorAll(".student-notes").forEach(input=>input.addEventListener("change",saveStudentNotes));
+ document.getElementById("profilePackageSize").addEventListener("change",event=>{
+  const size=Number(event.target.value);currentStudent.packageSize=size;
+  const active=getActivePackage();if(active){active.size=size;}
+  saveAppData();renderActivePackage();renderStudentGroups();
+ });
+ document.getElementById("profilePackagePrice").addEventListener("change",event=>{
+  const value=event.target.value;const price=value===""?null:Number(value);
+  if(value!==""&&(!Number.isFinite(price)||price<0)){alert("Укажите корректную стоимость.");event.target.value=currentStudent.packagePrice??"";return;}
+  currentStudent.packagePrice=price;const active=getActivePackage();if(active)active.price=price;
+  saveAppData();renderActivePackage();
+ });
  document.getElementById("togglePackageBuilder").addEventListener("click",()=>{
   const builder=document.getElementById("packageBuilder");
   if(builder.classList.contains("open"))builder.classList.remove("open");else openPackageBuilder();
