@@ -92,3 +92,6 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 
 .lesson-history-item{width:100%;border:0;background:transparent;text-align:left;color:var(--text);font:inherit;cursor:pointer}
 .lesson-history-item:hover{background:var(--bg)}
+
+#studentLessonSummary .history-status{display:inline-grid;margin-bottom:4px}
+#studentLessonSummary div{line-height:1.55}
