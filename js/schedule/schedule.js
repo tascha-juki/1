@@ -58,7 +58,7 @@ function lessonCard(lesson){
 function renderBoard(){
  const host=document.getElementById("boardView");
  const start=mondayOf(new Date());
- host.innerHTML=weekdays.map((day,index)=>{
+ host.innerHTML=weekdays.slice(0,5).map((day,index)=>{
   const date=formatLocalDate(addDays(start,index));
   const dayLessons=lessonRecords.filter(item=>item.date===date).sort((a,b)=>a.start.localeCompare(b.start));
   const today=date===formatLocalDate(new Date());
