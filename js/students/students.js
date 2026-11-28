@@ -1,27 +1,158 @@
-import {studentRecords,weekdays} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,generatePastLessons,formatLocalDate} from "../data.js";
 import {escapeStudentText} from "../utils.js";
+import {refreshSchedule} from "../schedule/schedule.js";
+
 let currentStudent=studentRecords[0];
 let navigateToPage;
-const selectedDays=new Set(studentRecords[0].days);
-const daysMenu=document.getElementById("daysMenu"),dayChips=document.getElementById("dayChips");
+
 function renderStudentGroups(){
  const host=document.getElementById("studentsAll");
- const ordered=[...studentRecords].sort((a,b)=>{const rank=s=>s.status==="На паузе"?2:s.frequency===2?0:1;return rank(a)-rank(b);});
- host.innerHTML=ordered.length?ordered.map(s=>'<button class="student-card" type="button" data-student-id="'+s.id+'"><strong>'+(s.emoji?s.emoji+" ":"")+escapeStudentText(s.name)+'</strong><p>Статус: '+s.status+'</p><p>Дни недели: '+s.days.join(", ")+'</p><p>Уроков в неделю: '+s.frequency+'</p><p>Абонемент: '+s.packageSize+' занятий</p></button>').join(""):'<div class="student-empty">Пока нет учеников</div>';
- document.querySelectorAll("[data-student-id]").forEach(b=>b.addEventListener("click",()=>showStudent(b.dataset.studentId)));
+ const ordered=[...studentRecords].sort((a,b)=>{
+  const rank=s=>s.status==="На паузе"?2:s.frequency===2?0:1;
+  return rank(a)-rank(b);
+ });
+ host.innerHTML=ordered.length?ordered.map(student=>{
+  const days=(student.schedule||[]).map(item=>item.day).join(", ");
+  return '<button class="student-card" type="button" data-student-id="'+student.id+'"><strong>'+(student.emoji?student.emoji+" ":"")+escapeStudentText(student.name)+'</strong><p>Статус: '+student.status+'</p><p>Дни недели: '+days+'</p><p>Уроков в неделю: '+student.frequency+'</p><p>Абонемент: '+student.packageSize+' занятий</p></button>';
+ }).join(""):'<div class="student-empty">Пока нет учеников</div>';
+ host.querySelectorAll("[data-student-id]").forEach(button=>button.addEventListener("click",()=>showStudent(button.dataset.studentId)));
 }
-function showStudent(id){currentStudent=studentRecords.find(s=>s.id===id)||studentRecords[0];document.getElementById("studentDetailName").textContent=(currentStudent.emoji?currentStudent.emoji+" ":"")+currentStudent.name;document.getElementById("studentStatus").value=currentStudent.status;document.getElementById("lessonsPerWeek").value=String(currentStudent.frequency);document.getElementById("packageSize").value=String(currentStudent.packageSize);selectedDays.clear();currentStudent.days.forEach(d=>selectedDays.add(d));renderDays();navigateToPage("student-card")}
-function closeStudentModal(){document.getElementById("studentModal").classList.remove("open");document.getElementById("studentModal").setAttribute("aria-hidden","true")}
-function renderDays(){dayChips.innerHTML=[...selectedDays].map(d=>'<span class="chip">'+d+'</span>').join("")||'<span class="muted">Выбрать дни</span>';daysMenu.innerHTML=weekdays.map(d=>'<label><input type="checkbox" value="'+d+'" '+(selectedDays.has(d)?"checked":"")+'> '+d+'</label>').join("");daysMenu.querySelectorAll("input").forEach(input=>input.addEventListener("change",()=>{input.checked?selectedDays.add(input.value):selectedDays.delete(input.value);renderDays()}));}
+
+function renderScheduleEditor(schedule){
+ const host=document.getElementById("studentScheduleEditor");
+ host.innerHTML=weekdays.map(day=>{
+  const slot=schedule.find(item=>item.day===day);
+  return '<div class="student-schedule-row"><label><input type="checkbox" data-schedule-day="'+day+'" '+(slot?"checked":"")+'> '+day+'</label><input type="time" data-schedule-start="'+day+'" value="'+(slot?slot.start:"")+'" '+(slot?"":"disabled")+' aria-label="Начало занятия, '+day+'"><span>—</span><input type="time" data-schedule-end="'+day+'" value="'+(slot?slot.end:"")+'" '+(slot?"":"disabled")+' aria-label="Окончание занятия, '+day+'"></div>';
+ }).join("");
+ host.querySelectorAll("[data-schedule-day]").forEach(input=>input.addEventListener("change",()=>{
+  const values=readScheduleEditor(false);
+  if(input.checked&&!values.some(item=>item.day===input.value))values.push({day:input.value,start:"",end:""});
+  renderScheduleEditor(values);
+ }));
+}
+
+function readScheduleEditor(validate=true){
+ const result=[];
+ document.querySelectorAll("[data-schedule-day]:checked").forEach(check=>{
+  const day=check.dataset.scheduleDay;
+  const start=document.querySelector('[data-schedule-start="'+day+'"]').value;
+  const end=document.querySelector('[data-schedule-end="'+day+'"]').value;
+  if(validate&&(!start||!end||start>=end))throw new Error("Укажите корректное время начала и окончания для "+day+".");
+  result.push({day,start,end});
+ });
+ return result.sort((a,b)=>weekdays.indexOf(a.day)-weekdays.indexOf(b.day));
+}
+
+function showStudent(id){
+ currentStudent=studentRecords.find(student=>student.id===id)||studentRecords[0];
+ document.getElementById("studentDetailName").textContent=(currentStudent.emoji?currentStudent.emoji+" ":"")+currentStudent.name;
+ document.getElementById("studentStatus").value=currentStudent.status;
+ document.getElementById("lessonsPerWeek").value=String(currentStudent.frequency);
+ document.getElementById("packageSize").value=String(currentStudent.packageSize);
+ document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate||"";
+ renderScheduleEditor(currentStudent.schedule||[]);
+ navigateToPage("student-card");
+}
+
+function closeStudentModal(){
+ document.getElementById("studentModal").classList.remove("open");
+ document.getElementById("studentModal").setAttribute("aria-hidden","true");
+}
+
+function renderNewStudentTimes(){
+ const selected=[...document.querySelectorAll("#newStudentDays input:checked")].map(input=>input.value);
+ const host=document.getElementById("newStudentScheduleTimes");
+ host.innerHTML=selected.map(day=>'<div class="new-student-time-row"><strong>'+day+'</strong><label>С<input type="time" data-new-start="'+day+'" required></label><label>До<input type="time" data-new-end="'+day+'" required></label></div>').join("");
+}
+
+function saveStudentSchedule(){
+ let schedule;
+ try{schedule=readScheduleEditor(true)}catch(error){alert(error.message);return}
+ if(schedule.length!==2&&schedule.length!==3){alert("В расписании должно быть 2 или 3 дня в неделю.");return}
+ const changed=JSON.stringify(schedule)!==JSON.stringify(currentStudent.schedule||[]);
+ let effectiveDate=document.getElementById("scheduleStartDate").value||formatLocalDate(new Date());
+ const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=formatLocalDate(new Date())&&item.status==="Не отмечено");
+ if(changed&&futureLessons){
+  const answer=prompt("С какой даты применить новое расписание? Введите дату в формате ГГГГ-ММ-ДД.",effectiveDate);
+  if(answer===null)return;
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
+  effectiveDate=answer;
+ }
+ if(changed){
+  for(let i=lessonRecords.length-1;i>=0;i--){
+   const lesson=lessonRecords[i];
+   if(lesson.studentId===currentStudent.id&&lesson.date>=effectiveDate&&lesson.status==="Не отмечено")lessonRecords.splice(i,1);
+  }
+ }
+ currentStudent.schedule=schedule;
+ currentStudent.days=schedule.map(item=>item.day);
+ currentStudent.frequency=schedule.length;
+ currentStudent.scheduleStartDate=effectiveDate;
+ document.getElementById("lessonsPerWeek").value=String(schedule.length);
+ document.getElementById("scheduleStartDate").value=effectiveDate;
+ renderScheduleEditor(schedule);
+ renderStudentGroups();
+ refreshSchedule();
+ alert("Расписание сохранено.");
+}
+
+function fillStudentHistory(){
+ const fromDate=document.getElementById("scheduleStartDate").value||currentStudent.scheduleStartDate;
+ if(!fromDate){alert("Укажите дату начала действия расписания.");return}
+ if(fromDate>formatLocalDate(new Date())){alert("Дата начала расписания не может быть в будущем при заполнении истории.");return}
+ const confirmed=confirm("Приложение рассчитает занятия по расписанию с "+fromDate+" по сегодня, пропустит даты отпуска и предложит отметить все найденные занятия как «Проведено». Продолжить?");
+ if(!confirmed)return;
+ const created=generatePastLessons(currentStudent,fromDate);
+ refreshSchedule();
+ alert(created.length?"Добавлено занятий в историю: "+created.length+". Все они отмечены как «Проведено». Вы можете изменить статус каждого занятия в расписании.":"Новых занятий для истории не найдено.");
+}
+
 export function initStudents(openPage){
  navigateToPage=openPage;
- document.getElementById("addStudentButton").addEventListener("click",()=>{document.getElementById("studentForm").reset();document.getElementById("studentModal").classList.add("open");document.getElementById("studentModal").setAttribute("aria-hidden","false")});
+ document.getElementById("addStudentButton").addEventListener("click",()=>{
+  document.getElementById("studentForm").reset();
+  document.getElementById("newStudentScheduleStartDate").value=formatLocalDate(new Date());
+  renderNewStudentTimes();
+  document.getElementById("studentModal").classList.add("open");
+  document.getElementById("studentModal").setAttribute("aria-hidden","false");
+ });
  document.getElementById("cancelAddStudent").addEventListener("click",closeStudentModal);
- document.getElementById("studentModal").addEventListener("click",e=>{if(e.target.id==="studentModal")closeStudentModal()});
- document.getElementById("studentForm").addEventListener("submit",e=>{e.preventDefault();const name=document.getElementById("newStudentName").value.trim();const days=[...document.querySelectorAll("#newStudentDays input:checked")].map(x=>x.value);const frequency=Number(document.getElementById("newStudentFrequency").value);if(!name)return;if(days.length!==frequency){alert("Выберите ровно "+frequency+" дня недели.");return}studentRecords.push({id:"student-"+Date.now(),name,emoji:document.getElementById("newStudentEmoji").value.trim(),status:document.getElementById("newStudentStatus").value,days,frequency,packageSize:Number(document.getElementById("newStudentPackage").value)});renderStudentGroups();closeStudentModal()});
+ document.getElementById("studentModal").addEventListener("click",event=>{if(event.target.id==="studentModal")closeStudentModal()});
+ document.getElementById("newStudentDays").addEventListener("change",renderNewStudentTimes);
+ document.getElementById("studentForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const name=document.getElementById("newStudentName").value.trim();
+  const days=[...document.querySelectorAll("#newStudentDays input:checked")].map(input=>input.value);
+  const frequency=Number(document.getElementById("newStudentFrequency").value);
+  if(!name)return;
+  if(days.length!==frequency){alert("Выберите ровно "+frequency+" дня недели.");return}
+  const schedule=days.map(day=>({
+   day,
+   start:document.querySelector('[data-new-start="'+day+'"]').value,
+   end:document.querySelector('[data-new-end="'+day+'"]').value
+  }));
+  if(schedule.some(item=>!item.start||!item.end||item.start>=item.end)){alert("Укажите корректное время начала и окончания для каждого дня.");return}
+  studentRecords.push({
+   id:"student-"+Date.now(),name,
+   emoji:document.getElementById("newStudentEmoji").value.trim(),
+   status:document.getElementById("newStudentStatus").value,
+   days,frequency,
+   packageSize:Number(document.getElementById("newStudentPackage").value),
+   schedule,
+   scheduleStartDate:document.getElementById("newStudentScheduleStartDate").value
+  });
+  renderStudentGroups();
+  closeStudentModal();
+  refreshSchedule();
+ });
  document.getElementById("backStudents").addEventListener("click",()=>openPage("students"));
- renderDays();renderStudentGroups();
- document.querySelector("#daysMulti .multi-trigger").addEventListener("click",()=>document.getElementById("daysMulti").classList.toggle("open"));
- document.addEventListener("click",e=>{const m=document.getElementById("daysMulti");if(!m.contains(e.target))m.classList.remove("open")});
- document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab-content").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab))}));
+ document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
+ document.getElementById("generateStudentHistory").addEventListener("click",fillStudentHistory);
+ document.getElementById("studentStatus").addEventListener("change",event=>{currentStudent.status=event.target.value;renderStudentGroups()});
+ document.getElementById("packageSize").addEventListener("change",event=>{currentStudent.packageSize=Number(event.target.value);renderStudentGroups()});
+ document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
+  document.querySelectorAll("[data-tab]").forEach(item=>item.classList.toggle("active",item===button));
+  document.querySelectorAll(".tab-content").forEach(item=>item.classList.toggle("active",item.id===button.dataset.tab));
+ }));
+ renderStudentGroups();
 }
