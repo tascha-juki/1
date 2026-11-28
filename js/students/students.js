@@ -49,7 +49,8 @@ function showStudent(id){
  document.getElementById("studentStatus").value=currentStudent.status;
  document.getElementById("lessonsPerWeek").value=String(currentStudent.frequency);
  document.getElementById("packageSize").value=String(currentStudent.packageSize);
- document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate||"";
+ document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate||(currentStudent.scheduleVersions||[]).slice(-1)[0]?.from||"";
+ document.getElementById("historyStartDate").value=currentStudent.historyStartDate||"";
  renderScheduleEditor(currentStudent.schedule||[]);
  document.getElementById("student-card").dataset.studentId=currentStudent.id;
  navigateToPage("student-card");
@@ -78,41 +79,71 @@ function saveStudentSchedule(){
  let schedule;
  try{schedule=readScheduleEditor(true)}catch(error){alert(error.message);return}
  if(schedule.length!==2&&schedule.length!==3){alert("В расписании должно быть 2 или 3 дня в неделю.");return}
- const changed=JSON.stringify(schedule)!==JSON.stringify(currentStudent.schedule||[]);
- let effectiveDate=document.getElementById("scheduleStartDate").value||formatLocalDate(new Date());
- const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=formatLocalDate(new Date())&&item.status==="Не отмечено");
+ const previousSchedule=currentStudent.schedule||[];
+ const changed=JSON.stringify(schedule)!==JSON.stringify(previousSchedule);
+ const today=formatLocalDate(new Date());
+ const enteredDate=document.getElementById("scheduleStartDate").value;
+ let effectiveDate=enteredDate||today;
+ if(changed&&effectiveDate<today)effectiveDate=today;
+ const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=today&&item.status==="Не отмечено");
  if(changed&&futureLessons){
   const answer=prompt("С какой даты применить новое расписание? Введите дату в формате ГГГГ-ММ-ДД.",effectiveDate);
   if(answer===null)return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
   const parsed=new Date(answer+"T00:00:00");
   if(Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer){alert("Укажите существующую календарную дату.");return}
-  if(answer<formatLocalDate(new Date())){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
+  if(answer<today){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
   effectiveDate=answer;
  }
- if(effectiveDate<formatLocalDate(new Date())&&changed){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
+ if(changed&&effectiveDate<today){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
+ const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:version.schedule}));
+ if(!versions.length){
+  let firstDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate||currentStudent.scheduleStartDate||effectiveDate;
+  if(changed&&firstDate>=effectiveDate){
+   const answer=prompt("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
+   if(answer===null)return;
+   const parsed=new Date(answer+"T00:00:00");
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(answer)||Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer||answer>=effectiveDate){alert("Укажите корректную дату начала прежнего расписания, которая раньше даты нового расписания.");return}
+   firstDate=answer;
+  }
+  versions.push({from:firstDate,schedule:previousSchedule});
+  currentStudent.historyStartDate=firstDate;
+ }
+ if(changed){
+  versions.sort((a,b)=>a.from.localeCompare(b.from));
+  const latest=versions[versions.length-1];
+  if(effectiveDate<latest.from){alert("Дата нового расписания не может быть раньше начала последней версии.");return}
+  if(effectiveDate===latest.from)latest.schedule=schedule;
+  else versions.push({from:effectiveDate,schedule});
+ }
  if(changed){
   for(let i=lessonRecords.length-1;i>=0;i--){
    const lesson=lessonRecords[i];
    if(lesson.studentId===currentStudent.id&&lesson.date>=effectiveDate&&lesson.status==="Не отмечено")lessonRecords.splice(i,1);
   }
  }
+ versions.sort((a,b)=>a.from.localeCompare(b.from));
+ currentStudent.scheduleVersions=versions;
  currentStudent.schedule=schedule;
  currentStudent.days=schedule.map(item=>item.day);
  currentStudent.frequency=schedule.length;
- currentStudent.scheduleStartDate=effectiveDate;
+ currentStudent.scheduleStartDate=versions[versions.length-1].from;
+ currentStudent.historyStartDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate||versions[0].from;
  document.getElementById("lessonsPerWeek").value=String(schedule.length);
- document.getElementById("scheduleStartDate").value=effectiveDate;
+ document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate;
+ document.getElementById("historyStartDate").value=currentStudent.historyStartDate;
  renderScheduleEditor(schedule);
  renderStudentGroups();
  refreshSchedule();
  alert("Расписание сохранено.");
 }
-
 function fillStudentHistory(){
- const fromDate=document.getElementById("scheduleStartDate").value||currentStudent.scheduleStartDate;
- if(!fromDate){alert("Укажите дату начала действия расписания.");return}
- if(fromDate>formatLocalDate(new Date())){alert("Дата начала расписания не может быть в будущем при заполнении истории.");return}
+ const fromDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate;
+ if(!(currentStudent.scheduleVersions||[]).length){alert("Сначала сохраните дату начала действия расписания.");return}
+ if(!fromDate){alert("Укажите дату, с которой заполнить историю занятий.");return}
+ if(fromDate>formatLocalDate(new Date())){alert("Дата начала истории не может быть в будущем.");return}
+ const firstVersion=currentStudent.scheduleVersions.slice().sort((a,b)=>a.from.localeCompare(b.from))[0];
+ if(fromDate<firstVersion.from){alert("Нельзя заполнить историю раньше начала сохранённой версии расписания.");return}
  const confirmed=confirm("Приложение рассчитает занятия по расписанию с "+fromDate+" по сегодня, пропустит даты отпуска и предложит отметить все найденные занятия как «Проведено». Продолжить?");
  if(!confirmed)return;
  const created=generatePastLessons(currentStudent,fromDate);
@@ -152,7 +183,9 @@ export function initStudents(openPage){
    days,frequency,
    packageSize:Number(document.getElementById("newStudentPackage").value),
    schedule,
-   scheduleStartDate:document.getElementById("newStudentScheduleStartDate").value
+   scheduleStartDate:document.getElementById("newStudentScheduleStartDate").value,
+   historyStartDate:document.getElementById("newStudentScheduleStartDate").value,
+   scheduleVersions:[{from:document.getElementById("newStudentScheduleStartDate").value,schedule}]
   });
   renderStudentGroups();
   closeStudentModal();
