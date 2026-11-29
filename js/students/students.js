@@ -717,8 +717,9 @@ function saveNewPackage(){
  if(!priceField.checkValidity()){priceField.reportValidity();return}
  const price=priceField.value===""?null:Number(priceField.value);
  if(price!==null&&(!Number.isFinite(price)||price<0)){alert("Стоимость не может быть отрицательной.");return}
+ const previousStudents=JSON.parse(JSON.stringify(studentRecords));
+ const previousLessons=JSON.parse(JSON.stringify(lessonRecords));
  const schedule=readPackageSchedule();
- const packages=getPackages(currentStudent);
  const active=getActivePackage();
  materializeLegacyPackage();
  const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
@@ -740,7 +741,15 @@ function saveNewPackage(){
    originalDate:item.date,originalStart:item.start,originalEnd:item.end,status:"Не отмечено"
   });
  });
- saveAppData();
+ if(!saveAppData()){
+  studentRecords.forEach((student,index)=>{
+   const saved=previousStudents[index];
+   Object.keys(student).forEach(key=>delete student[key]);
+   Object.assign(student,saved);
+  });
+  lessonRecords.splice(0,lessonRecords.length,...previousLessons);
+  return;
+ }
  document.getElementById("packageBuilder").classList.remove("open");
  renderActivePackage();
  renderStudentGroups();
