@@ -119,7 +119,7 @@ function validateSavedData(saved){
   typeof item.studentId!=="string"||!isValidDateValue(item.date)||
   !isValidTime(item.start)||!isValidTime(item.end)||item.start>=item.end||
   (item.originalDate!==undefined&&!isValidDateValue(item.originalDate))||
-  (item.originalStart!==undefined&&!isValidTime(item.originalStart))||(item.originalEnd!==undefined&&!isValidTime(item.originalEnd))||
+  (item.originalStart!==undefined&&!isValidTime(item.originalStart))||(item.originalEnd!==undefined&&!isValidTime(item.originalEnd))||((item.originalStart!==undefined||item.originalEnd!==undefined)&&(!isValidTime(item.originalStart)||!isValidTime(item.originalEnd)||item.originalStart>=item.originalEnd))||
   (item.status!==undefined&&![ "Не отмечено","Проведено","Сгорело","Перенесено" ].includes(item.status))
  ))return "В истории занятий обнаружена некорректная запись.";
  if(saved.vacations?.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.from)||!isValidDateValue(item.to)||item.from>item.to))return "В списке отпусков обнаружена некорректная запись.";
