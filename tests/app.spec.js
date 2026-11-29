@@ -2203,7 +2203,7 @@ test("перенос из карточки абонемента блокируе
       {
         id: "pw-overlap-other",
         name: "Другой ученик",
-        status: "Неактивный",
+        status: "Активный",
         days: [],
         frequency: 0,
         packageSize: 8,
