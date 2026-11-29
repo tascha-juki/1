@@ -85,7 +85,7 @@ function lessonCard(lesson){
  const student=studentRecords.find(item=>item.id===lesson.studentId);
  if(!student)return "";
  const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
- return '<article class="lesson-card '+meta.className+(isVacationConflict(lesson)?" vacation-conflict":"")+'" data-open-lesson="'+lesson.id+'">'+statusButton(lesson)+'<strong>'+(student.emoji?student.emoji+" ":"")+escapeStudentText(student.name)+'</strong><time>'+lesson.start+'–'+lesson.end+'</time></article>';
+ return '<article class="lesson-card '+meta.className+(isVacationConflict(lesson)?" vacation-conflict":"")+'" data-open-lesson="'+lesson.id+'">'+statusButton(lesson)+'<strong>'+(student.emoji?escapeStudentText(student.emoji)+" ":"")+escapeStudentText(student.name)+'</strong><time>'+lesson.start+'–'+lesson.end+'</time></article>';
 }
 
 function renderBoard(){
