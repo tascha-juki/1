@@ -979,3 +979,77 @@ test("некорректная структура данных блокируе�
   expect(storage.backup).toBe(invalid);
   expect(storage.current.students[0].id).toBe("valeria");
 });
+
+
+test("повреждённая версия расписания внутри ученика выявляется до загрузки", async ({ page }) => {
+  const invalid = JSON.stringify({
+    version: 1,
+    students: [{
+      id: "nested-bad-schedule",
+      name: "Проверка вложенного расписания",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      scheduleVersions: [{ from: "2025-01-06", schedule: [{ day: "Пн", start: "не время", end: "12:00" }] }],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  });
+  await page.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+  let message = "";
+  page.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+  await page.goto("/");
+  expect(message).toContain("расписании или абонементе");
+  const storage = await page.evaluate(() => ({
+    current: localStorage.getItem("teacherCabinetDataV1"),
+    backup: localStorage.getItem("teacherCabinetDataV1.backup")
+  }));
+  expect(storage.current).toBe(invalid);
+  expect(storage.backup).toBe(invalid);
+  await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+});
+
+test("повреждённая структура исторического абонемента выявляется до загрузки", async ({ page }) => {
+  const invalid = JSON.stringify({
+    version: 1,
+    students: [{
+      id: "nested-bad-package",
+      name: "Проверка вложенного абонемента",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      packages: [{
+        id: "broken-package",
+        status: "Исторический",
+        historical: true,
+        size: 8,
+        completedCount: 2,
+        burnedDates: [],
+        transferRecords: [{ originalDate: "2025-01-06", actualDate: "не дата" }],
+        remainingLessons: []
+      }]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  });
+  await page.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+  let message = "";
+  page.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+  await page.goto("/");
+  expect(message).toContain("расписании или абонементе");
+  const storage = await page.evaluate(() => ({
+    current: localStorage.getItem("teacherCabinetDataV1"),
+    backup: localStorage.getItem("teacherCabinetDataV1.backup")
+  }));
+  expect(storage.current).toBe(invalid);
+  expect(storage.backup).toBe(invalid);
+});
