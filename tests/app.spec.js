@@ -213,6 +213,15 @@ test("пауза сохраняет расписание, продлевает �
   await page.locator('[data-student-id="pw-pause"]').click();
   await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(2);
 
+  await page.locator("#studentScheduleEditor .student-schedule-row").nth(1).locator("[data-schedule-day]").selectOption("Пт");
+  await page.locator("#saveStudentSchedule").click();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  student = saved.students.find(item => item.id === "pw-pause");
+  expect(student.scheduleVersions[0].schedule).toEqual(schedule);
+  expect(student.scheduleVersions.at(-1).from).toBe(today);
+  expect(student.scheduleVersions.at(-1).schedule.map(item => item.day)).toEqual(["Пн", "Пт"]);
+  expect(student.scheduleRestorePending).toBe(false);
+
   await page.locator('[data-package-status="pw-pause-lesson"]').selectOption("Перенести на");
   const transfer = page.locator('[data-package-transfer="pw-pause-lesson"]');
   await transfer.locator("[data-transfer-date]").fill(futureTransferDate);
