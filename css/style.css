@@ -145,8 +145,8 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .active-package-subtitle{font-size:11px;color:#23475b}
 .package-price{font-size:12px;font-weight:600;color:#23475b}
 .package-contents{display:grid;grid-template-columns:minmax(180px,1fr) minmax(160px,1fr);gap:12px;align-items:start}
-.package-lesson-grid{display:grid;grid-template-columns:repeat(4,minmax(38px,1fr));gap:8px;align-content:start}
-.package-lesson-dot{aspect-ratio:1;border:0;border-radius:50%;background:#fff;color:var(--text);font-size:14px;display:grid;place-items:center;min-width:0}
+.package-lesson-grid{display:grid;grid-template-columns:repeat(4,23px);gap:5px;align-content:start;justify-content:start}
+.package-lesson-dot{width:23px;height:23px;aspect-ratio:1;border:0;border-radius:50%;background:#fff;color:var(--text);font-size:9px;display:grid;place-items:center;min-width:0;padding:0}
 .package-lesson-dot.done{background:#d8f0df;color:#247342}
 .package-lesson-dot.burned{background:#f8d7d7;color:#a52b2b}
 .package-lesson-dot.moved{background:#dce9f8;color:#315f91}
