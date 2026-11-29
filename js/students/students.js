@@ -713,6 +713,10 @@ function calculateNewPackage(){
 
 function saveNewPackage(){
  if(!calculatedPackageDates.length){alert("Сначала рассчитайте даты абонемента.");return}
+ const priceField=document.getElementById("newPackagePrice");
+ if(!priceField.checkValidity()){priceField.reportValidity();return}
+ const price=priceField.value===""?null:Number(priceField.value);
+ if(price!==null&&(!Number.isFinite(price)||price<0)){alert("Стоимость не может быть отрицательной.");return}
  const schedule=readPackageSchedule();
  const packages=getPackages(currentStudent);
  const active=getActivePackage();
@@ -723,7 +727,7 @@ function saveNewPackage(){
  const baseEnd=new Date(first);baseEnd.setDate(baseEnd.getDate()+39);
  const pkg={
   id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),
-  price:document.getElementById("newPackagePrice").value===""?null:Number(document.getElementById("newPackagePrice").value),
+  price,
   firstLessonDate:firstDate,baseEndDate:formatLocalDate(baseEnd),endDate:formatLocalDate(baseEnd),schedule:schedule.map(item=>({...item})),
   status:active?"Ожидает активации":"Активный"
  };
