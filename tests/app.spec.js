@@ -64,9 +64,8 @@ test("неактивным ученикам не создаются новые �
   };
 
   await page.addInitScript(data => {
-    if (!localStorage.getItem("__pwFixtureLoaded")) {
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
       localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
-      localStorage.setItem("__pwFixtureLoaded", "1");
     }
   }, fixture);
 
