@@ -25,6 +25,24 @@ export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmo
 const STORAGE_KEY="teacherCabinetDataV1";
 const BACKUP_KEY="teacherCabinetDataV1.backup";
 
+function isValidDateValue(value){
+ if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+ const [year,month,day]=value.split("-").map(Number);
+ const date=new Date(year,month-1,day);
+ return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
+}
+
+function isValidTime(value){
+ return typeof value==="string"&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+}
+
+function isValidSchedule(schedule){
+ return Array.isArray(schedule)&&schedule.every(slot=>
+  slot&&typeof slot==="object"&&!Array.isArray(slot)&&
+  weekdays.includes(slot.day)&&isValidTime(slot.start)&&isValidTime(slot.end)&&slot.start<slot.end
+ );
+}
+
 function validateSavedData(saved){
  if(!saved||typeof saved!=="object"||Array.isArray(saved))return "Сохранённая запись имеет неверный формат.";
  if(saved.version!==1)return "Версия сохранённых данных не поддерживается этой версией приложения.";
@@ -32,12 +50,36 @@ function validateSavedData(saved){
  for(const field of arrayFields){
   if(saved[field]!==undefined&&!Array.isArray(saved[field]))return "Поле «"+field+"» имеет неверный формат.";
  }
- if(saved.students?.some(item=>!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||typeof item.name!=="string"||(item.schedule!==undefined&&!Array.isArray(item.schedule))||(item.packages!==undefined&&!Array.isArray(item.packages))))return "В списке учеников обнаружена некорректная запись.";
- if(saved.lessons?.some(item=>!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||typeof item.studentId!=="string"||typeof item.date!=="string"))return "В истории занятий обнаружена некорректная запись.";
- if(saved.vacations?.some(item=>!item||typeof item!=="object"||typeof item.from!=="string"||typeof item.to!=="string"))return "В списке отпусков обнаружена некорректная запись.";
- if(saved.workdays?.some(day=>!weekdays.includes(day)))return "В списке рабочих дней обнаружено неизвестное значение.";
- if(saved.packageOptions?.some(value=>!Number.isInteger(Number(value))||Number(value)<=0))return "В вариантах абонементов обнаружено некорректное значение.";
- if(saved.account!==undefined&&(!saved.account||typeof saved.account!=="object"||Array.isArray(saved.account)))return "Настройки аккаунта имеют неверный формат.";
+ if(saved.students?.some(student=>{
+  if(!student||typeof student!=="object"||Array.isArray(student)||typeof student.id!=="string"||typeof student.name!=="string")return true;
+  if(student.schedule!==undefined&&!isValidSchedule(student.schedule))return true;
+  if(student.scheduleVersions!==undefined&&(!Array.isArray(student.scheduleVersions)||student.scheduleVersions.some(version=>
+   !version||typeof version!=="object"||Array.isArray(version)||!isValidDateValue(version.from)||!isValidSchedule(version.schedule)
+  )))return true;
+  if(student.packages!==undefined&&(!Array.isArray(student.packages)||student.packages.some(pkg=>{
+   if(!pkg||typeof pkg!=="object"||Array.isArray(pkg)||typeof pkg.id!=="string"||typeof pkg.status!=="string"||!Number.isInteger(Number(pkg.size))||Number(pkg.size)<1)return true;
+   if(pkg.schedule!==undefined&&!isValidSchedule(pkg.schedule))return true;
+   if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))))return true;
+   if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))))return true;
+   if(pkg.remainingLessons!==undefined&&(!Array.isArray(pkg.remainingLessons)||pkg.remainingLessons.some(item=>!item||typeof item!=="object"||typeof item.id!=="string"||typeof item.status!=="string")))return true;
+   return false;
+  })))return true;
+  if(student.pausePeriods!==undefined&&(!Array.isArray(student.pausePeriods)||student.pausePeriods.some(period=>!period||!isValidDateValue(period.from)||!isValidDateValue(period.to)||period.from>period.to)))return true;
+  if(student.pauseScheduleSnapshot!==undefined&&!isValidSchedule(student.pauseScheduleSnapshot))return true;
+  return false;
+ }))return "В данных ученика, расписании или абонементе обнаружена некорректная запись.";
+ if(saved.lessons?.some(item=>
+  !item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||
+  typeof item.studentId!=="string"||!isValidDateValue(item.date)||
+  (item.originalDate!==undefined&&!isValidDateValue(item.originalDate))||
+  (item.start!==undefined&&!isValidTime(item.start))||(item.end!==undefined&&!isValidTime(item.end))||
+  (item.originalStart!==undefined&&!isValidTime(item.originalStart))||(item.originalEnd!==undefined&&!isValidTime(item.originalEnd))||
+  (item.status!==undefined&&typeof item.status!=="string")
+ ))return "В истории занятий обнаружена некорректная запись.";
+ if(saved.vacations?.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.from)||!isValidDateValue(item.to)||item.from>item.to))return "В списке отпусков обнаружена некорректная запись.";
+ if(saved.workdays?.some(day=>!weekdays.includes(day))||new Set(saved.workdays||[]).size!==(saved.workdays||[]).length)return "В списке рабочих дней обнаружено неизвестное или повторяющееся значение.";
+ if(saved.packageOptions?.some(value=>!Number.isInteger(Number(value))||Number(value)<=0)||new Set((saved.packageOptions||[]).map(Number)).size!==(saved.packageOptions||[]).length)return "В вариантах абонементов обнаружено некорректное или повторяющееся значение.";
+ if(saved.account!==undefined&&(!saved.account||typeof saved.account!=="object"||Array.isArray(saved.account)||["firstName","lastName","avatarEmoji","photoDataUrl"].some(key=>saved.account[key]!==undefined&&typeof saved.account[key]!=="string")))return "Настройки аккаунта имеют неверный формат.";
  return "";
 }
 
