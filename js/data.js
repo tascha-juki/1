@@ -103,6 +103,7 @@ export function applyVacationExtensions(){
    for(let cursor=new Date(first);cursor<=end;cursor.setDate(cursor.getDate()+1)){
     if(isVacationDate(formatLocalDate(cursor)))end.setDate(end.getDate()+1);
    }
+   end.setDate(end.getDate()+Math.max(0,Number(pkg.pauseExtensionDays)||0));
    pkg.endDate=formatLocalDate(end);
   });
  });
