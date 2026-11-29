@@ -839,6 +839,34 @@ test("эмодзи ученика выводится как текст, а не 
   await expect(studentCard.locator("strong")).toContainText(maliciousEmoji);
 });
 
+test("приложение предупреждает, если браузер не сохраняет данные аккаунта", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".account-link").click();
+  await expect(page.locator("#account")).toBeVisible();
+
+  await page.evaluate(() => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "teacherCabinetDataV1") {
+        const error = new Error("QuotaExceededError");
+        error.name = "QuotaExceededError";
+        throw error;
+      }
+      return originalSetItem.call(this, key, value);
+    };
+  });
+
+  await page.locator("#firstName").fill("Несохранённое имя");
+  const dialogPromise = page.waitForEvent("dialog");
+  await page.locator("#saveAccount").click();
+  const dialog = await dialogPromise;
+  expect(dialog.message()).toContain("Не удалось сохранить изменения");
+  await dialog.accept();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.account?.firstName).not.toBe("Несохранённое имя");
+});
+
 test("данные аккаунта преподавателя сохраняются после перезагрузки", async ({ page }) => {
   await page.goto("/");
   await page.locator(".account-link").click();
