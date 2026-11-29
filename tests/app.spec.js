@@ -1053,3 +1053,30 @@ test("повреждённая структура исторического а�
   expect(storage.current).toBe(invalid);
   expect(storage.backup).toBe(invalid);
 });
+
+
+test("разные повреждённые записи получают отдельные резервные копии", async ({ page }) => {
+  const first = "{ first damaged json";
+  const second = "{ second damaged json";
+  await page.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), first);
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Скачать резервную копию" })).toBeVisible();
+
+  await page.evaluate(raw => localStorage.setItem("teacherCabinetDataV1", raw), second);
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Скачать резервную копию" })).toBeVisible();
+
+  const backups = await page.evaluate(() => ({
+    first: localStorage.getItem("teacherCabinetDataV1.backup"),
+    second: localStorage.getItem("teacherCabinetDataV1.backup.1")
+  }));
+  expect(backups.first).toBe(first);
+  expect(backups.second).toBe(second);
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Скачать резервную копию" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("teacher-cabinet-backup.json");
+});
