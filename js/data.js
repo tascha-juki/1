@@ -84,6 +84,7 @@ function validateSavedData(saved){
    if(pkg.id&&student.packages.filter(item=>item&&item.id===pkg.id).length>1)return true;
    if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))))return true;
    if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))))return true;
+   if(pkg.remainingLessons&&new Set(pkg.remainingLessons.filter(item=>item&&typeof item.id==="string").map(item=>item.id)).size!==pkg.remainingLessons.filter(item=>item&&typeof item.id==="string").length)return true;
    if(pkg.remainingLessons!==undefined&&(!Array.isArray(pkg.remainingLessons)||pkg.remainingLessons.some(item=>{
     if(!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!["Осталось","Проведено","Сгорело","Перенести на"].includes(item.status))return true;
     if(item.status==="Перенести на"&&(!isValidDateValue(item.date)||!isValidTime(item.start)||!isValidTime(item.end)||item.start>=item.end))return true;
@@ -99,6 +100,19 @@ function validateSavedData(saved){
   return false;
  }))return "В данных ученика, расписании или абонементе обнаружена некорректная запись.";
  if(saved.lessons&&new Set(saved.lessons.filter(item=>item&&typeof item.id==="string").map(item=>item.id)).size!==saved.lessons.filter(item=>item&&typeof item.id==="string").length)return "В истории занятий обнаружены повторяющиеся идентификаторы.";
+ if(saved.students&&saved.lessons?.some(lesson=>{
+  const student=saved.students.find(item=>item.id===lesson?.studentId);
+  if(!student)return true;
+  if(lesson.packageId){
+   const pkg=(student.packages||[]).find(item=>item.id===lesson.packageId);
+   if(!pkg)return true;
+  }
+  return false;
+ }))return "В занятиях обнаружена ссылка на отсутствующего ученика или абонемент.";
+ if(saved.students){
+  const packageIds=saved.students.flatMap(student=>(student.packages||[]).map(pkg=>pkg.id));
+  if(new Set(packageIds).size!==packageIds.length)return "В списке абонементов обнаружены повторяющиеся идентификаторы.";
+ }
  if(saved.lessons?.some(item=>
   !item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||
   typeof item.studentId!=="string"||!isValidDateValue(item.date)||
