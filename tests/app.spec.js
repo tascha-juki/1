@@ -275,6 +275,7 @@ test("пауза сохраняет расписание, продлевает �
   }, fixture);
 
   page.on("dialog", async dialog => {
+    console.log("PAUSE TEST DIALOG:",dialog.message());
     if (dialog.type() === "prompt") {
       const message = dialog.message();
       if (message.includes("начала паузы")) await dialog.accept(pauseStart);
