@@ -382,9 +382,9 @@ test("исторический абонемент сохраняет ручны�
       frequency: 1,
       packageSize: 8,
       schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
-      scheduleStartDate: "2025-01-01",
-      historyStartDate: "2025-01-01",
-      scheduleVersions: [{ from: "2025-01-01", schedule: [{ day: "Пн", start: "11:00", end: "12:00" }] }],
+      scheduleStartDate: "2030-01-01",
+      historyStartDate: "2030-01-01",
+      scheduleVersions: [{ from: "2030-01-01", schedule: [{ day: "Пн", start: "11:00", end: "12:00" }] }],
       packages: []
     }],
     lessons: [],
