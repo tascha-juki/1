@@ -2170,3 +2170,110 @@ test("повторный перенос занятия из карточки а�
     status: "Перенесено"
   });
 });
+
+
+test("перенос из карточки абонемента блокируется при пересечении с другим разовым занятием", async ({ page }) => {
+  const lessonDate = offsetDate(-1);
+  const targetDate = offsetDate(1);
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()];
+  const schedule = [{ day, start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [
+      {
+        id: "pw-overlap-owner",
+        name: "Ученик переноса",
+        status: "Активный",
+        days: [day],
+        frequency: 1,
+        packageSize: 8,
+        schedule,
+        scheduleStartDate: offsetDate(-30),
+        scheduleVersions: [{ from: offsetDate(-30), schedule }],
+        packages: [{
+          id: "pw-overlap-package",
+          size: 8,
+          status: "Активный",
+          firstLessonDate: lessonDate,
+          baseEndDate: offsetDate(39),
+          endDate: offsetDate(39),
+          schedule
+        }]
+      },
+      {
+        id: "pw-overlap-other",
+        name: "Другой ученик",
+        status: "Неактивный",
+        days: [],
+        frequency: 0,
+        packageSize: 8,
+        schedule: [],
+        scheduleStartDate: offsetDate(-30),
+        scheduleVersions: [{ from: offsetDate(-30), schedule: [] }],
+        packages: []
+      }
+    ],
+    lessons: [
+      {
+        id: "pw-overlap-moving",
+        studentId: "pw-overlap-owner",
+        packageId: "pw-overlap-package",
+        date: lessonDate,
+        start: "11:00",
+        end: "12:00",
+        originalDate: lessonDate,
+        originalStart: "11:00",
+        originalEnd: "12:00",
+        status: "Не отмечено"
+      },
+      {
+        id: "pw-overlap-existing",
+        studentId: "pw-overlap-other",
+        date: targetDate,
+        start: "13:00",
+        end: "14:00",
+        originalDate: targetDate,
+        originalStart: "13:00",
+        originalEnd: "14:00",
+        status: "Не отмечено"
+      }
+    ],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-overlap-owner"]').click();
+  await page.locator('[data-package-status="pw-overlap-moving"]').selectOption("Перенести на");
+
+  const transfer = page.locator('[data-package-transfer="pw-overlap-moving"]');
+  await transfer.locator("[data-transfer-date]").fill(targetDate);
+  await transfer.locator("[data-transfer-start]").fill("13:00");
+  await transfer.locator("[data-transfer-end]").fill("14:00");
+
+  let dialogMessage = "";
+  page.once("dialog", async dialog => {
+    dialogMessage = dialog.message();
+    await dialog.accept();
+  });
+  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
+  expect(dialogMessage).toContain("уже есть занятие");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const moving = saved.lessons.find(item => item.id === "pw-overlap-moving");
+  expect(moving).toMatchObject({
+    date: lessonDate,
+    start: "11:00",
+    end: "12:00",
+    status: "Не отмечено"
+  });
+});
