@@ -568,6 +568,49 @@ test("продление за отпуск считает только дни в
 });
 
 
+test("изменение статуса занятия в абонементе синхронизируется с расписанием и остатком", async ({ page }) => {
+  const today = offsetDate(0);
+  const mondayOffset = -((new Date(today + "T00:00:00").getDay() + 6) % 7);
+  const lessonDate = offsetDate(mondayOffset);
+  const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-package-status-sync", name: "Проверка статуса абонемента",
+      status: "Активный", days: ["Пн"], frequency: 1, packageSize: 8,
+      schedule, scheduleStartDate: offsetDate(-30), historyStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: [{
+        id: "pw-package-status-sync-pkg", number: 1, size: 8, price: 8000,
+        status: "Активный", firstLessonDate: offsetDate(-30), baseEndDate: offsetDate(9),
+        endDate: offsetDate(9), schedule
+      }]
+    }],
+    lessons: [{
+      id: "pw-package-status-sync-lesson", studentId: "pw-package-status-sync",
+      packageId: "pw-package-status-sync-pkg", date: lessonDate,
+      start: "11:00", end: "12:00", originalDate: lessonDate,
+      originalStart: "11:00", originalEnd: "12:00", status: "Не отмечено"
+    }],
+    vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwPackageStatusSyncFixture")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwPackageStatusSyncFixture", "1");
+    }
+  }, fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-status-sync"]').click();
+  await page.locator('#activePackageCard [data-package-status="pw-package-status-sync-lesson"]').selectOption("Сгорело");
+  await expect(page.locator('#activePackageCard .package-stat.burned strong')).toHaveText("1");
+  await expect(page.locator('#activePackageCard .package-stat.remaining strong')).toHaveText("7");
+  await expect(page.locator('#boardView .lesson-card.burned[data-open-lesson="pw-package-status-sync-lesson"]')).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons[0].status).toBe("Сгорело");
+});
+
 test("исторический абонемент сохраняет ручные данные, статистику переносов и решения по остатку", async ({ page }) => {
   const fixture = {
     version: 1,
