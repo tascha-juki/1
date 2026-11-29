@@ -71,8 +71,8 @@ function validateSavedData(saved){
  if(saved.lessons?.some(item=>
   !item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||
   typeof item.studentId!=="string"||!isValidDateValue(item.date)||
+  !isValidTime(item.start)||!isValidTime(item.end)||item.start>=item.end||
   (item.originalDate!==undefined&&!isValidDateValue(item.originalDate))||
-  (item.start!==undefined&&!isValidTime(item.start))||(item.end!==undefined&&!isValidTime(item.end))||
   (item.originalStart!==undefined&&!isValidTime(item.originalStart))||(item.originalEnd!==undefined&&!isValidTime(item.originalEnd))||
   (item.status!==undefined&&typeof item.status!=="string")
  ))return "В истории занятий обнаружена некорректная запись.";
