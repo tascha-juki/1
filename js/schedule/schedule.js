@@ -58,6 +58,20 @@ function ensureWeekLessons(){
  if(changed)saveAppData();
 }
 
+function isVacationConflict(lesson){
+ const student=studentRecords.find(item=>item.id===lesson.studentId);
+ if(!student||!isVacationDate(lesson.date)||["Проведено","Сгорело"].includes(lesson.status))return false;
+ if(lesson.packageId){
+  const pkg=(student.packages||[]).find(item=>item.id===lesson.packageId);
+  return !!pkg&&["Активный","Ожидает активации"].includes(pkg.status);
+ }
+ return !Array.isArray(student.packages)||student.packages.length===0;
+}
+
+function getVacationConflicts(){
+ return lessonRecords.filter(isVacationConflict).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+}
+
 function statusButton(lesson){
  const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
  return '<button class="lesson-status '+meta.className+'" type="button" data-open-lesson="'+lesson.id+'" aria-label="Статус: '+lesson.status+'">'+meta.symbol+'</button>';
@@ -67,7 +81,7 @@ function lessonCard(lesson){
  const student=studentRecords.find(item=>item.id===lesson.studentId);
  if(!student)return "";
  const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
- return '<article class="lesson-card '+meta.className+'" data-open-lesson="'+lesson.id+'">'+statusButton(lesson)+'<strong>'+(student.emoji?student.emoji+" ":"")+escapeStudentText(student.name)+'</strong><time>'+lesson.start+'–'+lesson.end+'</time></article>';
+ return '<article class="lesson-card '+meta.className+(isVacationConflict(lesson)?" vacation-conflict":"")+'" data-open-lesson="'+lesson.id+'">'+statusButton(lesson)+'<strong>'+(student.emoji?student.emoji+" ":"")+escapeStudentText(student.name)+'</strong><time>'+lesson.start+'–'+lesson.end+'</time></article>';
 }
 
 function renderBoard(){
@@ -103,7 +117,7 @@ function renderCalendar(){
    const [sh,sm]=lesson.start.split(":").map(Number),[eh,em]=lesson.end.split(":").map(Number);
    const top=((sh-10)*60+sm),height=Math.max(28,(eh*60+em)-(sh*60+sm));
    const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
-   return '<div class="calendar-event '+meta.className+'" data-open-lesson="'+lesson.id+'" style="top:'+top+'px;height:'+height+'px">'+statusButton(lesson)+'<strong>'+escapeStudentText(student.name)+'</strong><small>'+lesson.start+'–'+lesson.end+'</small></div>';
+   return '<div class="calendar-event '+meta.className+(isVacationConflict(lesson)?" vacation-conflict":"")+'" data-open-lesson="'+lesson.id+'" style="top:'+top+'px;height:'+height+'px">'+statusButton(lesson)+'<strong>'+escapeStudentText(student.name)+'</strong><small>'+lesson.start+'–'+lesson.end+'</small></div>';
   }).join("");
   return '<div class="time-day-column">'+events+'</div>';
  }).join("");
@@ -200,6 +214,19 @@ function closeLesson(){
  document.getElementById("lessonModal").classList.remove("open");
  document.getElementById("lessonModal").setAttribute("aria-hidden","true");
  activeLessonId=null;
+}
+
+export function notifyVacationConflicts(){
+ const conflicts=getVacationConflicts();
+ if(!conflicts.length)return 0;
+ const lines=conflicts.slice(0,12).map(lesson=>{
+  const student=studentRecords.find(item=>item.id===lesson.studentId);
+  return (student?.name||"Ученик")+" — "+formatDisplayDate(lesson.date)+", "+lesson.start+"–"+lesson.end;
+ });
+ const extra=conflicts.length>lines.length?"\\nИ ещё занятий: "+(conflicts.length-lines.length):"";
+ const open=confirm("Обнаружены занятия, которые попадают на отпуск преподавателя:\\n\\n"+lines.join("\\n")+extra+"\\n\\nОни выделены нежным малиновым цветом. Перенести сейчас? Нажмите «ОК», чтобы открыть первое занятие, или «Отмена», чтобы сделать это позже.");
+ if(open)openLesson(conflicts[0].id);
+ return conflicts.length;
 }
 
 export function refreshSchedule(){
