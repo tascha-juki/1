@@ -673,6 +673,8 @@ test("данные аккаунта преподавателя сохраняю�
   await expect(page.locator("#lastName")).toHaveValue("Примерова");
   await expect(page.locator("#sideAvatar")).toHaveText("🌿");
 
+  await page.locator(".account-link").click();
+  await expect(page.locator("#account")).toBeVisible();
   await page.locator("#photoInput").setInputFiles({
     name: "avatar.png",
     mimeType: "image/png",
