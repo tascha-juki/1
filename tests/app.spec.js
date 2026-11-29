@@ -1713,7 +1713,11 @@ test("активный ученик без расписания после па�
     packageOptions: [8, 12]
   };
 
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
+  }, fixture);
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt" && dialog.message().includes("начала паузы")) {
       await dialog.accept(today);
