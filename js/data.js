@@ -61,6 +61,7 @@ function validateSavedData(saved){
  for(const field of arrayFields){
   if(saved[field]!==undefined&&!Array.isArray(saved[field]))return "Поле «"+field+"» имеет неверный формат.";
  }
+ if(saved.students&&new Set(saved.students.filter(student=>student&&typeof student.id==="string").map(student=>student.id)).size!==saved.students.filter(student=>student&&typeof student.id==="string").length)return "В списке учеников обнаружены повторяющиеся идентификаторы.";
  if(saved.students?.some(student=>{
   if(!student||typeof student!=="object"||Array.isArray(student)||typeof student.id!=="string"||!student.id.trim()||typeof student.name!=="string"||!student.name.trim())return true;
   if(student.status!==undefined&&!["Активный","На паузе","Неактивный"].includes(student.status))return true;
@@ -80,6 +81,7 @@ function validateSavedData(saved){
    if(!isValidOptionalPrice(pkg.price))return true;
    if(["firstLessonDate","baseEndDate","endDate"].some(key=>pkg[key]!==undefined&&pkg[key]!==null&&!isValidDateValue(pkg[key])))return true;
    if(pkg.schedule!==undefined&&!isValidSchedule(pkg.schedule))return true;
+   if(pkg.id&&student.packages.filter(item=>item&&item.id===pkg.id).length>1)return true;
    if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))))return true;
    if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))))return true;
    if(pkg.remainingLessons!==undefined&&(!Array.isArray(pkg.remainingLessons)||pkg.remainingLessons.some(item=>{
@@ -96,6 +98,7 @@ function validateSavedData(saved){
   if(student.pauseScheduleSnapshot!==undefined&&!isValidSchedule(student.pauseScheduleSnapshot))return true;
   return false;
  }))return "В данных ученика, расписании или абонементе обнаружена некорректная запись.";
+ if(saved.lessons&&new Set(saved.lessons.filter(item=>item&&typeof item.id==="string").map(item=>item.id)).size!==saved.lessons.filter(item=>item&&typeof item.id==="string").length)return "В истории занятий обнаружены повторяющиеся идентификаторы.";
  if(saved.lessons?.some(item=>
   !item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||
   typeof item.studentId!=="string"||!isValidDateValue(item.date)||
