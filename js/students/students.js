@@ -290,7 +290,7 @@ function saveStudentSchedule(){
  let effectiveDate=enteredDate||today;
  if(changed&&effectiveDate<today)effectiveDate=today;
  const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=today&&item.status==="Не отмечено");
- if(changed&&futureLessons){
+ if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
   const answer=prompt("С какой даты применить новое расписание? Введите дату в формате ГГГГ-ММ-ДД.",effectiveDate);
   if(answer===null)return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
@@ -321,7 +321,7 @@ function saveStudentSchedule(){
   else versions.push({from:effectiveDate,schedule});
   for(let i=lessonRecords.length-1;i>=0;i--){
    const lesson=lessonRecords[i];
-   if(lesson.studentId===currentStudent.id&&lesson.date>=effectiveDate&&lesson.status==="Не отмечено"&&!lesson.packageId)lessonRecords.splice(i,1);
+   if(lesson.studentId===currentStudent.id&&lesson.date>=effectiveDate&&lesson.status==="Не отмечено"&&!lesson.packageId&&!(currentStudent.pausePeriods||[]).some(period=>lesson.date>=period.from&&lesson.date<=period.to))lessonRecords.splice(i,1);
   }
  }
  versions.sort((a,b)=>a.from.localeCompare(b.from));
