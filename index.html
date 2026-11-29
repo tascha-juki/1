@@ -58,21 +58,27 @@
   <div class="student-layout">
    <div class="student-main">
     <div class="student-profile-grid">
-     <section class="profile-tile profile-summary">
-      <div class="profile-title-row"><strong id="studentDetailName">Валерия</strong></div>
-      <label class="compact-field"><span>Статус</span><select class="select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select></label>
-      <div class="compact-field days-field"><span>Дни недели</span><div class="multi-wrap student-days-wrap" id="studentDayOptions"><button type="button" class="multi-trigger" id="studentDaysTrigger"><span id="studentDaysLabel">Выбрать дни</span><span class="multi-arrow">⌄</span></button><div class="multi-menu student-days-menu"><label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label></div></div></div>
-      <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><select id="profilePackageSize" class="select profile-package-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><span>Стоимость</span><label class="price-input-wrap"><input type="number" id="profilePackagePrice" min="0" step="1" placeholder="0"><span>руб.</span></label></div>
-      <div class="schedule-rows-heading">Расписание занятий</div>
-      <div id="studentScheduleEditor" class="student-schedule-editor"></div>
-      <div class="schedule-date-fields"><label>Начало действия расписания<input type="date" id="scheduleStartDate"></label><label>Заполнить историю с<input type="date" id="historyStartDate"></label></div>
-      <div class="schedule-actions"><button class="btn primary" type="button" id="saveStudentSchedule">Сохранить расписание</button><button class="btn" type="button" id="generateStudentHistory">Заполнить историю</button></div>
-     </section>
-     <section class="profile-tile"><h3>🎯 Цели ученика</h3><textarea class="student-notes" id="studentGoals" placeholder="Добавьте цели ученика"></textarea></section>
-     <section class="profile-tile"><h3>💡 Особенности</h3><textarea class="student-notes" id="studentFeatures" placeholder="Особенности ученика"></textarea></section>
-     <section class="profile-tile profile-diagnostics"><h3>📊 Результаты диагностики</h3><textarea class="student-notes" id="studentDiagnostics" placeholder="Чтение, аудирование, говорение..."></textarea></section>
-     <section class="profile-tile profile-experience"><h3>🎁 Предыдущий опыт</h3><textarea class="student-notes" id="studentExperience" placeholder="Опишите предыдущий опыт обучения"></textarea></section>
-     <section class="profile-tile active-package-tile" id="activePackageCard"></section>
+     <div class="profile-left-column">
+      <section class="profile-tile profile-summary">
+       <div class="profile-title-row"><strong id="studentDetailName">Валерия</strong></div>
+       <label class="compact-field"><span>Статус</span><select class="select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select></label>
+       <div class="compact-field days-field"><span>Дни недели</span><div class="multi-wrap student-days-wrap" id="studentDayOptions"><button type="button" class="multi-trigger" id="studentDaysTrigger"><span id="studentDaysLabel">Выбрать дни</span><span class="multi-arrow">⌄</span></button><div class="multi-menu student-days-menu"><label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label></div></div></div>
+       <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><select id="profilePackageSize" class="select profile-package-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><span>Стоимость</span><label class="price-input-wrap"><input type="number" id="profilePackagePrice" min="0" step="1" placeholder="0"><span>руб.</span></label></div>
+       <div class="schedule-rows-heading">Расписание занятий</div>
+       <div id="studentScheduleEditor" class="student-schedule-editor"></div>
+       <div class="schedule-date-fields"><label>Начало действия расписания<input type="date" id="scheduleStartDate"></label><label>Заполнить историю с<input type="date" id="historyStartDate"></label></div>
+       <div class="schedule-actions"><button class="btn primary" type="button" id="saveStudentSchedule">Сохранить расписание</button><button class="btn" type="button" id="generateStudentHistory">Заполнить историю</button></div>
+      </section>
+      <section class="profile-tile profile-diagnostics profile-panel" data-profile-panel="diagnostics"><h3 class="profile-panel-heading"><span>📊 Результаты диагностики</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentDiagnostics" placeholder="Чтение, аудирование, говорение..."></textarea></section>
+      <section class="profile-tile profile-experience profile-panel" data-profile-panel="experience"><h3 class="profile-panel-heading"><span>🎁 Предыдущий опыт</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentExperience" placeholder="Опишите предыдущий опыт обучения"></textarea></section>
+     </div>
+     <div class="profile-right-column">
+      <div class="profile-notes-top">
+       <section class="profile-tile profile-panel" data-profile-panel="goals"><h3 class="profile-panel-heading"><span>🎯 Цели ученика</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentGoals" placeholder="Добавьте цели ученика"></textarea></section>
+       <section class="profile-tile profile-panel" data-profile-panel="features"><h3 class="profile-panel-heading"><span>💡 Особенности</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentFeatures" placeholder="Особенности ученика"></textarea></section>
+      </div>
+      <section class="profile-tile active-package-tile" id="activePackageCard"></section>
+     </div>
     </div>
     <div class="package-builder-wrap">
      <button class="btn primary add-package-button" type="button" id="togglePackageBuilder">+ Добавить абонемент</button>
