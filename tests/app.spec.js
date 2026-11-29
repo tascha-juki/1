@@ -665,6 +665,18 @@ test("исторический абонемент сохраняет ручны�
   expect(pkg.burnedDates).toEqual([]);
   expect(pkg.remainingLessons).toHaveLength(4);
   expect(saved.lessons).toHaveLength(0);
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students[0].packages[0];
+  expect(pkg.historical).toBe(true);
+  expect(pkg.transferRecords).toEqual([{ originalDate: "2025-01-13", actualDate: "2025-01-15" }]);
+  expect(pkg.burnedDates).toEqual([]);
+  expect(pkg.remainingLessons).toHaveLength(4);
+  expect(pkg.remainingLessons[0].status).toBe("Проведено");
+  expect(pkg.remainingLessons[1].status).toBe("Перенести на");
+  expect(pkg.remainingLessons[1]).toMatchObject({ date: "2025-02-03", start: "13:00", end: "14:00" });
+  expect(saved.lessons).toHaveLength(0);
 });
 
 test("исторический абонемент не позволяет добавить переносов больше, чем проведённых занятий", async ({ page }) => {
