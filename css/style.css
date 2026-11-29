@@ -153,6 +153,18 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .package-lesson-dot.unmarked{background:#fff;color:#6d6671}
 .package-date-list{max-height:160px;overflow:auto;background:rgba(255,255,255,.92);border-radius:10px;padding:9px 11px;font-size:10px;line-height:1.55;color:var(--text)}
 .package-date-list ol{margin:0;padding-left:17px}
+.package-lesson-list{display:grid;gap:7px}
+.package-lesson-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,.85fr);gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(35,71,91,.12)}
+.package-lesson-date{display:grid;gap:2px;min-width:0}
+.package-lesson-date strong{font-weight:600}
+.package-lesson-date span{font-size:9px;color:#315f91}
+.package-lesson-row select{width:100%;min-width:0;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:10px}
+.package-transfer-fields{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:5px;align-items:end;padding:6px;background:rgba(255,255,255,.7);border-radius:8px}
+.package-transfer-fields[hidden]{display:none}
+.package-transfer-fields label{display:grid;gap:3px;font-size:9px;color:var(--muted)}
+.package-transfer-fields input{width:100%;min-width:0;padding:5px 3px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:10px}
+.package-transfer-fields .btn{padding:6px 8px;font-size:9px;white-space:nowrap}
+@media(max-width:520px){.package-transfer-fields{grid-template-columns:1fr 1fr}.package-transfer-fields .btn{grid-column:1/-1}}
 .package-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .package-stat{background:#fff;border-radius:9px;text-align:center;padding:6px 3px;font-size:10px}
 .package-stat strong{display:block;font-size:15px}
