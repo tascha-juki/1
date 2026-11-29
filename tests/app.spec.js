@@ -2289,3 +2289,81 @@ test("перенос из карточки абонемента блокируе
     status: "Не отмечено"
   });
 });
+
+
+test("расчёт нового абонемента блокируется при пересечении с регулярным расписанием другого ученика", async ({ page }) => {
+  const firstDate = offsetDate(1);
+  const fixture = {
+    version: 1,
+    students: [
+      {
+        id: "pw-package-owner",
+        name: "Ученик нового абонемента",
+        status: "Активный",
+        days: ["Пн", "Чт"],
+        frequency: 2,
+        packageSize: 8,
+        schedule: [
+          { day: "Пн", start: "10:00", end: "11:00" },
+          { day: "Чт", start: "10:00", end: "11:00" }
+        ],
+        scheduleStartDate: offsetDate(-30),
+        scheduleVersions: [{
+          from: offsetDate(-30),
+          schedule: [
+            { day: "Пн", start: "10:00", end: "11:00" },
+            { day: "Чт", start: "10:00", end: "11:00" }
+          ]
+        }],
+        packages: []
+      },
+      {
+        id: "pw-package-other",
+        name: "Другой ученик",
+        status: "Активный",
+        days: ["Пн"],
+        frequency: 1,
+        packageSize: 8,
+        schedule: [{ day: "Пн", start: "13:00", end: "14:00" }],
+        scheduleStartDate: offsetDate(-30),
+        scheduleVersions: [{
+          from: offsetDate(-30),
+          schedule: [{ day: "Пн", start: "13:00", end: "14:00" }]
+        }],
+        packages: []
+      }
+    ],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
+  }, fixture);
+
+  let alertText = "";
+  page.once("dialog", async dialog => {
+    alertText = dialog.message();
+    await dialog.accept();
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-owner"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await page.locator("#newPackageFirstDate").fill(firstDate);
+  await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("13:00");
+  await page.locator("#packageScheduleEditor [data-package-end]").nth(0).fill("14:00");
+  await page.locator("#packageScheduleEditor [data-package-start]").nth(1).fill("13:00");
+  await page.locator("#packageScheduleEditor [data-package-end]").nth(1).fill("14:00");
+  await page.locator("#calculatePackageDates").click();
+
+  expect(alertText).toContain("регулярным расписанием");
+  await expect(page.locator("#saveNewPackage")).toBeDisabled();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students.find(item => item.id === "pw-package-owner").packages).toHaveLength(0);
+});
