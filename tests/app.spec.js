@@ -1365,7 +1365,7 @@ test("повторяющиеся дни расписания, нарушенны
     let message = "";
     target.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
     await target.goto("/");
-    expect(message).toContain("расписании или абонементе");
+    expect(message).toContain(index === 2 ? "истории занятий" : "расписании или абонементе");
     expect(await target.evaluate(() => localStorage.getItem("teacherCabinetDataV1"))).toBe(invalid);
     await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
   }
