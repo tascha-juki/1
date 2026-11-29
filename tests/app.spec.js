@@ -99,3 +99,197 @@ test("занятие во время отпуска предупреждаетс
   await page.getByRole("button", { name: "Календарь" }).click();
   await expect(page.locator("#calendarView .calendar-event.vacation-conflict")).toHaveCount(1);
 });
+
+
+function offsetDate(days) {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return localDate(date);
+}
+
+test("пауза сохраняет расписание, продлевает абонемент без повторного начисления и оставляет решение по уроку преподавателю", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-5);
+  const pauseEnd = offsetDate(-3);
+  const pausedLessonDate = offsetDate(-4);
+  const baseEndDate = offsetDate(20);
+  const firstLessonAfterPause = today;
+  const futureTransferDate = offsetDate(1);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause",
+      name: "Тест паузы",
+      emoji: "⏸️",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: offsetDate(-30),
+      historyStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: [{
+        id: "pw-pause-package",
+        number: 1,
+        size: 8,
+        price: 8000,
+        status: "Активный",
+        firstLessonDate: offsetDate(-10),
+        baseEndDate,
+        endDate: baseEndDate,
+        pauseExtensionDays: 0,
+        schedule
+      }]
+    }],
+    lessons: [{
+      id: "pw-pause-lesson",
+      studentId: "pw-pause",
+      packageId: "pw-pause-package",
+      date: pausedLessonDate,
+      start: "11:00",
+      end: "12:00",
+      originalDate: pausedLessonDate,
+      originalStart: "11:00",
+      originalEnd: "12:00",
+      status: "Не отмечено"
+    }],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt") {
+      const message = dialog.message();
+      if (message.includes("начала паузы")) await dialog.accept(pauseStart);
+      else if (message.includes("окончания паузы")) await dialog.accept(pauseEnd);
+      else if (message.includes("первого занятия после паузы")) await dialog.accept(firstLessonAfterPause);
+      else await dialog.dismiss();
+    } else if (dialog.type() === "confirm") {
+      await dialog.accept();
+    } else {
+      await dialog.dismiss();
+    }
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause"]').click();
+
+  await page.locator("#studentStatus").selectOption("На паузе");
+  await expect(page.locator("#studentStatus")).toHaveValue("На паузе");
+  await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(0);
+
+  await page.locator("#studentStatus").selectOption("Активный");
+  await expect(page.locator("#studentStatus")).toHaveValue("Активный");
+  await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(2);
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let student = saved.students.find(item => item.id === "pw-pause");
+  let pkg = student.packages[0];
+  expect(student.pausePeriods).toEqual([{ from: pauseStart, to: pauseEnd }]);
+  expect(student.status).toBe("Активный");
+  expect(pkg.pauseExtensionDays).toBe(2);
+  expect(pkg.endDate).toBe(offsetDate(22));
+
+  await page.reload();
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause"]').click();
+  await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(2);
+
+  await page.locator('[data-package-status="pw-pause-lesson"]').selectOption("Перенести на");
+  const transfer = page.locator('[data-package-transfer="pw-pause-lesson"]');
+  await transfer.locator("[data-transfer-date]").fill(futureTransferDate);
+  await transfer.locator("[data-transfer-start]").fill("13:00");
+  await transfer.locator("[data-transfer-end]").fill("14:00");
+  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const movedLesson = saved.lessons.find(item => item.id === "pw-pause-lesson");
+  expect(movedLesson.date).toBe(futureTransferDate);
+  expect(movedLesson.originalDate).toBe(pausedLessonDate);
+  expect(movedLesson.status).toBe("Перенесено");
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  student = saved.students.find(item => item.id === "pw-pause");
+  pkg = student.packages[0];
+  expect(pkg.pauseExtensionDays).toBe(2);
+  expect(pkg.endDate).toBe(offsetDate(22));
+});
+
+test("отмена снятия паузы не меняет статус, даты и абонемент", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-3);
+  const baseEndDate = offsetDate(15);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-cancel",
+      name: "Тест отмены паузы",
+      status: "На паузе",
+      pauseStartDate: pauseStart,
+      pauseScheduleSnapshot: schedule,
+      days: [],
+      frequency: 0,
+      packageSize: 8,
+      schedule: [],
+      scheduleStartDate: today,
+      scheduleVersions: [{ from: today, schedule: [] }],
+      packages: [{
+        id: "pw-pause-cancel-package",
+        size: 8,
+        status: "Активный",
+        firstLessonDate: offsetDate(-10),
+        baseEndDate,
+        endDate: baseEndDate,
+        pauseExtensionDays: 0,
+        schedule
+      }]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
+      await dialog.dismiss();
+    } else {
+      await dialog.dismiss();
+    }
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-cancel"]').click();
+  await page.locator("#studentStatus").selectOption("Активный");
+  await expect(page.locator("#studentStatus")).toHaveValue("На паузе");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-pause-cancel");
+  expect(student.status).toBe("На паузе");
+  expect(student.pauseStartDate).toBe(pauseStart);
+  expect(student.pausePeriods || []).toHaveLength(0);
+  expect(student.packages[0].pauseExtensionDays).toBe(0);
+  expect(student.packages[0].endDate).toBe(baseEndDate);
+});
