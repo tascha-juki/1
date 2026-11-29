@@ -143,8 +143,9 @@ function renderActivePackage(){
    if(fields)fields.hidden=false;
    return;
   }
+  const previous={...lesson};
   lesson.status=select.value==="Запланировано"?"Не отмечено":select.value;
-  saveAppData();
+  if(!saveAppData())Object.assign(lesson,previous);
   renderActivePackage();
   refreshSchedule();
  }));
@@ -157,9 +158,10 @@ function renderActivePackage(){
   const end=fields.querySelector("[data-transfer-end]").value;
   if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
   if(hasScheduleConflict(lesson,date,start,end)){alert("В выбранные дату и время уже есть занятие или оно пересекается с регулярным расписанием. Выберите другое время.");return}
+  const previous={...lesson};
   if(!lesson.originalDate){lesson.originalDate=lesson.date;lesson.originalStart=lesson.start;lesson.originalEnd=lesson.end;}
   lesson.date=date;lesson.start=start;lesson.end=end;lesson.status="Перенесено";
-  saveAppData();
+  if(!saveAppData())Object.assign(lesson,previous);
   renderActivePackage();
   refreshSchedule();
  }));
