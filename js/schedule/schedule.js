@@ -181,11 +181,12 @@ function renderSchedule(){
  document.dispatchEvent(new CustomEvent("schedule-rendered"));
 }
 
-function hasScheduleConflict(lesson,date,start,end){
+export function hasScheduleConflict(lesson,date,start,end){
  const dayDate=parseLocalDate(date);
  if(!dayDate)return true;
  const day=weekdays[(dayDate.getDay()+6)%7];
  for(const student of studentRecords){
+  if(student.status!=="Активный"||isStudentPausedOnDate(student,date))continue;
   if(student.id===lesson.studentId&&date===lesson.originalDate)continue;
   const slot=getScheduleForDate(student,date).find(item=>item.day===day);
   if(!slot)continue;
