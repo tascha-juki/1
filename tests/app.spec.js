@@ -667,6 +667,76 @@ test("исторический абонемент сохраняет ручны�
   expect(saved.lessons).toHaveLength(0);
 });
 
+test("исторический абонемент не позволяет добавить переносов больше, чем проведённых занятий", async ({ page }) => {
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-historical-transfer-limit",
+      name: "Проверка лимита переносов",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      packages: [{
+        id: "pw-historical-transfer-limit-package",
+        historical: true,
+        status: "Исторический",
+        firstLessonDate: "2025-01-06",
+        endDate: "2025-02-01",
+        size: 2,
+        price: 2000,
+        completedCount: 0,
+        burnedCount: 0,
+        burnedDates: [],
+        transferredCount: 0,
+        transferRecords: [],
+        remainingLessons: [
+          { id: "pw-historical-remaining-1", status: "Осталось" },
+          { id: "pw-historical-remaining-2", status: "Осталось" }
+        ]
+      }]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  let alertMessage = "";
+  let promptCount = 0;
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt") {
+      promptCount += 1;
+      await dialog.accept(promptCount === 1 ? "2025-01-10" : "2025-01-12");
+    } else {
+      alertMessage = dialog.message();
+      await dialog.accept();
+    }
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-historical-transfer-limit"]').click();
+  await page.locator("#showPackageHistory").click();
+  await page.locator("#packageHistoryList summary").click();
+  await page.locator('[data-hist-add-transfer="pw-historical-transfer-limit-package"]').click();
+
+  expect(promptCount).toBe(2);
+  expect(alertMessage).toContain("перенесённых занятий не может превышать");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const pkg = saved.students[0].packages[0];
+  expect(pkg.transferRecords).toEqual([]);
+  expect(pkg.remainingLessons).toHaveLength(2);
+});
+
 test("исторический абонемент нельзя сохранить, если проведённые и сгоревшие превышают общее количество", async ({ page }) => {
   const fixture = {
     version: 1,
