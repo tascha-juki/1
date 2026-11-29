@@ -2610,7 +2610,8 @@ test("создание ученика не закрывает форму и не
       return originalSetItem.call(this, key, value);
     };
   });
-  await page.getByRole("button", { name: "+ Добавить ученика" }).click();
+  await page.locator('[data-page="students"]').click();
+  await page.locator("#addStudentButton").click();
   await page.locator("#newStudentName").fill("Тест сохранения");
   await page.locator('#newStudentDays input[value="Пн"]').check();
   await page.locator('#newStudentDays input[value="Чт"]').check();
