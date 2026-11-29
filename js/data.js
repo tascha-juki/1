@@ -20,6 +20,7 @@ export const selectedWorkdays=["Пн","Вт","Ср","Чт","Пт"];
 export const lessonRecords=[];
 export const vacationPeriods=[];
 export const packageOptions=[8,12];
+export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
 
 const STORAGE_KEY="teacherCabinetDataV1";
 
@@ -34,6 +35,12 @@ export function loadAppData(){
   if(Array.isArray(saved.vacations)){vacationPeriods.splice(0,vacationPeriods.length,...saved.vacations);}
   if(Array.isArray(saved.workdays)){selectedWorkdays.splice(0,selectedWorkdays.length,...saved.workdays);}
   if(Array.isArray(saved.packageOptions)){packageOptions.splice(0,packageOptions.length,...saved.packageOptions.map(Number).filter(value=>Number.isInteger(value)&&value>0));}
+  if(saved.account&&typeof saved.account==="object"){
+   accountData.firstName=typeof saved.account.firstName==="string"?saved.account.firstName:"Имя";
+   accountData.lastName=typeof saved.account.lastName==="string"?saved.account.lastName:"Фамилия";
+   accountData.avatarEmoji=typeof saved.account.avatarEmoji==="string"?saved.account.avatarEmoji:"Ф";
+   accountData.photoDataUrl=typeof saved.account.photoDataUrl==="string"?saved.account.photoDataUrl:"";
+  }
   applyVacationExtensions();
   saveAppData();
   return true;
