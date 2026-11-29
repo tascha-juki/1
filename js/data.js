@@ -115,11 +115,20 @@ export function loadAppData(){
 
 function preserveInvalidData(raw,message,error){
  try{
-  if(localStorage.getItem(BACKUP_KEY)===null)localStorage.setItem(BACKUP_KEY,raw);
-  return {status:"recovery-required",message,backupSaved:localStorage.getItem(BACKUP_KEY)===raw};
+  let backupKey=null;
+  for(let index=0;index<1000;index++){
+   const candidate=index===0?BACKUP_KEY:BACKUP_KEY+"."+index;
+   const existing=localStorage.getItem(candidate);
+   if(existing===raw){backupKey=candidate;break;}
+   if(existing===null){
+    localStorage.setItem(candidate,raw);
+    if(localStorage.getItem(candidate)===raw){backupKey=candidate;break;}
+   }
+  }
+  return {status:"recovery-required",message,backupSaved:backupKey!==null,backupKey};
  }catch(backupError){
   console.warn("Не удалось создать резервную копию сохранённых данных.",backupError);
-  return {status:"recovery-required",message:message+" Резервную копию автоматически создать не удалось.",backupSaved:false};
+  return {status:"recovery-required",message:message+" Резервную копию автоматически создать не удалось.",backupSaved:false,backupKey:null};
  }
 }
 
