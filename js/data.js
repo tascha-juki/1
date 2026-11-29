@@ -96,7 +96,7 @@ function validateSavedData(saved){
    })))return true;
    return false;
   })))return true;
-  if(student.pausePeriods!==undefined&&(!Array.isArray(student.pausePeriods)||student.pausePeriods.some(period=>!period||!isValidDateValue(period.from)||!isValidDateValue(period.to)||period.from>period.to)))return true;
+  if(student.pausePeriods!==undefined&&(!Array.isArray(student.pausePeriods)||student.pausePeriods.some((period,index,periods)=>!period||!isValidDateValue(period.from)||!isValidDateValue(period.to)||period.from>period.to||(index>0&&periods[index-1].from>=period.from))))return true;
   if(student.pauseScheduleSnapshot!==undefined&&!isValidSchedule(student.pauseScheduleSnapshot))return true;
   return false;
  }))return "В данных ученика, расписании или абонементе обнаружена некорректная запись.";
