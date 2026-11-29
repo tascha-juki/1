@@ -77,7 +77,7 @@ function validateSavedData(saved){
    (index>0&&versions[index-1].from>=version.from)
   )))return true;
   if(student.packages!==undefined&&(!Array.isArray(student.packages)||student.packages.some(pkg=>{
-   if(!pkg||typeof pkg!=="object"||Array.isArray(pkg)||typeof pkg.id!=="string"||typeof pkg.status!=="string"||!Number.isInteger(Number(pkg.size))||Number(pkg.size)<1)return true;
+   if(!pkg||typeof pkg!=="object"||Array.isArray(pkg)||typeof pkg.id!=="string"||![ "Активный","Ожидает активации","Завершён","Исторический" ].includes(pkg.status)||!Number.isInteger(Number(pkg.size))||Number(pkg.size)<1)return true;
    if(["completedCount","burnedCount","transferredCount","pauseExtensionDays","number"].some(key=>!isValidOptionalCount(pkg[key])))return true;
    if(!isValidOptionalPrice(pkg.price))return true;
    if(["firstLessonDate","baseEndDate","endDate"].some(key=>pkg[key]!==undefined&&pkg[key]!==null&&!isValidDateValue(pkg[key])))return true;
