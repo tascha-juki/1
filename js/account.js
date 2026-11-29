@@ -54,11 +54,19 @@ export function initAccount(){
  });
 
  document.getElementById("saveAccount").addEventListener("click",()=>{
+  const previous={...accountData};
   accountData.firstName=firstName.value.trim();
   accountData.lastName=lastName.value.trim();
   accountData.avatarEmoji=pendingEmoji;
   accountData.photoDataUrl=pendingPhoto;
-  saveAppData();
+  if(!saveAppData()){
+   Object.assign(accountData,previous);
+   firstName.value=accountData.firstName??"Имя";
+   lastName.value=accountData.lastName??"Фамилия";
+   pendingEmoji=accountData.avatarEmoji||"Ф";
+   pendingPhoto=accountData.photoDataUrl||"";
+   photoInput.value="";
+  }
   sideName.textContent=[accountData.firstName,accountData.lastName].filter(Boolean).join(" ")||"Имя Фамилия";
   renderAvatar(accountAvatar,accountData);
   renderAvatar(sideAvatar,accountData);
