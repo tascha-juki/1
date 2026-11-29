@@ -62,7 +62,7 @@ function validateSavedData(saved){
   if(!student||typeof student!=="object"||Array.isArray(student)||typeof student.id!=="string"||!student.id.trim()||typeof student.name!=="string"||!student.name.trim())return true;
   if(student.status!==undefined&&!["Активный","На паузе","Неактивный"].includes(student.status))return true;
   if(student.days!==undefined&&(!Array.isArray(student.days)||student.days.some(day=>!weekdays.includes(day))||new Set(student.days).size!==student.days.length))return true;
-  if(student.frequency!==undefined&&(!Number.isInteger(Number(student.frequency))||Number(student.frequency)<1||Number(student.frequency)>7))return true;
+  if(student.frequency!==undefined&&(!Number.isInteger(Number(student.frequency))||Number(student.frequency)<((student.status==="На паузе"||student.scheduleRestorePending)?0:1)||Number(student.frequency)>7))return true;
   if(student.days!==undefined&&student.frequency!==undefined&&student.days.length!==Number(student.frequency))return true;
   if(student.packageSize!==undefined&&(!Number.isInteger(Number(student.packageSize))||Number(student.packageSize)<1))return true;
   if(student.packagePrice!==undefined&&!isValidOptionalPrice(student.packagePrice))return true;
