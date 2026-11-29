@@ -2515,7 +2515,7 @@ test("настройки откатываются, если браузер не 
   });
 
   const workday = page.locator('[data-workday="Вт"]');
-  await workday.uncheck();
+  await workday.click();
   await expect(workday).toBeChecked();
 
   const from = offsetDate(30);
