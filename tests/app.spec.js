@@ -785,6 +785,50 @@ test("исторический абонемент нельзя сохранит�
 });
 
 
+test("эмодзи ученика выводится как текст, а не как HTML", async ({ page }) => {
+  const monday = localDate(mondayOfCurrentWeek());
+  const maliciousEmoji = '<img src=x onerror=alert(1)>';
+  const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-emoji-escape",
+      name: "Проверка экранирования",
+      emoji: maliciousEmoji,
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: monday,
+      scheduleVersions: [{ from: monday, schedule }],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  await page.goto("/");
+  const lessonCard = page.locator('.lesson-card[data-open-lesson^="lesson-pw-emoji-escape"]');
+  await expect(lessonCard).toHaveCount(1);
+  await expect(lessonCard.locator("img")).toHaveCount(0);
+  await expect(lessonCard.locator("strong")).toContainText(maliciousEmoji);
+
+  await page.getByRole("button", { name: "Ученики" }).click();
+  const studentCard = page.locator('[data-student-id="pw-emoji-escape"]');
+  await expect(studentCard.locator("img")).toHaveCount(0);
+  await expect(studentCard.locator("strong")).toContainText(maliciousEmoji);
+});
+
 test("данные аккаунта преподавателя сохраняются после перезагрузки", async ({ page }) => {
   await page.goto("/");
   await page.locator(".account-link").click();
