@@ -1646,3 +1646,35 @@ test("некорректный исходный интервал перенес�
     await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
   }
 });
+
+
+test("периоды паузы должны быть сохранены в хронологическом порядке", async ({ page }) => {
+  const invalid = JSON.stringify({
+    version: 1,
+    students: [{
+      id: "unordered-pause-periods",
+      name: "Проверка периодов паузы",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      packages: [],
+      pausePeriods: [
+        { from: "2026-03-10", to: "2026-03-12" },
+        { from: "2026-02-10", to: "2026-02-12" }
+      ]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  });
+  await page.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+  let message = "";
+  page.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+  await page.goto("/");
+  expect(message).toContain("расписании или абонементе");
+  expect(await page.evaluate(() => localStorage.getItem("teacherCabinetDataV1"))).toBe(invalid);
+  await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+});
