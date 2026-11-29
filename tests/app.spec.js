@@ -1448,3 +1448,73 @@ test("заполнение истории пропускает занятия в
   expect(lessons.length).toBeGreaterThan(0);
   expect(lessons.every(item => item.date < pauseStart || item.date > pauseEnd)).toBe(true);
 });
+
+
+test("ссылки занятий на учеников и абонементы проверяются до загрузки", async ({ page }) => {
+  const student = (id, packages = []) => ({
+    id, name: "Проверка связей", status: "Активный",
+    days: ["Пн"], frequency: 1, packageSize: 8,
+    schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+    packages
+  });
+  const lesson = (studentId, packageId) => ({
+    id: "lesson-link-check", studentId, ...(packageId ? { packageId } : {}),
+    date: "2026-02-02", start: "11:00", end: "12:00",
+    originalDate: "2026-02-02", originalStart: "11:00", originalEnd: "12:00",
+    status: "Не отмечено"
+  });
+  const regularPackage = id => ({ id, status: "Активный", size: 8 });
+  const cases = [
+    {
+      students: [student("known-student")],
+      lessons: [lesson("missing-student")],
+      expected: "ссылка на отсутствующего ученика или абонемент"
+    },
+    {
+      students: [student("known-student", [regularPackage("existing-package")])],
+      lessons: [lesson("known-student", "missing-package")],
+      expected: "ссылка на отсутствующего ученика или абонемент"
+    },
+    {
+      students: [
+        student("owner-a", [regularPackage("package-owned-by-a")]),
+        student("owner-b")
+      ],
+      lessons: [lesson("owner-b", "package-owned-by-a")],
+      expected: "ссылка на отсутствующего ученика или абонемент"
+    },
+    {
+      students: [
+        student("student-a", [regularPackage("duplicate-global-package")]),
+        student("student-b", [regularPackage("duplicate-global-package")])
+      ],
+      lessons: [],
+      expected: "повторяющиеся идентификаторы"
+    },
+    {
+      students: [student("remaining-owner", [{
+        id: "historical-package", status: "Исторический", historical: true, size: 3,
+        remainingLessons: [
+          { id: "same-remaining", status: "Осталось" },
+          { id: "same-remaining", status: "Осталось" }
+        ]
+      }])],
+      lessons: [],
+      expected: "некорректная запись"
+    }
+  ];
+  for (const [index, item] of cases.entries()) {
+    const target = index === 0 ? page : await page.context().newPage();
+    const invalid = JSON.stringify({
+      version: 1, students: item.students, lessons: item.lessons,
+      vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+    });
+    await target.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+    let message = "";
+    target.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+    await target.goto("/");
+    expect(message).toContain(item.expected);
+    expect(await target.evaluate(() => localStorage.getItem("teacherCabinetDataV1"))).toBe(invalid);
+    await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+  }
+});
