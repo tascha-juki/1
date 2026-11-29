@@ -1049,6 +1049,48 @@ test("повреждённая версия расписания внутри у
   await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
 });
 
+test("отрицательные счётчики и стоимость абонемента выявляются до загрузки", async ({ page }) => {
+  const invalid = JSON.stringify({
+    version: 1,
+    students: [{
+      id: "broken-package-counts",
+      name: "Проверка чисел абонемента",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      packages: [{
+        id: "broken-numbers",
+        status: "Исторический",
+        historical: true,
+        size: 8,
+        price: -100,
+        completedCount: -1,
+        burnedCount: 0,
+        transferredCount: 0,
+        remainingLessons: []
+      }]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  });
+  await page.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+  let message = "";
+  page.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+  await page.goto("/");
+  expect(message).toContain("расписании или абонементе");
+  const storage = await page.evaluate(() => ({
+    current: localStorage.getItem("teacherCabinetDataV1"),
+    backup: localStorage.getItem("teacherCabinetDataV1.backup")
+  }));
+  expect(storage.current).toBe(invalid);
+  expect(storage.backup).toBe(invalid);
+  await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+});
+
 test("перенос остатка исторического абонемента с некорректной датой выявляется до загрузки", async ({ page }) => {
   const invalid = JSON.stringify({
     version: 1,
