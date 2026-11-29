@@ -1898,6 +1898,24 @@ test("восстановленное после паузы расписание 
   expect(student.schedule).toEqual(oldSchedule);
   expect(student.scheduleRestorePending).toBe(false);
   expect(student.pauseScheduleSnapshot).toEqual([]);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-future-resume"]').click();
+  await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(2);
+  await expect(page.locator("#scheduleStartDate")).toHaveValue(firstLesson);
+
+  const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const reloadedStudent = reloaded.students.find(item => item.id === "pw-pause-future-resume");
+  expect(reloadedStudent.scheduleVersions).toEqual([
+    { from: offsetDate(-30), schedule: oldSchedule },
+    { from: today, schedule: [] },
+    { from: firstLesson, schedule: oldSchedule }
+  ]);
+  expect(reloadedStudent.schedule).toEqual(oldSchedule);
+  expect(reloadedStudent.scheduleRestorePending).toBe(false);
+  expect(reloadedStudent.pauseScheduleSnapshot).toEqual([]);
 });
 
 test("при начале паузы восстанавливается расписание, действовавшее на дату паузы, а не будущая версия", async ({ page }) => {
