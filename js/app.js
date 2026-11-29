@@ -7,6 +7,10 @@ import {loadAppData,resetAppData} from "./data.js";
 
 const dataLoad=loadAppData();
 let canInitialize=true;
+if(dataLoad.status==="error"){
+ document.body.innerHTML='<main style="max-width:680px;margin:12vh auto;padding:32px;font:16px/1.6 Arial,sans-serif;color:#443b4d"><h1>Не удалось получить доступ к сохранённым данным</h1><p>Браузер не разрешил прочитать локальное хранилище приложения. Мы не запускали приложение и не изменяли сохранённые записи.</p><p>Проверьте настройки хранения данных сайта и разрешите браузеру использовать локальное хранилище. Не очищайте данные сайта. После этого обновите страницу.</p></main>';
+ canInitialize=false;
+}
 if(dataLoad.status==="recovery-required"){
  const backupMessage=dataLoad.backupSaved
   ?"Исходная запись сохранена в резервной копии браузера."
