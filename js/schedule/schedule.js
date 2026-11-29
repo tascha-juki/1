@@ -37,7 +37,11 @@ function ensureWeekLessons(){
    if(student.status!=="Активный")return;
    if(isStudentPausedOnDate(student,date))return;
    const activePackage=(student.packages||[]).find(item=>item.status==="Активный");
-   if(activePackage&&lessonRecords.filter(item=>item.studentId===student.id&&item.packageId===activePackage.id).length>=Number(activePackage.size))return;
+   if(activePackage){
+    if(activePackage.firstLessonDate&&date<activePackage.firstLessonDate)return;
+    if(activePackage.endDate&&date>activePackage.endDate)return;
+    if(lessonRecords.filter(item=>item.studentId===student.id&&item.packageId===activePackage.id).length>=Number(activePackage.size))return;
+   }
    let schedule=getScheduleForDate(student,date);
    if(!student.scheduleStartDate&&!(student.scheduleVersions||[]).length){
     schedule=student.schedule||[];
