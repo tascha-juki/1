@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,packageOptions,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,packageOptions,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
@@ -547,6 +547,7 @@ function saveNewPackage(){
  renderPackageHistory();
  refreshSchedule();
  alert(active?"Абонемент сохранён. Он ожидает ручной активации после завершения текущего.":"Абонемент сохранён и активирован.");
+ notifyVacationConflicts();
 }
 
 function closeStudentModal(){
