@@ -71,6 +71,7 @@ function validateSavedData(saved){
   if(student.packageSize!==undefined&&(!Number.isInteger(Number(student.packageSize))||Number(student.packageSize)<1))return true;
   if(student.packagePrice!==undefined&&!isValidOptionalPrice(student.packagePrice))return true;
   if(student.schedule!==undefined&&!isValidSchedule(student.schedule))return true;
+  if(["scheduleStartDate","historyStartDate","pauseStartDate"].some(key=>student[key]!==undefined&&student[key]!==null&&student[key]!==""&&!isValidDateValue(student[key])))return true;
   if(student.scheduleVersions!==undefined&&(!Array.isArray(student.scheduleVersions)||student.scheduleVersions.some((version,index,versions)=>
    !version||typeof version!=="object"||Array.isArray(version)||!isValidDateValue(version.from)||!isValidSchedule(version.schedule)||
    (index>0&&versions[index-1].from>=version.from)
