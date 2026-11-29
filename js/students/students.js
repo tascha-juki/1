@@ -126,6 +126,30 @@ function renderActivePackage(){
  host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
 }
 
+const profilePanelKeys=["goals","features","diagnostics","experience"];
+
+function resizeStudentNotes(){
+ document.querySelectorAll("#student-card .student-notes").forEach(field=>{
+  field.style.height="auto";
+  field.style.height=Math.max(36,field.scrollHeight)+"px";
+ });
+}
+
+function applyProfilePanelStates(){
+ const states=currentStudent?.profilePanels||{};
+ document.querySelectorAll("#student-card [data-profile-panel]").forEach(panel=>{
+  const key=panel.dataset.profilePanel;
+  const expanded=states[key]!==false;
+  panel.classList.toggle("is-collapsed",!expanded);
+  const button=panel.querySelector(".profile-panel-toggle");
+  if(button){
+   button.setAttribute("aria-expanded",String(expanded));
+   button.setAttribute("aria-label",expanded?"Свернуть блок":"Развернуть блок");
+  }
+ });
+ resizeStudentNotes();
+}
+
 function showStudent(id){
  currentStudent=studentRecords.find(student=>student.id===id)||studentRecords[0];
  if(!currentStudent)return;
@@ -144,6 +168,7 @@ function showStudent(id){
  document.getElementById("studentDiagnostics").value=currentStudent.diagnostics||"";
  document.getElementById("studentExperience").value=currentStudent.previousExperience||"";
  document.getElementById("student-card").dataset.studentId=currentStudent.id;
+ applyProfilePanelStates();
  renderActivePackage();
  navigateToPage("student-card");
  refreshSchedule();
@@ -462,7 +487,21 @@ export function initStudents(openPage){
   document.getElementById("profileFrequency").textContent=String(schedule.length);
   syncDayOptions(schedule);
  });
- document.querySelectorAll(".student-notes").forEach(input=>input.addEventListener("change",saveStudentNotes));
+ document.querySelectorAll(".student-notes").forEach(input=>{
+  input.addEventListener("change",saveStudentNotes);
+  input.addEventListener("input",resizeStudentNotes);
+ });
+ document.getElementById("student-card").addEventListener("click",event=>{
+  const button=event.target.closest(".profile-panel-toggle");
+  if(!button)return;
+  const panel=button.closest("[data-profile-panel]");
+  if(!panel||!currentStudent)return;
+  const key=panel.dataset.profilePanel;
+  currentStudent.profilePanels=currentStudent.profilePanels||{};
+  currentStudent.profilePanels[key]=panel.classList.contains("is-collapsed");
+  applyProfilePanelStates();
+  saveAppData();
+ });
  document.getElementById("profilePackageSize").addEventListener("change",event=>{
   const size=Number(event.target.value);currentStudent.packageSize=size;
   const active=getActivePackage();if(active){active.size=size;}
