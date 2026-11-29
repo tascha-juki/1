@@ -203,6 +203,13 @@ function changeStudentStatus(nextStatus){
   }
   currentStudent.pauseStartDate="";
   currentStudent.status=nextStatus;
+  currentStudent.scheduleVersions=currentStudent.scheduleVersions||[];
+  currentStudent.scheduleVersions.push({from:today,schedule:[]});
+  currentStudent.scheduleVersions.sort((a,b)=>a.from.localeCompare(b.from));
+  currentStudent.schedule=[];
+  currentStudent.days=[];
+  currentStudent.frequency=0;
+  currentStudent.scheduleStartDate=today;
   const restore=confirm("Восстановить прежнее расписание ученика? Если отказаться, можно будет составить новое вручную.");
   if(restore){
    const snapshot=(currentStudent.pauseScheduleSnapshot||[]).map(item=>({...item}));
