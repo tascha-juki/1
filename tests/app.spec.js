@@ -857,11 +857,13 @@ test("приложение предупреждает, если браузер �
   });
 
   await page.locator("#firstName").fill("Несохранённое имя");
-  const dialogPromise = page.waitForEvent("dialog");
+  let dialogMessage = "";
+  page.once("dialog", async dialog => {
+    dialogMessage = dialog.message();
+    await dialog.accept();
+  });
   await page.locator("#saveAccount").click();
-  const dialog = await dialogPromise;
-  expect(dialog.message()).toContain("Не удалось сохранить изменения");
-  await dialog.accept();
+  expect(dialogMessage).toContain("Не удалось сохранить изменения");
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.account?.firstName).not.toBe("Несохранённое имя");
