@@ -261,7 +261,7 @@ export function generatePastLessons(student,fromDate,toDate=formatLocalDate(new 
  const created=[];
  for(let cursor=new Date(from);cursor<=to;cursor.setDate(cursor.getDate()+1)){
   const date=formatLocalDate(cursor);
-  if(isVacationDate(date))continue;
+  if(isVacationDate(date)||(student.pausePeriods||[]).some(period=>date>=period.from&&date<=period.to)||(student.status==="На паузе"&&student.pauseStartDate&&date>=student.pauseStartDate))continue;
   const day=weekdays[(cursor.getDay()+6)%7];
   const slot=getScheduleForDate(student,date).find(item=>item.day===day);
   if(!slot)continue;
