@@ -2484,3 +2484,63 @@ test("ошибка записи нового абонемента не долж�
   const student = saved.students.find(item => item.id === "pw-package-save-failure");
   expect(student.packages).toHaveLength(0);
 });
+
+
+test("настройки откатываются, если браузер не сохраняет рабочие дни, отпуск и варианты абонементов", async ({ page }) => {
+  const messages = [];
+  page.on("dialog", async dialog => {
+    messages.push(dialog.message());
+    await dialog.accept();
+  });
+
+  await page.goto("/");
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("teacherCabinetDataV1"));
+    saved.packageOptions = [8, 12, 16];
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(saved));
+  });
+  await page.reload();
+  await page.locator('[data-page="settings"]').click();
+
+  await page.evaluate(() => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "teacherCabinetDataV1") {
+        const error = new Error("QuotaExceededError");
+        error.name = "QuotaExceededError";
+        throw error;
+      }
+      return originalSetItem.call(this, key, value);
+    };
+  });
+
+  const workday = page.locator('[data-workday="Вт"]');
+  await workday.uncheck();
+  await expect(workday).toBeChecked();
+
+  const from = offsetDate(30);
+  const to = offsetDate(31);
+  await page.locator("#vacFrom").fill(from);
+  await page.locator("#vacTo").fill(to);
+  await page.locator("#addVacation").click();
+  await expect(page.locator("#vacFrom")).toHaveValue(from);
+  await expect(page.locator("#vacTo")).toHaveValue(to);
+  await expect(page.locator("#vacationList")).not.toContainText(new Date(from + "T00:00:00").toLocaleDateString("ru-RU"));
+
+  const packageInput = page.locator("#newPackageOption");
+  await packageInput.fill("20");
+  await page.locator("#addPackageOption").click();
+  await expect(packageInput).toHaveValue("20");
+  await expect(page.locator('[data-remove-package-option="20"]')).toHaveCount(0);
+
+  await page.locator('[data-remove-package-option="16"]').click();
+  await expect(page.locator('[data-remove-package-option="16"]')).toHaveCount(1);
+
+  expect(messages).toHaveLength(4);
+  expect(messages.every(message => message.includes("Не удалось сохранить изменения"))).toBe(true);
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.workdays).toContain("Вт");
+  expect(saved.vacations).toHaveLength(0);
+  expect(saved.packageOptions).toEqual([8, 12, 16]);
+});
