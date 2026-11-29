@@ -34,6 +34,8 @@ export function loadAppData(){
   if(Array.isArray(saved.vacations)){vacationPeriods.splice(0,vacationPeriods.length,...saved.vacations);}
   if(Array.isArray(saved.workdays)){selectedWorkdays.splice(0,selectedWorkdays.length,...saved.workdays);}
   if(Array.isArray(saved.packageOptions)){packageOptions.splice(0,packageOptions.length,...saved.packageOptions.map(Number).filter(value=>Number.isInteger(value)&&value>0));}
+  applyVacationExtensions();
+  saveAppData();
   return true;
  }catch(error){
   console.warn("Не удалось загрузить сохранённые данные приложения.",error);
@@ -83,6 +85,27 @@ export function parseLocalDate(value){
 
 export function isVacationDate(value){
  return vacationPeriods.some(v=>value>=v.from&&value<=v.to);
+}
+
+export function applyVacationExtensions(){
+ studentRecords.forEach(student=>{
+  (student.packages||[]).forEach(pkg=>{
+   if(!["Активный","Ожидает активации"].includes(pkg.status)||!pkg.firstLessonDate)return;
+   if(!pkg.baseEndDate){
+    const base=parseLocalDate(pkg.firstLessonDate);
+    if(!base)return;
+    base.setDate(base.getDate()+39);
+    pkg.baseEndDate=formatLocalDate(base);
+   }
+   const first=parseLocalDate(pkg.firstLessonDate);
+   const end=parseLocalDate(pkg.baseEndDate);
+   if(!first||!end)return;
+   for(let cursor=new Date(first);cursor<=end;cursor.setDate(cursor.getDate()+1)){
+    if(isVacationDate(formatLocalDate(cursor)))end.setDate(end.getDate()+1);
+   }
+   pkg.endDate=formatLocalDate(end);
+  });
+ });
 }
 
 export function getScheduleForDate(student,date){
