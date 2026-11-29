@@ -207,12 +207,18 @@ function changeStudentStatus(nextStatus){
   const start=prompt("Укажите дату начала паузы (ГГГГ-ММ-ДД).",today);
   if(start===null){document.getElementById("studentStatus").value=previousStatus;return}
   if(!isValidPauseDate(start)||start>today){alert("Укажите корректную дату начала паузы — не позднее сегодняшнего дня.");document.getElementById("studentStatus").value=previousStatus;return}
-  const snapshot=(currentStudent.schedule||[]).map(item=>({...item}));
-  const versions=(currentStudent.scheduleVersions||[])
+  const savedVersions=currentStudent.scheduleVersions||[];
+  const effectiveVersion=savedVersions
+   .filter(version=>version.from<=start)
+   .sort((a,b)=>a.from.localeCompare(b.from))
+   .at(-1);
+  let snapshot=(effectiveVersion?.schedule||[]).map(item=>({...item}));
+  const versions=savedVersions
    .filter(version=>version.from<start)
    .map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
-  if(!versions.length&&snapshot.length){
+  if(!savedVersions.length&&currentStudent.schedule?.length){
    const firstDate=currentStudent.scheduleStartDate||currentStudent.historyStartDate||start;
+   if(firstDate<start)snapshot=currentStudent.schedule.map(item=>({...item}));
    if(firstDate<start)versions.push({from:firstDate,schedule:snapshot.map(item=>({...item}))});
   }
   versions.push({from:start,schedule:[]});
