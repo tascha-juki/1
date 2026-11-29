@@ -1527,3 +1527,40 @@ test("ссылки занятий на учеников и абонементы 
     await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
   }
 });
+
+
+test("некорректные даты начала расписания, истории и паузы выявляются до загрузки", async ({ page }) => {
+  const cases = [
+    { scheduleStartDate: "2026-02-30" },
+    { historyStartDate: "вчера" },
+    { pauseStartDate: "2026-13-01" }
+  ];
+  for (const [index, fields] of cases.entries()) {
+    const target = index === 0 ? page : await page.context().newPage();
+    const invalid = JSON.stringify({
+      version: 1,
+      students: [{
+        id: "invalid-student-dates-" + index,
+        name: "Проверка дат расписания",
+        status: "Активный",
+        days: ["Пн"],
+        frequency: 1,
+        packageSize: 8,
+        schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+        packages: [],
+        ...fields
+      }],
+      lessons: [],
+      vacations: [],
+      workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+      packageOptions: [8, 12]
+    });
+    await target.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+    let message = "";
+    target.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+    await target.goto("/");
+    expect(message).toContain("расписании или абонементе");
+    expect(await target.evaluate(() => localStorage.getItem("teacherCabinetDataV1"))).toBe(invalid);
+    await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+  }
+});
