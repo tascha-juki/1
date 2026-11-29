@@ -24,6 +24,34 @@ export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmo
 
 const STORAGE_KEY="teacherCabinetDataV1";
 const BACKUP_KEY="teacherCabinetDataV1.backup";
+let lastSavedSnapshot=null;
+
+function cloneData(value){return JSON.parse(JSON.stringify(value));}
+
+function restoreObjectCollection(target,saved){
+ const restored=saved.map((item,index)=>{
+  const existing=target.find(value=>value?.id&&value.id===item?.id)||target[index];
+  if(!existing||typeof existing!=="object")return cloneData(item);
+  Object.keys(existing).forEach(key=>delete existing[key]);
+  Object.assign(existing,cloneData(item));
+  return existing;
+ });
+ target.splice(0,target.length,...restored);
+}
+
+function restoreLastSavedSnapshot(){
+ if(!lastSavedSnapshot)return;
+ restoreObjectCollection(studentRecords,lastSavedSnapshot.students);
+ restoreObjectCollection(lessonRecords,lastSavedSnapshot.lessons);
+ vacationPeriods.splice(0,vacationPeriods.length,...cloneData(lastSavedSnapshot.vacations));
+ selectedWorkdays.splice(0,selectedWorkdays.length,...lastSavedSnapshot.workdays);
+ packageOptions.splice(0,packageOptions.length,...lastSavedSnapshot.packageOptions);
+ Object.assign(accountData,cloneData(lastSavedSnapshot.account));
+}
+
+function currentDataSnapshot(){
+ return cloneData({students:studentRecords,lessons:lessonRecords,vacations:vacationPeriods,workdays:selectedWorkdays,packageOptions,account:accountData});
+}
 
 function isValidDateValue(value){
  if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
@@ -134,7 +162,7 @@ export function loadAppData(){
  let raw;
  try{
   raw=localStorage.getItem(STORAGE_KEY);
-  if(!raw)return {status:"empty"};
+  if(!raw){lastSavedSnapshot=currentDataSnapshot();return {status:"empty"};}
   let saved;
   try{saved=JSON.parse(raw);}
   catch(error){return preserveInvalidData(raw,"Сохранённые данные не удалось прочитать: файл повреждён.",error);}
@@ -151,6 +179,7 @@ export function loadAppData(){
    accountData.avatarEmoji=typeof saved.account.avatarEmoji==="string"?saved.account.avatarEmoji:"Ф";
    accountData.photoDataUrl=typeof saved.account.photoDataUrl==="string"?saved.account.photoDataUrl:"";
   }
+  lastSavedSnapshot=currentDataSnapshot();
   applyVacationExtensions();
   saveAppData();
   return {status:"loaded"};
@@ -195,17 +224,12 @@ export function resetAppData(){
 
 export function saveAppData(){
  try{
-  localStorage.setItem(STORAGE_KEY,JSON.stringify({
-   version:1,
-   students:studentRecords,
-   lessons:lessonRecords,
-   vacations:vacationPeriods,
-   workdays:selectedWorkdays,
-   packageOptions,
-   account:accountData
-  }));
+  const snapshot=currentDataSnapshot();
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,...snapshot}));
+  lastSavedSnapshot=snapshot;
   return true;
  }catch(error){
+  restoreLastSavedSnapshot();
   console.warn("Не удалось сохранить данные приложения.",error);
   alert("Не удалось сохранить изменения. Проверьте свободное место в браузере и настройки хранения сайта. До успешного сохранения изменения могут быть потеряны при перезагрузке страницы.");
   return false;
