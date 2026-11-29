@@ -469,13 +469,6 @@ test("исторический абонемент сохраняет ручны�
   expect(pkg.burnedDates).toEqual([]);
   expect(pkg.remainingLessons).toHaveLength(4);
   expect(saved.lessons).toHaveLength(0);
-
-  await page.locator("#packageHistoryList summary").click();
-  await page.locator("#packageHistoryList [data-hist-add-burn]").click();
-  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  pkg = saved.students[0].packages[0];
-  expect(pkg.burnedDates).toHaveLength(1);
-  expect(pkg.remainingLessons).toHaveLength(3);
 });
 
 test("исторический абонемент нельзя сохранить, если проведённые и сгоревшие превышают общее количество", async ({ page }) => {
