@@ -18,7 +18,7 @@ if(dataLoad.status==="recovery-required"){
   document.body.innerHTML='<main style="max-width:680px;margin:12vh auto;padding:32px;font:16px/1.6 Arial,sans-serif;color:#443b4d"><h1>Не удалось загрузить сохранённые данные</h1><p>'+dataLoad.message+'</p><p>'+backupMessage+'</p><p>Не очищайте данные сайта. Перезагрузите страницу после восстановления данных или обратитесь за помощью.</p></main>';
   canInitialize=false;
  }
- if(!resetAppData()){
+ if(canStartClean&&!resetAppData()){
   document.body.innerHTML='<main style="max-width:680px;margin:12vh auto;padding:32px;font:16px/1.6 Arial,sans-serif;color:#443b4d"><h1>Не удалось начать работу</h1><p>Стартовые данные не удалось сохранить. Резервная копия исходной записи сохранена, если браузер позволил её создать.</p></main>';
   canInitialize=false;
  }
