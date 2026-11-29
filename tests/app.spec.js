@@ -75,6 +75,72 @@ test("неактивным ученикам не создаются новые �
   expect(saved.lessons).toHaveLength(0);
 });
 
+test("автоматическая генерация не создаёт занятия за пределами срока активного абонемента", async ({ page }) => {
+  const monday = mondayOfCurrentWeek();
+  const firstLessonDate = new Date(monday);
+  firstLessonDate.setDate(firstLessonDate.getDate() - 30);
+  const endDate = new Date(monday);
+  endDate.setDate(endDate.getDate() + 2);
+  const dateValue = date => localDate(date);
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-package-expiry",
+      name: "Тест срока абонемента",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule: [
+        { day: "Пн", start: "11:00", end: "12:00" },
+        { day: "Чт", start: "11:00", end: "12:00" }
+      ],
+      scheduleStartDate: dateValue(firstLessonDate),
+      scheduleVersions: [{
+        from: dateValue(firstLessonDate),
+        schedule: [
+          { day: "Пн", start: "11:00", end: "12:00" },
+          { day: "Чт", start: "11:00", end: "12:00" }
+        ]
+      }],
+      packages: [{
+        id: "pw-package-expiry-active",
+        number: 1,
+        size: 8,
+        status: "Активный",
+        firstLessonDate: dateValue(firstLessonDate),
+        baseEndDate: dateValue(endDate),
+        endDate: dateValue(endDate),
+        schedule: [
+          { day: "Пн", start: "11:00", end: "12:00" },
+          { day: "Чт", start: "11:00", end: "12:00" }
+        ]
+      }]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  await page.goto("/");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons).toHaveLength(1);
+  expect(saved.lessons[0]).toMatchObject({
+    studentId: "pw-package-expiry",
+    packageId: "pw-package-expiry-active",
+    date: dateValue(monday),
+    status: "Не отмечено"
+  });
+});
+
 test("занятие во время отпуска предупреждается и подсвечивается в обоих режимах", async ({ page }) => {
   const monday = mondayOfCurrentWeek();
   const lessonDate = localDate(monday);
