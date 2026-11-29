@@ -702,8 +702,9 @@ function calculateNewPackage(){
   const count=Number(document.getElementById("newPackageSize").value);
   const dates=makePackageDates(firstDate,schedule,count);
   for(const candidate of dates){
-   const conflict=lessonRecords.find(item=>item.date===candidate.date&&candidate.start<item.end&&candidate.end>item.start);
-   if(conflict)throw new Error("На "+formatDisplayDate(candidate.date)+" в это время уже есть занятие. Выберите другую дату или время.");
+   if(hasScheduleConflict({studentId:currentStudent.id,originalDate:candidate.date},candidate.date,candidate.start,candidate.end)){
+    throw new Error("На "+formatDisplayDate(candidate.date)+" есть пересечение с регулярным расписанием или другим занятием. Выберите другую дату или время.");
+   }
   }
   calculatedPackageDates=dates;
   renderPackagePreview();
