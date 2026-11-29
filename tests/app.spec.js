@@ -2544,3 +2544,56 @@ test("настройки откатываются, если браузер не 
   expect(saved.vacations).toHaveLength(0);
   expect(saved.packageOptions).toEqual([8, 12, 16]);
 });
+
+
+test("изменения статуса и переноса урока откатываются при ошибке сохранения", async ({ page }) => {
+  const lessonDate = offsetDate(-1);
+  const targetDate = offsetDate(2);
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()];
+  const schedule = [{ day, start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-lesson-save-rollback", name: "Проверка отката урока", status: "Активный",
+      days: [day], frequency: 1, packageSize: 8, schedule,
+      scheduleStartDate: offsetDate(-30), historyStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: [{ id: "pw-lesson-save-rollback-pkg", number: 1, size: 8, status: "Активный",
+        firstLessonDate: offsetDate(-30), baseEndDate: offsetDate(39), endDate: offsetDate(39), schedule }]
+    }],
+    lessons: [{
+      id: "pw-lesson-save-rollback-item", studentId: "pw-lesson-save-rollback",
+      packageId: "pw-lesson-save-rollback-pkg", date: lessonDate, start: "11:00", end: "12:00",
+      originalDate: lessonDate, originalStart: "11:00", originalEnd: "12:00", status: "Не отмечено"
+    }],
+    vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+  const messages = [];
+  page.on("dialog", async dialog => { messages.push(dialog.message()); await dialog.accept(); });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "teacherCabinetDataV1") { const error = new Error("QuotaExceededError"); error.name = "QuotaExceededError"; throw error; }
+      return originalSetItem.call(this, key, value);
+    };
+  });
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-lesson-save-rollback"]').click();
+  const status = page.locator('[data-package-status="pw-lesson-save-rollback-item"]');
+  await status.selectOption("Сгорело");
+  await expect(status).toHaveValue("Запланировано");
+  await status.selectOption("Перенести на");
+  const fields = page.locator('[data-package-transfer="pw-lesson-save-rollback-item"]');
+  await fields.locator("[data-transfer-date]").fill(targetDate);
+  await fields.locator("[data-transfer-start]").fill("13:00");
+  await fields.locator("[data-transfer-end]").fill("14:00");
+  await fields.getByRole("button", { name: "Сохранить перенос" }).click();
+  await expect(status).toHaveValue("Запланировано");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons[0]).toMatchObject({ date: lessonDate, start: "11:00", end: "12:00", status: "Не отмечено" });
+  expect(messages.filter(message => message.includes("Не удалось сохранить изменения"))).toHaveLength(2);
+});
