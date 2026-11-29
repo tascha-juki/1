@@ -58,17 +58,7 @@ test("занятие во время отпуска предупреждаетс
       scheduleVersions: [],
       packages: []
     }],
-    lessons: [{
-      id: "pw-vacation-lesson",
-      studentId: "pw-student",
-      date: lessonDate,
-      start: "11:00",
-      end: "12:00",
-      originalDate: lessonDate,
-      originalStart: "11:00",
-      originalEnd: "12:00",
-      status: "Не отмечено"
-    }],
+    lessons: [],
     vacations: [{ from: lessonDate, to: lessonDate }],
     workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
     packageOptions: [8, 12]
@@ -92,6 +82,14 @@ test("занятие во время отпуска предупреждаетс
   });
 
   await page.goto("/");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons).toHaveLength(1);
+  expect(saved.lessons[0]).toMatchObject({
+    studentId: "pw-student",
+    date: lessonDate,
+    originalDate: lessonDate,
+    status: "Не отмечено"
+  });
   await expect.poll(() => warningText).toContain("отпуск преподавателя");
   await expect(page.locator("#lessonModal")).toHaveClass(/open/);
   await expect(page.locator("#lessonModalTitle")).toHaveText("Тестовый ученик");
