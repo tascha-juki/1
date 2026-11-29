@@ -947,6 +947,8 @@ test("приложение предупреждает, если браузер �
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.account?.firstName).not.toBe("Несохранённое имя");
+  await expect(page.locator("#sideName")).toHaveText("Имя Фамилия");
+  await expect(page.locator("#firstName")).toHaveValue("Имя");
 });
 
 test("данные аккаунта преподавателя сохраняются после перезагрузки", async ({ page }) => {
