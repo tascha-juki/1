@@ -339,7 +339,12 @@ function saveStudentNotes(){
  currentStudent.features=document.getElementById("studentFeatures").value;
  currentStudent.diagnostics=document.getElementById("studentDiagnostics").value;
  currentStudent.previousExperience=document.getElementById("studentExperience").value;
- saveAppData();
+ if(!saveAppData()){
+  document.getElementById("studentGoals").value=currentStudent.goals||"";
+  document.getElementById("studentFeatures").value=currentStudent.features||"";
+  document.getElementById("studentDiagnostics").value=currentStudent.diagnostics||"";
+  document.getElementById("studentExperience").value=currentStudent.previousExperience||"";
+ }
 }
 
 function saveStudentSchedule(){
@@ -417,7 +422,7 @@ function fillStudentHistory(){
  const confirmed=confirm("Приложение рассчитает занятия по расписанию с "+fromDate+" по сегодня, пропустит даты отпуска и предложит отметить все найденные занятия как «Проведено». Продолжить?");
  if(!confirmed)return;
  const created=generatePastLessons(currentStudent,fromDate);
- saveAppData();
+ if(!saveAppData()){refreshSchedule();return;}
  refreshSchedule();
  alert(created.length?"Добавлено занятий в историю: "+created.length+". Все они отмечены как «Проведено». Вы можете изменить статус каждого занятия в расписании.":"Новых занятий для истории не найдено.");
 }
@@ -838,18 +843,22 @@ export function initStudents(openPage){
   currentStudent.profilePanels=currentStudent.profilePanels||{};
   currentStudent.profilePanels[key]=panel.classList.contains("is-collapsed");
   applyProfilePanelStates();
-  saveAppData();
+  if(!saveAppData())applyProfilePanelStates();
  });
  document.getElementById("profilePackageSize").addEventListener("change",event=>{
   const size=Number(event.target.value);currentStudent.packageSize=size;
   const active=getActivePackage();if(active){active.size=size;}
-  saveAppData();renderActivePackage();renderStudentGroups();
+  if(!saveAppData()){
+   const active=getActivePackage();event.target.value=String(active?.size||currentStudent.packageSize||8);
+  }
+  renderActivePackage();renderStudentGroups();
  });
  document.getElementById("profilePackagePrice").addEventListener("change",event=>{
   const value=event.target.value;const price=value===""?null:Number(value);
   if(value!==""&&(!Number.isFinite(price)||price<0)){alert("Укажите корректную стоимость.");event.target.value=currentStudent.packagePrice??"";return;}
   currentStudent.packagePrice=price;const active=getActivePackage();if(active)active.price=price;
-  saveAppData();renderActivePackage();
+  if(!saveAppData())event.target.value=String(getActivePackage()?.price??currentStudent.packagePrice??"");
+  renderActivePackage();
  });
  document.getElementById("toggleHistoricalPackageBuilder").addEventListener("click",()=>{
   const builder=document.getElementById("historicalPackageBuilder");
