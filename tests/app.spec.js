@@ -2348,7 +2348,11 @@ test("расчёт нового абонемента блокируется пр
   }, fixture);
 
   let alertText = "";
-  page.once("dialog", async dialog => {
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "confirm") {
+      await dialog.accept();
+      return;
+    }
     alertText = dialog.message();
     await dialog.accept();
   });
