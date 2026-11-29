@@ -2415,3 +2415,70 @@ test("сохранение нового абонемента не допуска
   const createdPackage = student.packages.find(item => item.id.startsWith("package-pw-negative-package-price-"));
   expect(createdPackage).toBeUndefined();
 });
+
+
+test("ошибка записи нового абонемента не должна сопровождаться сообщением об успехе", async ({ page }) => {
+  const firstDate = offsetDate(1);
+  const schedule = [
+    { day: "Пн", start: "10:00", end: "11:00" },
+    { day: "Чт", start: "10:00", end: "11:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-package-save-failure",
+      name: "Проверка сохранения",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
+  }, fixture);
+
+  const messages = [];
+  page.on("dialog", async dialog => {
+    messages.push(dialog.message());
+    await dialog.accept();
+  });
+
+  await page.goto("/");
+  await page.evaluate(() => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "teacherCabinetDataV1") {
+        const error = new Error("QuotaExceededError");
+        error.name = "QuotaExceededError";
+        throw error;
+      }
+      return originalSetItem.call(this, key, value);
+    };
+  });
+
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-save-failure"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await page.locator("#newPackageFirstDate").fill(firstDate);
+  await page.locator("#calculatePackageDates").click();
+  await page.locator("#saveNewPackage").click();
+
+  expect(messages[0]).toContain("Не удалось сохранить изменения");
+  expect(messages.some(message => message.includes("Абонемент сохранён"))).toBe(false);
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-package-save-failure");
+  expect(student.packages).toHaveLength(0);
+});
