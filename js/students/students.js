@@ -235,7 +235,7 @@ function changeStudentStatus(nextStatus){
   renderScheduleEditor([]);
   syncDayOptions([]);
   document.getElementById("profileFrequency").textContent="0";
-  saveAppData();
+  if(!saveAppData()){showStudent(currentStudent.id);return;}
   renderStudentGroups();
   refreshSchedule();
   return;
@@ -297,14 +297,14 @@ function changeStudentStatus(nextStatus){
    document.getElementById("profileFrequency").textContent="0";
    document.getElementById("scheduleStartDate").value=today;
   }
-  saveAppData();
+  if(!saveAppData()){showStudent(currentStudent.id);return;}
   document.getElementById("studentStatus").value="Активный";
   renderStudentGroups();
   refreshSchedule();
   return;
  }
  currentStudent.status=nextStatus;
- saveAppData();
+ if(!saveAppData()){showStudent(currentStudent.id);return;}
  renderStudentGroups();
  refreshSchedule();
 }
@@ -401,7 +401,7 @@ function saveStudentSchedule(){
  currentStudent.scheduleRestorePending=false;
  currentStudent.pauseScheduleSnapshot=[];
  currentStudent.historyStartDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate||versions[0].from;
- saveAppData();
+ if(!saveAppData()){showStudent(currentStudent.id);return;}
  syncDayOptions(schedule);
  renderScheduleEditor(schedule);
  document.getElementById("profileFrequency").textContent=String(schedule.length);
@@ -563,7 +563,7 @@ function saveHistoricalPackage(){
  };
  currentStudent.packages=currentStudent.packages||[];
  currentStudent.packages.push(pkg);
- saveAppData();
+ if(!saveAppData())return;
  document.getElementById("historicalPackageBuilder").classList.remove("open");
  renderPackageHistory();
  alert("Исторический абонемент добавлен.");
@@ -607,7 +607,7 @@ function updateHistoricalPackage(pkgId,mutate){
   alert(counts.done+counts.burned>Number(pkg.size)?"Проведённые и сгоревшие занятия не могут превышать общее количество занятий.":transfers.length>counts.done?"Количество перенесённых занятий не может превышать количество проведённых: переносы входят в проведённые.":"Проверьте даты: они должны быть заполнены, корректны и не повторяться.");
   return false;
  }
- saveAppData();
+ if(!saveAppData())return false;
  renderPackageHistory();
  return true;
 }
@@ -676,7 +676,9 @@ function activatePackage(id){
    currentStudent.scheduleStartDate=pkg.firstLessonDate;
   }
  }
- saveAppData();
+ if(!saveAppData()){
+  renderActivePackage();renderPackageHistory();renderStudentGroups();refreshSchedule();return;
+ }
  renderActivePackage();
  renderPackageHistory();
  renderStudentGroups();
@@ -813,7 +815,8 @@ export function initStudents(openPage){
    historyStartDate:document.getElementById("newStudentScheduleStartDate").value,
    scheduleVersions:[{from:document.getElementById("newStudentScheduleStartDate").value,schedule}]
   });
-  saveAppData();renderStudentGroups();closeStudentModal();refreshSchedule();
+  if(!saveAppData())return;
+  renderStudentGroups();closeStudentModal();refreshSchedule();
  });
  document.getElementById("backStudents").addEventListener("click",()=>openPage("students"));
  document.getElementById("studentDaysTrigger").addEventListener("click",()=>document.getElementById("studentDayOptions").classList.toggle("open"));
