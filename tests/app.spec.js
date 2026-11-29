@@ -2169,6 +2169,8 @@ test("повторный перенос занятия из карточки а�
     status: "Перенесено"
   });
 
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-repeat-transfer"]').click();
   await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Проведено");
   const row = page.locator('[data-package-row="pw-repeat-transfer-lesson"]');
   await expect(row).toContainText("→");
