@@ -1501,6 +1501,52 @@ test("заполнение истории пропускает занятия в
 });
 
 
+test("история после паузы использует правильные версии расписания до и после неё", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-7);
+  const pauseEnd = offsetDate(-4);
+  const oldStart = offsetDate(-14);
+  const resumedStart = offsetDate(-3);
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(today + "T00:00:00").getDay()];
+  const oldSchedule = [{ day, start: "10:00", end: "11:00" }];
+  const resumedSchedule = [{ day, start: "15:00", end: "16:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-history-versioned-pause", name: "История версий после паузы",
+      status: "Активный", days: [day], frequency: 1, packageSize: 8,
+      schedule: resumedSchedule, scheduleStartDate: resumedStart, historyStartDate: oldStart,
+      scheduleVersions: [
+        { from: oldStart, schedule: oldSchedule },
+        { from: pauseStart, schedule: [] },
+        { from: resumedStart, schedule: resumedSchedule }
+      ],
+      pausePeriods: [{ from: pauseStart, to: pauseEnd }], packages: []
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwVersionedHistoryFixture")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwVersionedHistoryFixture", "1");
+    }
+  }, fixture);
+  page.on("dialog", dialog => dialog.accept());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-history-versioned-pause"]').click();
+  await page.locator("#historyStartDate").fill(oldStart);
+  await page.locator("#generateStudentHistory").click();
+  const lessons = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")).lessons);
+  const beforePause = lessons.filter(item => item.date < pauseStart);
+  const afterPause = lessons.filter(item => item.date > pauseEnd);
+  expect(beforePause.length).toBeGreaterThan(0);
+  expect(afterPause.length).toBeGreaterThan(0);
+  expect(beforePause.every(item => item.start === "10:00" && item.end === "11:00")).toBe(true);
+  expect(afterPause.every(item => item.start === "15:00" && item.end === "16:00")).toBe(true);
+  expect(lessons.every(item => item.date < pauseStart || item.date > pauseEnd)).toBe(true);
+});
+
 test("ссылки занятий на учеников и абонементы проверяются до загрузки", async ({ page }) => {
   const student = (id, packages = []) => ({
     id, name: "Проверка связей", status: "Активный",
