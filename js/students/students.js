@@ -84,6 +84,13 @@ function packageLessons(pkg){
 }
 
 function packageCounts(pkg){
+ if(pkg.historical){
+  const remainingLessons=pkg.remainingLessons||[];
+  const done=(Number(pkg.completedCount)||0)+remainingLessons.filter(item=>item.status==="Проведено").length;
+  const burned=(pkg.burnedDates?.length?pkg.burnedDates.length:Number(pkg.burnedCount)||0)+remainingLessons.filter(item=>item.status==="Сгорело").length;
+  const remaining=Math.max(0,(Number(pkg.size)||0)-done-burned);
+  return {lessons:[],done,burned,used:done+burned,remaining,transferred:pkg.transferRecords?.length?pkg.transferRecords.length:Number(pkg.transferredCount)||0};
+ }
  const lessons=packageLessons(pkg);
  const done=lessons.filter(item=>item.status==="Проведено").length;
  const burned=lessons.filter(item=>item.status==="Сгорело").length;
@@ -448,13 +455,133 @@ function renderPackagePreview(){
 function renderPackageHistory(){
  const host=document.getElementById("packageHistoryList");
  const packages=getPackages(currentStudent);
- host.innerHTML=packages.slice().sort((a,b)=>b.number-a.number).map(pkg=>{
+ host.innerHTML=packages.slice().sort((a,b)=>(b.number||0)-(a.number||0)).map(pkg=>{
   const counts=packageCounts(pkg);
+  if(pkg.historical){
+   const burnedDates=(pkg.burnedDates||[]).map((date,index)=>'<div class="historical-date-row"><input type="date" data-hist-burn-date="'+pkg.id+'" data-index="'+index+'" value="'+date+'"><button class="btn" type="button" data-hist-delete-burn="'+pkg.id+'" data-index="'+index+'">Удалить</button></div>').join("");
+   const transferDates=(pkg.transferRecords||[]).map((item,index)=>'<div class="historical-date-row"><label>Первоначальная<input type="date" data-hist-transfer-original="'+pkg.id+'" data-index="'+index+'" value="'+item.originalDate+'"></label><label>Фактическая<input type="date" data-hist-transfer-actual="'+pkg.id+'" data-index="'+index+'" value="'+item.actualDate+'"></label><button class="btn" type="button" data-hist-delete-transfer="'+pkg.id+'" data-index="'+index+'">Удалить</button></div>').join("");
+   const remaining=(pkg.remainingLessons||[]).map((item,index)=>{
+    const status=item.status||"Осталось";
+    const transfer=status==="Перенести на";
+    return '<div class="historical-remaining-row"><span>Занятие '+(index+1)+'</span><select data-hist-remaining-status="'+pkg.id+'" data-index="'+index+'"><option value="Осталось" '+(status==="Осталось"?"selected":"")+'>Осталось</option><option value="Проведено" '+(status==="Проведено"?"selected":"")+'>Проведено</option><option value="Сгорело" '+(status==="Сгорело"?"selected":"")+'>Сгорело</option><option value="Перенести на" '+(transfer?"selected":"")+'>Перенести на</option></select><div class="historical-transfer-fields" '+(transfer?"":"hidden")+'><label>Дата<input type="date" data-hist-remaining-date="'+pkg.id+'" data-index="'+index+'" value="'+(item.date||"")+'"></label><label>Начало<input type="time" data-hist-remaining-start="'+pkg.id+'" data-index="'+index+'" value="'+(item.start||"")+'"></label><label>Окончание<input type="time" data-hist-remaining-end="'+pkg.id+'" data-index="'+index+'" value="'+(item.end||"")+'"></label><button class="btn" type="button" data-hist-save-transfer="'+pkg.id+'" data-index="'+index+'">Сохранить</button></div></div>';
+   }).join("");
+   return '<div class="package-history-row historical-package-row"><div><strong>Исторический абонемент · '+pkg.size+' занятий</strong><p>Исторический · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>'+formatDisplayDate(pkg.firstLessonDate)+' — '+formatDisplayDate(pkg.endDate)+' · Стоимость: '+Number(pkg.price).toLocaleString("ru-RU")+' руб. · Переносов: '+counts.transferred+'</p><details><summary>Подробности и оставшиеся занятия</summary><div class="historical-details"><strong>Сгоревшие даты</strong>'+burnedDates+'<button class="btn" type="button" data-hist-add-burn="'+pkg.id+'">Добавить дату сгорания</button><strong>Перенесённые занятия</strong>'+transferDates+'<button class="btn" type="button" data-hist-add-transfer="'+pkg.id+'">Добавить перенос</button><strong>Оставшиеся занятия</strong>'+remaining+'</div></details></div></div>';
+  }
   const canActivate=pkg.status==="Ожидает активации"&&(!getActivePackage()||packageCounts(getActivePackage()).used>=Number(getActivePackage().size));
   const action=canActivate?'<button class="btn primary" type="button" data-activate-package="'+pkg.id+'">Активировать</button>':"";
   return '<div class="package-history-row"><div><strong>'+(pkg.number?"Абонемент № "+pkg.number:"Действующий абонемент")+' · '+pkg.size+' занятий</strong><p>'+pkg.status+' · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>Первое занятие: '+(pkg.firstLessonDate?formatDisplayDate(pkg.firstLessonDate):"не указано")+' · Стоимость: '+(pkg.price===null||pkg.price===undefined?"не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.")+'</p></div>'+action+'</div>';
  }).join("");
+ bindHistoricalPackageEvents();
  host.querySelectorAll("[data-activate-package]").forEach(button=>button.addEventListener("click",()=>activatePackage(button.dataset.activatePackage)));
+}
+
+function openHistoricalPackageBuilder(){
+ const builder=document.getElementById("historicalPackageBuilder");
+ builder.classList.add("open");
+ document.getElementById("histFirstDate").value="";
+ document.getElementById("histLastDate").value="";
+ document.getElementById("histSize").value="8";
+ document.getElementById("histPrice").value="";
+ document.getElementById("histCompleted").value="0";
+ document.getElementById("histBurnedCount").value="";
+ document.getElementById("histTransferredCount").value="";
+ document.getElementById("histBurnedDates").innerHTML="";
+ document.getElementById("histTransferDates").innerHTML="";
+}
+
+function addHistoricalDateRow(kind,values={}){
+ const host=document.getElementById(kind==="burn"?"histBurnedDates":"histTransferDates");
+ const row=document.createElement("div");
+ row.className="historical-date-row";
+ if(kind==="burn"){
+  row.innerHTML='<label>Дата сгорания<input type="date" data-hist-new-burn value="'+(values.date||"")+'"></label><button class="btn" type="button" data-hist-remove-new>Удалить</button>';
+ }else{
+  row.innerHTML='<label>Первоначальная дата<input type="date" data-hist-new-original value="'+(values.originalDate||"")+'"></label><label>Фактическая дата<input type="date" data-hist-new-actual value="'+(values.actualDate||"")+'"></label><button class="btn" type="button" data-hist-remove-new>Удалить</button>';
+ }
+ row.querySelector("[data-hist-remove-new]").addEventListener("click",()=>{row.remove();syncHistoricalCountFields()});
+ host.appendChild(row);
+ syncHistoricalCountFields();
+}
+
+function syncHistoricalCountFields(){
+ const burnedDates=document.querySelectorAll("#histBurnedDates [data-hist-new-burn]");
+ const transferDates=document.querySelectorAll("#histTransferDates [data-hist-new-original]");
+ const burnedCount=document.getElementById("histBurnedCount");
+ const transferredCount=document.getElementById("histTransferredCount");
+ burnedCount.disabled=burnedDates.length>0;
+ transferredCount.disabled=transferDates.length>0;
+ if(burnedDates.length)burnedCount.value="";
+ if(transferDates.length)transferredCount.value="";
+}
+
+function saveHistoricalPackage(){
+ const firstDate=document.getElementById("histFirstDate").value;
+ const lastDate=document.getElementById("histLastDate").value;
+ const size=Number(document.getElementById("histSize").value);
+ const priceValue=document.getElementById("histPrice").value;
+ const completed=Number(document.getElementById("histCompleted").value);
+ const burnedRows=[...document.querySelectorAll("#histBurnedDates [data-hist-new-burn]")];
+ const transferRows=[...document.querySelectorAll("#histTransferDates .historical-date-row")];
+ const burnedDates=burnedRows.map(input=>input.value);
+ const transferRecords=transferRows.map(row=>({originalDate:row.querySelector("[data-hist-new-original]").value,actualDate:row.querySelector("[data-hist-new-actual]").value}));
+ const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
+ const burnedCount=burnedDates.length?burnedDates.length:(document.getElementById("histBurnedCount").value===""?0:Number(document.getElementById("histBurnedCount").value));
+ const transferredCount=transferRecords.length?transferRecords.length:(document.getElementById("histTransferredCount").value===""?0:Number(document.getElementById("histTransferredCount").value));
+ if(!validDate(firstDate)||!validDate(lastDate)||firstDate>lastDate){alert("Укажите корректные даты первого и последнего занятия.");return}
+ if(!Number.isInteger(size)||size<1){alert("Укажите общее количество занятий — целое число больше нуля.");return}
+ if(priceValue===""||!Number.isFinite(Number(priceValue))||Number(priceValue)<0){alert("Укажите стоимость исторического абонемента.");return}
+ if(!Number.isInteger(completed)||completed<0||!Number.isInteger(burnedCount)||burnedCount<0||!Number.isInteger(transferredCount)||transferredCount<0){alert("Количество занятий должно быть целым неотрицательным числом.");return}
+ if(completed+burnedCount>size){alert("Проведённые и сгоревшие занятия не могут превышать общее количество занятий.");return}
+ if(burnedDates.some(date=>!validDate(date))||transferRecords.some(item=>!validDate(item.originalDate)||!validDate(item.actualDate))){alert("Заполните все даты или удалите незаполненные строки.");return}
+ if(new Set(burnedDates).size!==burnedDates.length){alert("Дата сгоревшего занятия не должна повторяться.");return}
+ if(new Set(transferRecords.map(item=>item.originalDate)).size!==transferRecords.length){alert("Первоначальная дата перенесённого занятия не должна повторяться.");return}
+ const remainingCount=size-completed-burnedCount;
+ const pkg={
+  id:"historical-"+currentStudent.id+"-"+Date.now(),historical:true,status:"Исторический",
+  firstLessonDate:firstDate,endDate:lastDate,size,price:Number(priceValue),completedCount:completed,
+  burnedCount:burnedDates.length?null:burnedCount,burnedDates,
+  transferredCount:transferRecords.length?null:transferredCount,transferRecords,
+  remainingLessons:Array.from({length:remainingCount},(_,index)=>({id:"historical-remaining-"+index,status:"Осталось"}))
+ };
+ currentStudent.packages=currentStudent.packages||[];
+ currentStudent.packages.push(pkg);
+ saveAppData();
+ document.getElementById("historicalPackageBuilder").classList.remove("open");
+ renderPackageHistory();
+ alert("Исторический абонемент добавлен.");
+}
+
+function updateHistoricalPackage(pkgId,mutate){
+ const pkg=(currentStudent.packages||[]).find(item=>item.id===pkgId&&item.historical);
+ if(!pkg)return;
+ mutate(pkg);
+ const counts=packageCounts(pkg);
+ if(counts.done+counts.burned>Number(pkg.size)){
+  alert("Проведённые и сгоревшие занятия не могут превышать общее количество занятий.");
+  return false;
+ }
+ saveAppData();
+ renderPackageHistory();
+ return true;
+}
+
+function bindHistoricalPackageEvents(){
+ const host=document.getElementById("packageHistoryList");
+ host.querySelectorAll("[data-hist-add-burn]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histAddBurn,pkg=>{pkg.burnedDates=pkg.burnedDates||[];pkg.burnedCount=null;pkg.burnedDates.push(formatLocalDate(new Date()));})));
+ host.querySelectorAll("[data-hist-add-transfer]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histAddTransfer,pkg=>{pkg.transferRecords=pkg.transferRecords||[];pkg.transferredCount=null;pkg.transferRecords.push({originalDate:"",actualDate:""});})));
+ host.querySelectorAll("[data-hist-delete-burn]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteBurn,pkg=>{pkg.burnedDates.splice(Number(button.dataset.index),1);})));
+ host.querySelectorAll("[data-hist-delete-transfer]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteTransfer,pkg=>{pkg.transferRecords.splice(Number(button.dataset.index),1);})));
+ host.querySelectorAll("[data-hist-burn-date]").forEach(input=>input.addEventListener("change",()=>updateHistoricalPackage(input.dataset.histBurnDate,pkg=>{pkg.burnedDates[Number(input.dataset.index)]=input.value;})));
+ host.querySelectorAll("[data-hist-transfer-original],[data-hist-transfer-actual]").forEach(input=>input.addEventListener("change",()=>updateHistoricalPackage(input.dataset.histTransferOriginal||input.dataset.histTransferActual,pkg=>{const row=pkg.transferRecords[Number(input.dataset.index)];if(input.dataset.histTransferOriginal)row.originalDate=input.value;else row.actualDate=input.value;})));
+ host.querySelectorAll("[data-hist-remaining-status]").forEach(select=>select.addEventListener("change",()=>updateHistoricalPackage(select.dataset.histRemainingStatus,pkg=>{pkg.remainingLessons[Number(select.dataset.index)].status=select.value;})));
+ host.querySelectorAll("[data-hist-save-transfer]").forEach(button=>button.addEventListener("click",()=>{
+  const id=button.dataset.histSaveTransfer,index=Number(button.dataset.index);
+  const row=host.querySelectorAll(".historical-remaining-row")[index];
+  if(!row)return;
+  const date=row.querySelector("[data-hist-remaining-date]").value,start=row.querySelector("[data-hist-remaining-start]").value,end=row.querySelector("[data-hist-remaining-end]").value;
+  if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
+  updateHistoricalPackage(id,pkg=>{const item=pkg.remainingLessons[index];item.date=date;item.start=start;item.end=end;});
+ }));
 }
 
 function materializeLegacyPackage(){
@@ -652,6 +779,13 @@ export function initStudents(openPage){
   currentStudent.packagePrice=price;const active=getActivePackage();if(active)active.price=price;
   saveAppData();renderActivePackage();
  });
+ document.getElementById("toggleHistoricalPackageBuilder").addEventListener("click",()=>{
+  const builder=document.getElementById("historicalPackageBuilder");
+  if(builder.classList.contains("open"))builder.classList.remove("open");else openHistoricalPackageBuilder();
+ });
+ document.getElementById("histAddBurnDate").addEventListener("click",()=>addHistoricalDateRow("burn"));
+ document.getElementById("histAddTransferDate").addEventListener("click",()=>addHistoricalDateRow("transfer"));
+ document.getElementById("saveHistoricalPackage").addEventListener("click",saveHistoricalPackage);
  document.getElementById("togglePackageBuilder").addEventListener("click",()=>{
   const builder=document.getElementById("packageBuilder");
   if(builder.classList.contains("open"))builder.classList.remove("open");else openPackageBuilder();
