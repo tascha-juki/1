@@ -15,7 +15,17 @@ if(dataLoad.status==="recovery-required"){
   dataLoad.message+" "+backupMessage+" Начать работу с чистыми стартовыми данными? Резервная копия останется в браузере."
  );
  if(!canStartClean){
-  document.body.innerHTML='<main style="max-width:680px;margin:12vh auto;padding:32px;font:16px/1.6 Arial,sans-serif;color:#443b4d"><h1>Не удалось загрузить сохранённые данные</h1><p>'+dataLoad.message+'</p><p>'+backupMessage+'</p><p>Не очищайте данные сайта. Перезагрузите страницу после восстановления данных или обратитесь за помощью.</p></main>';
+  document.body.innerHTML='<main style="max-width:680px;margin:12vh auto;padding:32px;font:16px/1.6 Arial,sans-serif;color:#443b4d"><h1>Не удалось загрузить сохранённые данные</h1><p>'+dataLoad.message+'</p><p>'+backupMessage+'</p><p>Не очищайте данные сайта. Сохраните резервную копию и обратитесь за помощью для восстановления.</p>'+(dataLoad.backupSaved?'<button id="downloadDataBackup" type="button" style="padding:10px 16px;border:1px solid #b9a9c8;border-radius:8px;background:#f7f5fa;cursor:pointer">Скачать резервную копию</button>':'')+'</main>';
+  if(dataLoad.backupSaved){
+   document.getElementById("downloadDataBackup").addEventListener("click",()=>{
+    const raw=localStorage.getItem("teacherCabinetDataV1.backup");
+    if(raw===null)return;
+    const url=URL.createObjectURL(new Blob([raw],{type:"application/json"}));
+    const link=document.createElement("a");
+    link.href=url;link.download="teacher-cabinet-backup.json";link.click();
+    URL.revokeObjectURL(url);
+   });
+  }
   canInitialize=false;
  }
  if(canStartClean&&!resetAppData()){
