@@ -1,6 +1,6 @@
 import {studentRecords,weekdays,lessonRecords,packageOptions,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData} from "../data.js";
 import {escapeStudentText} from "../utils.js";
-import {refreshSchedule} from "../schedule/schedule.js";
+import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
 let currentStudent=studentRecords[0];
 let navigateToPage;
@@ -414,12 +414,10 @@ function makePackageDates(firstDate,schedule,count){
  if(Number.isNaN(start.getTime())||formatLocalDate(start)!==firstDate)throw new Error("Укажите корректную дату первого занятия.");
  const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
  if(!schedule.some(item=>item.day===dayLabels[start.getDay()]))throw new Error("Дата первого занятия должна совпадать с одним из выбранных дней недели.");
- if(isVacationDate(firstDate))throw new Error("Дата первого занятия попадает на отпуск преподавателя. Выберите другую дату.");
  const dates=[];
  const cursor=new Date(start);
  for(let guard=0;dates.length<count&&guard<180;guard++,cursor.setDate(cursor.getDate()+1)){
   const date=formatLocalDate(cursor);
-  if(isVacationDate(date))continue;
   const day=dayLabels[cursor.getDay()];
   const slot=schedule.find(item=>item.day===day);
   if(slot)dates.push({date,start:slot.start,end:slot.end});
