@@ -1438,12 +1438,11 @@ test("заполнение истории пропускает занятия в
     lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
   };
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
-  page.once("dialog", dialog => dialog.accept());
+  page.on("dialog", dialog => dialog.accept());
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-history-pause"]').click();
   await page.locator("#historyStartDate").fill(offsetDate(-10));
-  page.once("dialog", dialog => dialog.accept());
   await page.locator("#generateStudentHistory").click();
   const lessons = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")).lessons);
   expect(lessons.length).toBeGreaterThan(0);
