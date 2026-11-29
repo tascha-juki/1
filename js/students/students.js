@@ -584,9 +584,9 @@ function updateHistoricalPackage(pkgId,mutate){
  const datesValid=burnedDates.every(validDate)&&transfers.every(item=>validDate(item.originalDate)&&validDate(item.actualDate));
  const uniqueBurned=new Set(burnedDates).size===burnedDates.length;
  const uniqueTransfers=new Set(transfers.map(item=>item.originalDate)).size===transfers.length;
- if(counts.done+counts.burned>Number(pkg.size)||!datesValid||!uniqueBurned||!uniqueTransfers){
+ if(counts.done+counts.burned>Number(pkg.size)||transfers.length>counts.done||!datesValid||!uniqueBurned||!uniqueTransfers){
   Object.assign(pkg,JSON.parse(before));
-  alert(counts.done+counts.burned>Number(pkg.size)?"Проведённые и сгоревшие занятия не могут превышать общее количество занятий.":"Проверьте даты: они должны быть заполнены, корректны и не повторяться.");
+  alert(counts.done+counts.burned>Number(pkg.size)?"Проведённые и сгоревшие занятия не могут превышать общее количество занятий.":transfers.length>counts.done?"Количество перенесённых занятий не может превышать количество проведённых: переносы входят в проведённые.":"Проверьте даты: они должны быть заполнены, корректны и не повторяться.");
   return false;
  }
  saveAppData();
