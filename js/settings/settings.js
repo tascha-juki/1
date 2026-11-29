@@ -1,4 +1,4 @@
-import {themes,vacationPeriods,weekdays,selectedWorkdays,packageOptions,saveAppData,formatDisplayDate} from "../data.js";
+import {themes,vacationPeriods,weekdays,selectedWorkdays,packageOptions,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js";
 import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
 function formatDate(value){return formatDisplayDate(value);}
@@ -56,6 +56,7 @@ export function initSettings(){
    return;
   }
   vacationPeriods.push({from,to});
+  applyVacationExtensions();
   saveAppData();
   renderVacations();
   refreshSchedule();
