@@ -311,3 +311,61 @@ test("отмена снятия паузы не меняет статус, да�
   expect(student.packages[0].pauseExtensionDays).toBe(0);
   expect(student.packages[0].endDate).toBe(baseEndDate);
 });
+
+
+test("продление за отпуск считает только дни в исходном сроке и не начисляет их повторно", async ({ page }) => {
+  const firstLessonDate = offsetDate(-10);
+  const baseEndDate = offsetDate(10);
+  const expectedEndDate = offsetDate(18);
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-vacation-extension",
+      name: "Тест продления отпуска",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      scheduleStartDate: firstLessonDate,
+      scheduleVersions: [],
+      packages: [{
+        id: "pw-vacation-package",
+        number: 1,
+        size: 8,
+        status: "Активный",
+        firstLessonDate,
+        baseEndDate,
+        endDate: baseEndDate,
+        pauseExtensionDays: 2,
+        schedule: [{ day: "Пн", start: "11:00", end: "12:00" }]
+      }]
+    }],
+    lessons: [],
+    vacations: [
+      { from: offsetDate(-2), to: offsetDate(0) },
+      { from: offsetDate(8), to: offsetDate(14) }
+    ],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  await page.goto("/");
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let pkg = saved.students[0].packages[0];
+  expect(pkg.baseEndDate).toBe(baseEndDate);
+  expect(pkg.endDate).toBe(expectedEndDate);
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students[0].packages[0];
+  expect(pkg.baseEndDate).toBe(baseEndDate);
+  expect(pkg.endDate).toBe(expectedEndDate);
+});
