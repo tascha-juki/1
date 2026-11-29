@@ -43,6 +43,14 @@ function isValidSchedule(schedule){
  );
 }
 
+function isValidOptionalCount(value){
+ return value===undefined||value===null||(Number.isInteger(Number(value))&&Number(value)>=0);
+}
+
+function isValidOptionalPrice(value){
+ return value===undefined||value===null||(Number.isFinite(Number(value))&&Number(value)>=0);
+}
+
 function validateSavedData(saved){
  if(!saved||typeof saved!=="object"||Array.isArray(saved))return "Сохранённая запись имеет неверный формат.";
  if(saved.version!==1)return "Версия сохранённых данных не поддерживается этой версией приложения.";
@@ -58,6 +66,9 @@ function validateSavedData(saved){
   )))return true;
   if(student.packages!==undefined&&(!Array.isArray(student.packages)||student.packages.some(pkg=>{
    if(!pkg||typeof pkg!=="object"||Array.isArray(pkg)||typeof pkg.id!=="string"||typeof pkg.status!=="string"||!Number.isInteger(Number(pkg.size))||Number(pkg.size)<1)return true;
+   if(["completedCount","burnedCount","transferredCount","pauseExtensionDays","number"].some(key=>!isValidOptionalCount(pkg[key])))return true;
+   if(!isValidOptionalPrice(pkg.price))return true;
+   if(["firstLessonDate","baseEndDate","endDate"].some(key=>pkg[key]!==undefined&&pkg[key]!==null&&!isValidDateValue(pkg[key])))return true;
    if(pkg.schedule!==undefined&&!isValidSchedule(pkg.schedule))return true;
    if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))))return true;
    if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))))return true;
