@@ -1064,19 +1064,22 @@ test("разные повреждённые записи получают отд
   await expect(page.getByRole("button", { name: "Скачать резервную копию" })).toBeVisible();
 
   await page.evaluate(raw => localStorage.setItem("teacherCabinetDataV1", raw), second);
-  page.once("dialog", dialog => dialog.dismiss());
-  await page.reload();
-  await expect(page.getByRole("button", { name: "Скачать резервную копию" })).toBeVisible();
+  const secondPage = await page.context().newPage();
+  secondPage.once("dialog", dialog => dialog.dismiss());
+  await secondPage.goto("/");
+  await expect(secondPage.getByRole("button", { name: "Скачать резервную копию" })).toBeVisible();
 
-  const backups = await page.evaluate(() => ({
+  const backups = await secondPage.evaluate(() => ({
     first: localStorage.getItem("teacherCabinetDataV1.backup"),
-    second: localStorage.getItem("teacherCabinetDataV1.backup.1")
+    second: localStorage.getItem("teacherCabinetDataV1.backup.1"),
+    source: localStorage.getItem("teacherCabinetDataV1")
   }));
   expect(backups.first).toBe(first);
   expect(backups.second).toBe(second);
+  expect(backups.source).toBe(second);
 
-  const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Скачать резервную копию" }).click();
+  const downloadPromise = secondPage.waitForEvent("download");
+  await secondPage.getByRole("button", { name: "Скачать резервную копию" }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("teacher-cabinet-backup.json");
 });
