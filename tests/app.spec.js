@@ -839,6 +839,41 @@ test("эмодзи ученика выводится как текст, а не 
   await expect(studentCard.locator("strong")).toContainText(maliciousEmoji);
 });
 
+test("приложение не запускается и не перезаписывает данные, если браузер запрещает чтение хранилища", async ({ page }) => {
+  await page.addInitScript(() => {
+    const originalSetItem = Storage.prototype.setItem;
+    const originalGetItem = Storage.prototype.getItem;
+    originalSetItem.call(localStorage, "teacherCabinetDataV1", JSON.stringify({
+      version: 1, students: [{ id: "preserved", name: "Сохранённая запись" }]
+    }));
+    window.__originalStorageGetItem = originalGetItem;
+    window.__storageWrites = [];
+    Storage.prototype.getItem = function(key) {
+      if (key === "teacherCabinetDataV1") {
+        const error = new Error("SecurityError");
+        error.name = "SecurityError";
+        throw error;
+      }
+      return originalGetItem.call(this, key);
+    };
+    Storage.prototype.setItem = function(key, value) {
+      window.__storageWrites.push(key);
+      return originalSetItem.call(this, key, value);
+    };
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Не удалось получить доступ к сохранённым данным" })).toBeVisible();
+  await expect(page.locator(".account-link")).toHaveCount(0);
+
+  const state = await page.evaluate(() => ({
+    raw: window.__originalStorageGetItem.call(localStorage, "teacherCabinetDataV1"),
+    writes: window.__storageWrites
+  }));
+  expect(JSON.parse(state.raw).students[0].name).toBe("Сохранённая запись");
+  expect(state.writes).toEqual([]);
+});
+
 test("приложение предупреждает, если браузер не сохраняет данные аккаунта", async ({ page }) => {
   await page.goto("/");
   await page.locator(".account-link").click();
