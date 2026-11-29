@@ -1678,3 +1678,74 @@ test("периоды паузы должны быть сохранены в хр
   expect(await page.evaluate(() => localStorage.getItem("teacherCabinetDataV1"))).toBe(invalid);
   await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
 });
+
+
+test("активный ученик без расписания после паузы сохраняется и загружается повторно", async ({ page }) => {
+  const today = offsetDate(0);
+  const oldDate = offsetDate(-30);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-no-restore",
+      name: "Пауза без восстановления",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: oldDate,
+      historyStartDate: oldDate,
+      scheduleVersions: [{ from: oldDate, schedule }],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt" && dialog.message().includes("начала паузы")) {
+      await dialog.accept(today);
+    } else if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
+      await dialog.accept(today);
+    } else if (dialog.type() === "confirm" && dialog.message().includes("Восстановить прежнее расписание")) {
+      await dialog.dismiss();
+    } else {
+      await dialog.accept();
+    }
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-no-restore"]').click();
+  await page.locator("#studentStatus").selectOption("На паузе");
+  await expect(page.locator("#studentStatus")).toHaveValue("На паузе");
+  await page.locator("#studentStatus").selectOption("Активный");
+  await expect(page.locator("#studentStatus")).toHaveValue("Активный");
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let student = saved.students.find(item => item.id === "pw-pause-no-restore");
+  expect(student.status).toBe("Активный");
+  expect(student.frequency).toBe(0);
+  expect(student.days).toEqual([]);
+  expect(student.schedule).toEqual([]);
+  expect(student.scheduleRestorePending).toBe(false);
+  expect(student.scheduleVersions.at(-1)).toEqual({ from: today, schedule: [] });
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-no-restore"]').click();
+  await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(0);
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  student = saved.students.find(item => item.id === "pw-pause-no-restore");
+  expect(student.status).toBe("Активный");
+  expect(student.frequency).toBe(0);
+});
