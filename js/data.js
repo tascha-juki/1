@@ -61,7 +61,14 @@ function validateSavedData(saved){
    if(pkg.schedule!==undefined&&!isValidSchedule(pkg.schedule))return true;
    if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))))return true;
    if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))))return true;
-   if(pkg.remainingLessons!==undefined&&(!Array.isArray(pkg.remainingLessons)||pkg.remainingLessons.some(item=>!item||typeof item!=="object"||typeof item.id!=="string"||typeof item.status!=="string")))return true;
+   if(pkg.remainingLessons!==undefined&&(!Array.isArray(pkg.remainingLessons)||pkg.remainingLessons.some(item=>{
+    if(!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!["Осталось","Проведено","Сгорело","Перенести на"].includes(item.status))return true;
+    if(item.status==="Перенести на"&&(!isValidDateValue(item.date)||!isValidTime(item.start)||!isValidTime(item.end)||item.start>=item.end))return true;
+    if(item.date!==undefined&&!isValidDateValue(item.date))return true;
+    if(item.start!==undefined&&!isValidTime(item.start))return true;
+    if(item.end!==undefined&&!isValidTime(item.end))return true;
+    return false;
+   })))return true;
    return false;
   })))return true;
   if(student.pausePeriods!==undefined&&(!Array.isArray(student.pausePeriods)||student.pausePeriods.some(period=>!period||!isValidDateValue(period.from)||!isValidDateValue(period.to)||period.from>period.to)))return true;
