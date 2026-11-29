@@ -598,11 +598,17 @@ function updateHistoricalPackage(pkgId,mutate){
 function bindHistoricalPackageEvents(){
  const host=document.getElementById("packageHistoryList");
  host.querySelectorAll("[data-hist-add-burn]").forEach(button=>button.addEventListener("click",()=>{
+  const pkg=(currentStudent.packages||[]).find(item=>item.id===button.dataset.histAddBurn);
+  if(!pkg)return;
+  if(!pkg.burnedDates?.length&&Number(pkg.burnedCount)>0){alert("Для этого абонемента сгоревшие занятия сохранены общим количеством. Нельзя смешивать количество без дат и отдельные даты.");return}
   const date=prompt("Укажите дату сгоревшего занятия (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
   if(date===null)return;
   updateHistoricalPackage(button.dataset.histAddBurn,pkg=>{pkg.burnedDates=pkg.burnedDates||[];pkg.burnedCount=null;pkg.burnedDates.push(date);});
  }));
  host.querySelectorAll("[data-hist-add-transfer]").forEach(button=>button.addEventListener("click",()=>{
+  const pkg=(currentStudent.packages||[]).find(item=>item.id===button.dataset.histAddTransfer);
+  if(!pkg)return;
+  if(!pkg.transferRecords?.length&&Number(pkg.transferredCount)>0){alert("Переносы этого абонемента сохранены общим количеством. Нельзя смешивать количество без дат и отдельные даты.");return}
   const originalDate=prompt("Укажите первоначальную дату занятия (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
   if(originalDate===null)return;
   const actualDate=prompt("Укажите дату фактического проведения (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
