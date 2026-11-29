@@ -1,6 +1,6 @@
 import {studentRecords,weekdays,lessonRecords,packageOptions,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
 import {escapeStudentText} from "../utils.js";
-import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
+import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js";
 
 let currentStudent=studentRecords[0];
 let navigateToPage;
@@ -155,8 +155,7 @@ function renderActivePackage(){
   const start=fields.querySelector("[data-transfer-start]").value;
   const end=fields.querySelector("[data-transfer-end]").value;
   if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
-  const conflict=lessonRecords.some(item=>item.id!==lesson.id&&item.date===date&&start<item.end&&end>item.start);
-  if(conflict){alert("В выбранные дату и время уже есть занятие или оно пересекается с другим уроком. Выберите другое время.");return}
+  if(hasScheduleConflict(lesson,date,start,end)){alert("В выбранные дату и время уже есть занятие или оно пересекается с регулярным расписанием. Выберите другое время.");return}
   if(!lesson.originalDate){lesson.originalDate=lesson.date;lesson.originalStart=lesson.start;lesson.originalEnd=lesson.end;}
   lesson.date=date;lesson.start=start;lesson.end=end;lesson.status="Перенесено";
   saveAppData();
