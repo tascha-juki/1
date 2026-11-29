@@ -2122,7 +2122,9 @@ test("повторный перенос занятия из карточки а�
   };
 
   await page.addInitScript(data => {
-    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
   }, fixture);
 
   await page.goto("/");
