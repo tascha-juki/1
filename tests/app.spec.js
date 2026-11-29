@@ -1758,3 +1758,69 @@ test("активный ученик без расписания после па�
   expect(student.status).toBe("Активный");
   expect(student.frequency).toBe(0);
 });
+
+
+test("при начале паузы восстанавливается расписание, действовавшее на дату паузы, а не будущая версия", async ({ page }) => {
+  const today = offsetDate(0);
+  const oldSchedule = [
+    { day: "Пн", start: "10:00", end: "11:00" },
+    { day: "Чт", start: "10:00", end: "11:00" }
+  ];
+  const futureSchedule = [
+    { day: "Вт", start: "15:00", end: "16:00" },
+    { day: "Пт", start: "15:00", end: "16:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-future-version",
+      name: "Проверка будущей версии",
+      status: "Активный",
+      days: ["Вт", "Пт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule: futureSchedule,
+      scheduleStartDate: offsetDate(5),
+      historyStartDate: offsetDate(-30),
+      scheduleVersions: [
+        { from: offsetDate(-30), schedule: oldSchedule },
+        { from: offsetDate(5), schedule: futureSchedule }
+      ]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
+  }, fixture);
+
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt" && dialog.message().includes("начала паузы")) {
+      await dialog.accept(today);
+    } else if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
+      await dialog.accept(today);
+    } else if (dialog.type() === "prompt" && dialog.message().includes("первого занятия после паузы")) {
+      await dialog.accept(today);
+    } else if (dialog.type() === "confirm") {
+      await dialog.accept();
+    } else {
+      await dialog.dismiss();
+    }
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-future-version"]').click();
+  await page.locator("#studentStatus").selectOption("На паузе");
+  await page.locator("#studentStatus").selectOption("Активный");
+
+  const restoredDays = await page.locator("#studentScheduleEditor [data-schedule-day]").evaluateAll(nodes => nodes.map(node => node.value));
+  expect(restoredDays).toEqual(["Пн", "Чт"]);
+  const restoredTimes = await page.locator("#studentScheduleEditor [data-schedule-start]").evaluateAll(nodes => nodes.map(node => node.value));
+  expect(restoredTimes).toEqual(["10:00", "10:00"]);
+});
