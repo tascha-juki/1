@@ -1483,7 +1483,12 @@ test("заполнение истории пропускает занятия в
     }],
     lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
   };
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
   page.on("dialog", dialog => dialog.accept());
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
