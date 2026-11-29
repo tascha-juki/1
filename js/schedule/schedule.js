@@ -23,6 +23,11 @@ function addDays(date,amount){
  return result;
 }
 
+function isStudentPausedOnDate(student,date){
+ if(student.status==="На паузе"&&student.pauseStartDate&&date>=student.pauseStartDate)return true;
+ return (student.pausePeriods||[]).some(period=>date>=period.from&&date<=period.to);
+}
+
 function ensureWeekLessons(){
  let changed=false;
  const start=mondayOf(new Date());
@@ -30,6 +35,7 @@ function ensureWeekLessons(){
   const date=formatLocalDate(addDays(start,i));
   if(isVacationDate(date))continue;
   studentRecords.forEach(student=>{
+   if(isStudentPausedOnDate(student,date))return;
    const activePackage=(student.packages||[]).find(item=>item.status==="Активный");
    if(activePackage&&lessonRecords.filter(item=>item.studentId===student.id&&item.packageId===activePackage.id).length>=Number(activePackage.size))return;
    let schedule=getScheduleForDate(student,date);
@@ -72,7 +78,7 @@ function renderBoard(){
  host.innerHTML=visibleDays.map(day=>{
   const index=weekdays.indexOf(day);
   const date=formatLocalDate(addDays(start,index));
-  const dayLessons=lessonRecords.filter(item=>item.date===date).sort((a,b)=>a.start.localeCompare(b.start));
+  const dayLessons=lessonRecords.filter(item=>item.date===date&&!isStudentPausedOnDate(studentRecords.find(student=>student.id===item.studentId)||{},date)).sort((a,b)=>a.start.localeCompare(b.start));
   const today=date===formatLocalDate(new Date());
   return '<section class="day '+(today?"is-today":"")+'"><div class="day-title">'+day.toUpperCase()+' <span>'+addDays(start,index).getDate()+'</span></div>'+dayLessons.map(lessonCard).join("")+'</section>';
  }).join("");
@@ -91,7 +97,7 @@ function renderCalendar(){
  const columns=visibleDays.map(day=>{
   const index=weekdays.indexOf(day);
   const date=formatLocalDate(addDays(start,index));
-  const events=lessonRecords.filter(item=>item.date===date).map(lesson=>{
+  const events=lessonRecords.filter(item=>item.date===date&&!isStudentPausedOnDate(studentRecords.find(student=>student.id===item.studentId)||{},date)).map(lesson=>{
    const student=studentRecords.find(item=>item.id===lesson.studentId);
    if(!student)return "";
    const [sh,sm]=lesson.start.split(":").map(Number),[eh,em]=lesson.end.split(":").map(Number);
