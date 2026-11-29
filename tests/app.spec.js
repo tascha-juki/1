@@ -1412,3 +1412,40 @@ test("повторяющиеся идентификаторы учеников, 
     await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
   }
 });
+
+
+test("заполнение истории пропускает занятия внутри завершённой паузы", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-6);
+  const pauseEnd = offsetDate(-3);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-history-pause", name: "История паузы", status: "Активный",
+      days: ["Пн", "Чт"], frequency: 2, packageSize: 8, schedule,
+      scheduleStartDate: offsetDate(-30), historyStartDate: offsetDate(-30),
+      scheduleVersions: [
+        { from: offsetDate(-30), schedule },
+        { from: today, schedule }
+      ],
+      pausePeriods: [{ from: pauseStart, to: pauseEnd }],
+      packages: []
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.once("dialog", dialog => dialog.accept());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-history-pause"]').click();
+  await page.locator("#historyStartDate").fill(offsetDate(-10));
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#generateStudentHistory").click();
+  const lessons = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")).lessons);
+  expect(lessons.length).toBeGreaterThan(0);
+  expect(lessons.every(item => item.date < pauseStart || item.date > pauseEnd)).toBe(true);
+});
