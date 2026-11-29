@@ -59,7 +59,13 @@ function validateSavedData(saved){
   if(saved[field]!==undefined&&!Array.isArray(saved[field]))return "Поле «"+field+"» имеет неверный формат.";
  }
  if(saved.students?.some(student=>{
-  if(!student||typeof student!=="object"||Array.isArray(student)||typeof student.id!=="string"||typeof student.name!=="string")return true;
+  if(!student||typeof student!=="object"||Array.isArray(student)||typeof student.id!=="string"||!student.id.trim()||typeof student.name!=="string"||!student.name.trim())return true;
+  if(student.status!==undefined&&!["Активный","На паузе","Неактивный"].includes(student.status))return true;
+  if(student.days!==undefined&&(!Array.isArray(student.days)||student.days.some(day=>!weekdays.includes(day))||new Set(student.days).size!==student.days.length))return true;
+  if(student.frequency!==undefined&&(!Number.isInteger(Number(student.frequency))||Number(student.frequency)<1||Number(student.frequency)>7))return true;
+  if(student.days!==undefined&&student.frequency!==undefined&&student.days.length!==Number(student.frequency))return true;
+  if(student.packageSize!==undefined&&(!Number.isInteger(Number(student.packageSize))||Number(student.packageSize)<1))return true;
+  if(student.packagePrice!==undefined&&!isValidOptionalPrice(student.packagePrice))return true;
   if(student.schedule!==undefined&&!isValidSchedule(student.schedule))return true;
   if(student.scheduleVersions!==undefined&&(!Array.isArray(student.scheduleVersions)||student.scheduleVersions.some(version=>
    !version||typeof version!=="object"||Array.isArray(version)||!isValidDateValue(version.from)||!isValidSchedule(version.schedule)
