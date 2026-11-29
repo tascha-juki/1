@@ -33,7 +33,6 @@ function ensureWeekLessons(){
  const start=mondayOf(new Date());
  for(let i=0;i<7;i++){
   const date=formatLocalDate(addDays(start,i));
-  if(isVacationDate(date))continue;
   studentRecords.forEach(student=>{
    if(isStudentPausedOnDate(student,date))return;
    const activePackage=(student.packages||[]).find(item=>item.status==="Активный");
