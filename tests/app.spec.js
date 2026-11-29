@@ -2168,6 +2168,13 @@ test("повторный перенос занятия из карточки а�
     originalEnd: "12:00",
     status: "Перенесено"
   });
+
+  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Проведено");
+  const row = page.locator('[data-package-row="pw-repeat-transfer-lesson"]');
+  await expect(row).toContainText("→");
+  await expect(row).toContainText("15:00–16:00");
+  await expect(row).toContainText(new Date(secondTransferDate + "T00:00:00").toLocaleDateString("ru-RU"));
+
 });
 
 
