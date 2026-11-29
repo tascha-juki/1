@@ -651,7 +651,7 @@ test("исторический абонемент нельзя сохранит�
 
 test("данные аккаунта преподавателя сохраняются после перезагрузки", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Аккаунт преподавателя" }).click();
+  await page.locator(".account-link").click();
   await page.locator("#firstName").fill("Анна");
   await page.locator("#lastName").fill("Примерова");
   await page.locator(".emoji-choice").filter({ hasText: "🌿" }).click();
