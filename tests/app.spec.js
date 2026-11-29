@@ -2176,6 +2176,10 @@ test("повторный перенос занятия из карточки а�
   await expect(row).toContainText("→");
   await expect(row).toContainText("15:00–16:00");
   await expect(row).toContainText(new Date(secondTransferDate + "T00:00:00").toLocaleDateString("ru-RU"));
+  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Сгорело");
+  await expect(row).toContainText("→");
+  await expect(row).toContainText("15:00–16:00");
+  await expect(row).toContainText(new Date(secondTransferDate + "T00:00:00").toLocaleDateString("ru-RU"));
 
 });
 
