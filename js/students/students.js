@@ -16,7 +16,7 @@ function renderStudentGroups(){
  });
  host.innerHTML=ordered.length?ordered.map(student=>{
   const days=(student.schedule||[]).map(item=>item.day).join(", ");
-  return '<button class="student-card" type="button" data-student-id="'+student.id+'"><strong>'+(student.emoji?student.emoji+" ":"")+escapeStudentText(student.name)+'</strong><p>Статус: '+student.status+'</p><p>Дни недели: '+days+'</p><p>Уроков в неделю: '+student.frequency+'</p><p>Абонемент: '+student.packageSize+' занятий</p></button>';
+  return '<button class="student-card" type="button" data-student-id="'+student.id+'"><strong>'+(student.emoji?escapeStudentText(student.emoji)+" ":"")+escapeStudentText(student.name)+'</strong><p>Статус: '+student.status+'</p><p>Дни недели: '+days+'</p><p>Уроков в неделю: '+student.frequency+'</p><p>Абонемент: '+student.packageSize+' занятий</p></button>';
  }).join(""):'<div class="student-empty">Пока нет учеников</div>';
  host.querySelectorAll("[data-student-id]").forEach(button=>button.addEventListener("click",()=>showStudent(button.dataset.studentId)));
 }
