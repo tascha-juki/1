@@ -243,8 +243,3 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  .student-profile-grid{grid-template-columns:1fr}
  .profile-notes-top{grid-template-columns:1fr}
 }
-
-
-/* Shared page alignment and compact page titles */
-.page-head h1{font-size:16px;line-height:1.25;transform:translateY(-9px)}
-.page.active:not(#student-card){margin-top:-32px}
