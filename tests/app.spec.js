@@ -2597,3 +2597,30 @@ test("изменения статуса и переноса урока отка�
   expect(saved.lessons[0]).toMatchObject({ date: lessonDate, start: "11:00", end: "12:00", status: "Не отмечено" });
   expect(messages.filter(message => message.includes("Не удалось сохранить изменения"))).toHaveLength(2);
 });
+
+
+test("создание ученика не закрывает форму и не добавляет запись при ошибке сохранения", async ({ page }) => {
+  const messages = [];
+  page.on("dialog", async dialog => { messages.push(dialog.message()); await dialog.accept(); });
+  await page.goto("/");
+  await page.evaluate(() => {
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key === "teacherCabinetDataV1") { const error = new Error("QuotaExceededError"); error.name = "QuotaExceededError"; throw error; }
+      return originalSetItem.call(this, key, value);
+    };
+  });
+  await page.getByRole("button", { name: "+ Добавить ученика" }).click();
+  await page.locator("#newStudentName").fill("Тест сохранения");
+  await page.locator('#newStudentDays input[value="Пн"]').check();
+  await page.locator('#newStudentDays input[value="Чт"]').check();
+  for (const row of await page.locator("#newStudentScheduleTimes .new-student-time-row").all()) {
+    await row.locator("[data-new-start]").fill("11:00");
+    await row.locator("[data-new-end]").fill("12:00");
+  }
+  await page.getByRole("button", { name: "Создать ученика" }).click();
+  await expect(page.locator("#studentModal")).toHaveClass(/open/);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students.map(student => student.id)).toEqual(["valeria"]);
+  expect(messages.some(message => message.includes("Не удалось сохранить изменения"))).toBe(true);
+});
