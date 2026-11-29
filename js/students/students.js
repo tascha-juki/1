@@ -575,8 +575,18 @@ function updateHistoricalPackage(pkgId,mutate){
 
 function bindHistoricalPackageEvents(){
  const host=document.getElementById("packageHistoryList");
- host.querySelectorAll("[data-hist-add-burn]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histAddBurn,pkg=>{pkg.burnedDates=pkg.burnedDates||[];pkg.burnedCount=null;pkg.burnedDates.push(formatLocalDate(new Date()));})));
- host.querySelectorAll("[data-hist-add-transfer]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histAddTransfer,pkg=>{pkg.transferRecords=pkg.transferRecords||[];pkg.transferredCount=null;pkg.transferRecords.push({originalDate:formatLocalDate(new Date()),actualDate:formatLocalDate(new Date())});})));
+ host.querySelectorAll("[data-hist-add-burn]").forEach(button=>button.addEventListener("click",()=>{
+  const date=prompt("Укажите дату сгоревшего занятия (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
+  if(date===null)return;
+  updateHistoricalPackage(button.dataset.histAddBurn,pkg=>{pkg.burnedDates=pkg.burnedDates||[];pkg.burnedCount=null;pkg.burnedDates.push(date);});
+ }));
+ host.querySelectorAll("[data-hist-add-transfer]").forEach(button=>button.addEventListener("click",()=>{
+  const originalDate=prompt("Укажите первоначальную дату занятия (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
+  if(originalDate===null)return;
+  const actualDate=prompt("Укажите дату фактического проведения (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
+  if(actualDate===null)return;
+  updateHistoricalPackage(button.dataset.histAddTransfer,pkg=>{pkg.transferRecords=pkg.transferRecords||[];pkg.transferredCount=null;pkg.transferRecords.push({originalDate,actualDate});});
+ }));
  host.querySelectorAll("[data-hist-delete-burn]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteBurn,pkg=>{pkg.burnedDates.splice(Number(button.dataset.index),1);})));
  host.querySelectorAll("[data-hist-delete-transfer]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteTransfer,pkg=>{pkg.transferRecords.splice(Number(button.dataset.index),1);})));
  host.querySelectorAll("[data-hist-burn-date]").forEach(input=>input.addEventListener("change",()=>updateHistoricalPackage(input.dataset.histBurnDate,pkg=>{pkg.burnedDates[Number(input.dataset.index)]=input.value;})));
