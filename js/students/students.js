@@ -654,6 +654,19 @@ function materializeLegacyPackage(){
  lessonRecords.filter(item=>item.studentId===currentStudent.id&&!item.packageId).forEach(item=>item.packageId=legacy.id);
 }
 
+function applyPackageScheduleVersion(pkg){
+ if(!pkg.schedule?.length||!pkg.firstLessonDate)return;
+ const versions=(currentStudent.scheduleVersions||[])
+  .filter(version=>version.from<pkg.firstLessonDate)
+  .map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
+ versions.push({from:pkg.firstLessonDate,schedule:pkg.schedule.map(item=>({...item}))});
+ currentStudent.scheduleVersions=versions.sort((a,b)=>a.from.localeCompare(b.from));
+ currentStudent.schedule=pkg.schedule.map(item=>({...item}));
+ currentStudent.days=currentStudent.schedule.map(item=>item.day);
+ currentStudent.frequency=currentStudent.schedule.length;
+ currentStudent.scheduleStartDate=pkg.firstLessonDate;
+}
+
 function activatePackage(id){
  const pkg=(currentStudent.packages||[]).find(item=>item.id===id);
  if(!pkg)return;
@@ -665,17 +678,7 @@ function activatePackage(id){
  if(active&&active.id!==pkg.id)active.status="Завершён";
  pkg.status="Активный";
  currentStudent.packageSize=Number(pkg.size);
- if(pkg.schedule&&pkg.schedule.length){
-  currentStudent.schedule=pkg.schedule.map(item=>({...item}));
-  currentStudent.days=currentStudent.schedule.map(item=>item.day);
-  currentStudent.frequency=currentStudent.schedule.length;
-  if(pkg.firstLessonDate){
-   const versions=(currentStudent.scheduleVersions||[]).filter(item=>item.from<pkg.firstLessonDate);
-   versions.push({from:pkg.firstLessonDate,schedule:currentStudent.schedule});
-   currentStudent.scheduleVersions=versions.sort((a,b)=>a.from.localeCompare(b.from));
-   currentStudent.scheduleStartDate=pkg.firstLessonDate;
-  }
- }
+ applyPackageScheduleVersion(pkg);
  if(!saveAppData()){
   renderActivePackage();renderPackageHistory();renderStudentGroups();refreshSchedule();return;
  }
@@ -704,12 +707,24 @@ function openPackageBuilder(){
  document.getElementById("packageBuilder").classList.add("open");
 }
 
+function scheduleSignature(schedule){
+ return JSON.stringify((schedule||[]).map(item=>({day:item.day,start:item.start,end:item.end})).sort((a,b)=>weekdays.indexOf(a.day)-weekdays.indexOf(b.day)));
+}
+
 function calculateNewPackage(){
  try{
   const schedule=readPackageSchedule();
   const firstDate=document.getElementById("newPackageFirstDate").value;
   const count=Number(document.getElementById("newPackageSize").value);
   const dates=makePackageDates(firstDate,schedule,count);
+  const currentSchedule=currentStudent.schedule||[];
+  if(currentSchedule.length&&scheduleSignature(schedule)!==scheduleSignature(currentSchedule)){
+   const currentText=currentSchedule.map(item=>item.day+" "+item.start+"–"+item.end).join(", ");
+   const nextText=schedule.map(item=>item.day+" "+item.start+"–"+item.end).join(", ");
+   if(!confirm("Внимание: расписание в карточке ученика отличается от выбранного для нового абонемента.\n\nСейчас в карточке: "+currentText+"\nДля нового абонемента: "+nextText+"\n\nЕсли ученик действительно изменил дни или время, продолжите. Новое расписание начнёт действовать с "+formatDisplayDate(firstDate)+", а прошлые занятия сохранят прежнее расписание. Иначе отмените расчёт и сначала проверьте карточку ученика.")){
+    calculatedPackageDates=[];renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;return;
+   }
+  }
   for(const candidate of dates){
    if(hasScheduleConflict({studentId:currentStudent.id,originalDate:candidate.date},candidate.date,candidate.start,candidate.end)){
     throw new Error("На "+formatDisplayDate(candidate.date)+" есть пересечение с регулярным расписанием или другим занятием. Выберите другую дату или время.");
@@ -742,6 +757,7 @@ function saveNewPackage(){
   status:active?"Ожидает активации":"Активный"
  };
  currentStudent.packages.push(pkg);
+ if(!active)applyPackageScheduleVersion(pkg);
  applyVacationExtensions();
  calculatedPackageDates.forEach((item,index)=>{
   lessonRecords.push({
