@@ -223,8 +223,8 @@ export function notifyVacationConflicts(){
   const student=studentRecords.find(item=>item.id===lesson.studentId);
   return (student?.name||"Ученик")+" — "+formatDisplayDate(lesson.date)+", "+lesson.start+"–"+lesson.end;
  });
- const extra=conflicts.length>lines.length?"\\nИ ещё занятий: "+(conflicts.length-lines.length):"";
- const open=confirm("Обнаружены занятия, которые попадают на отпуск преподавателя:\\n\\n"+lines.join("\\n")+extra+"\\n\\nОни выделены нежным малиновым цветом. Перенести сейчас? Нажмите «ОК», чтобы открыть первое занятие, или «Отмена», чтобы сделать это позже.");
+ const extra=conflicts.length>lines.length?"\nИ ещё занятий: "+(conflicts.length-lines.length):"";
+ const open=confirm("Обнаружены занятия, которые попадают на отпуск преподавателя:\n\n"+lines.join("\n")+extra+"\n\nОни выделены нежным малиновым цветом. Перенести сейчас? Нажмите «ОК», чтобы открыть первое занятие, или «Отмена», чтобы сделать это позже.");
  if(open)openLesson(conflicts[0].id);
  return conflicts.length;
 }
