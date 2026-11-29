@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,packageOptions,generatePastLessons,formatLocalDate,formatDisplayDate,isVacationDate,saveAppData} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,packageOptions,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule} from "../schedule/schedule.js";
 
@@ -148,6 +148,95 @@ function applyProfilePanelStates(){
   }
  });
  resizeStudentNotes();
+}
+
+function pauseDayCount(from,to){
+ const start=parseLocalDate(from),end=parseLocalDate(to);
+ if(!start||!end)return 0;
+ return Math.round((Date.UTC(end.getFullYear(),end.getMonth(),end.getDate())-Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/86400000);
+}
+
+function isValidPauseDate(value){
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;
+ const parsed=parseLocalDate(value);
+ return !!parsed&&formatLocalDate(parsed)===value;
+}
+
+function changeStudentStatus(nextStatus){
+ const previousStatus=currentStudent.status;
+ const today=formatLocalDate(new Date());
+ if(nextStatus==="На паузе"&&previousStatus!=="На паузе"){
+  const start=prompt("Укажите дату начала паузы (ГГГГ-ММ-ДД).",today);
+  if(start===null){document.getElementById("studentStatus").value=previousStatus;return}
+  if(!isValidPauseDate(start)||start>today){alert("Укажите корректную дату начала паузы — не позднее сегодняшнего дня.");document.getElementById("studentStatus").value=previousStatus;return}
+  currentStudent.pauseScheduleSnapshot=(currentStudent.schedule||[]).map(item=>({...item}));
+  currentStudent.pauseStartDate=start;
+  currentStudent.status="На паузе";
+  currentStudent.schedule=[];
+  currentStudent.days=[];
+  currentStudent.frequency=0;
+  renderScheduleEditor([]);
+  syncDayOptions([]);
+  document.getElementById("profileFrequency").textContent="0";
+  saveAppData();
+  renderStudentGroups();
+  refreshSchedule();
+  return;
+ }
+ if(previousStatus==="На паузе"&&nextStatus!=="На паузе"){
+  const start=currentStudent.pauseStartDate;
+  const end=prompt("Укажите дату окончания паузы (ГГГГ-ММ-ДД).",today);
+  if(end===null){document.getElementById("studentStatus").value=previousStatus;return}
+  if(!isValidPauseDate(end)||!start||end<start||end>today){
+   alert("Дата окончания должна быть корректной и не раньше даты начала паузы.");
+   document.getElementById("studentStatus").value=previousStatus;
+   return;
+  }
+  const days=pauseDayCount(start,end);
+  currentStudent.pausePeriods=currentStudent.pausePeriods||[];
+  currentStudent.pausePeriods.push({from:start,to:end});
+  if(days>0){
+   (currentStudent.packages||[]).filter(pkg=>pkg.status==="Активный"&&pkg.endDate).forEach(pkg=>{
+    const expiry=parseLocalDate(pkg.endDate);
+    if(expiry){expiry.setDate(expiry.getDate()+days);pkg.endDate=formatLocalDate(expiry);}
+   });
+  }
+  currentStudent.pauseStartDate="";
+  currentStudent.status=nextStatus;
+  const restore=confirm("Восстановить прежнее расписание ученика? Если отказаться, можно будет составить новое вручную.");
+  if(restore){
+   const snapshot=(currentStudent.pauseScheduleSnapshot||[]).map(item=>({...item}));
+   renderScheduleEditor(snapshot);
+   syncDayOptions(snapshot);
+   document.getElementById("profileFrequency").textContent=String(snapshot.length);
+   const firstLesson=prompt("Укажите дату первого занятия после паузы (ГГГГ-ММ-ДД).",today);
+   if(firstLesson===null||!isValidPauseDate(firstLesson)||firstLesson<today){
+    alert("Восстановление расписания отменено. Укажите дату первого занятия не раньше сегодняшнего дня и сохраните расписание.");
+    currentStudent.pauseScheduleSnapshot=[];
+    renderScheduleEditor([]);
+    syncDayOptions([]);
+    document.getElementById("profileFrequency").textContent="0";
+   }else{
+    document.getElementById("scheduleStartDate").value=firstLesson;
+    currentStudent.scheduleRestorePending=true;
+    alert("Прежнее расписание подготовлено. При необходимости измените дни и время, затем нажмите «Сохранить расписание».");
+   }
+  }else{
+   currentStudent.pauseScheduleSnapshot=[];
+   renderScheduleEditor([]);
+   syncDayOptions([]);
+   document.getElementById("profileFrequency").textContent="0";
+  }
+  saveAppData();
+  document.getElementById("studentStatus").value=nextStatus;
+  renderStudentGroups();
+  refreshSchedule();
+  return;
+ }
+ currentStudent.status=nextStatus;
+ saveAppData();
+ renderStudentGroups();
+ refreshSchedule();
 }
 
 function showStudent(id){
@@ -477,7 +566,7 @@ export function initStudents(openPage){
  document.addEventListener("click",event=>{const wrap=document.getElementById("studentDayOptions");if(wrap&&!wrap.contains(event.target))wrap.classList.remove("open")});
  document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
  document.getElementById("generateStudentHistory").addEventListener("click",fillStudentHistory);
- document.getElementById("studentStatus").addEventListener("change",event=>{currentStudent.status=event.target.value;saveAppData();renderStudentGroups()});
+ document.getElementById("studentStatus").addEventListener("change",event=>changeStudentStatus(event.target.value));
  document.getElementById("studentDayOptions").addEventListener("change",()=>{
   const selected=[...document.querySelectorAll("#studentDayOptions input:checked")].map(input=>input.value);
   const existing=readScheduleEditor(false);
