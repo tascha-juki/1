@@ -277,6 +277,102 @@ test("пауза сохраняет расписание, продлевает �
   expect(pkg.endDate).toBe(offsetDate(22));
 });
 
+test("перенос из карточки абонемента блокируется при конфликте с регулярным расписанием другого ученика", async ({ page }) => {
+  const today = offsetDate(0);
+  const targetDate = offsetDate(1);
+  const targetDay = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(targetDate + "T00:00:00").getDay()];
+  const lessonDate = offsetDate(-1);
+  const firstSchedule = [
+    { day: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()], start: "11:00", end: "12:00" }
+  ];
+  const otherSchedule = [{ day: targetDay, start: "13:00", end: "14:00" }];
+  const fixture = {
+    version: 1,
+    students: [
+      {
+        id: "pw-transfer-owner",
+        name: "Ученик переноса",
+        status: "Активный",
+        days: firstSchedule.map(item => item.day),
+        frequency: 1,
+        packageSize: 8,
+        schedule: firstSchedule,
+        scheduleStartDate: offsetDate(-30),
+        scheduleVersions: [{ from: offsetDate(-30), schedule: firstSchedule }],
+        packages: [{
+          id: "pw-transfer-package",
+          number: 1,
+          size: 8,
+          price: 8000,
+          status: "Активный",
+          firstLessonDate: lessonDate,
+          baseEndDate: offsetDate(39),
+          endDate: offsetDate(39),
+          schedule: firstSchedule
+        }]
+      },
+      {
+        id: "pw-transfer-other",
+        name: "Другой ученик",
+        status: "Активный",
+        days: [targetDay],
+        frequency: 1,
+        packageSize: 8,
+        schedule: otherSchedule,
+        scheduleStartDate: offsetDate(-30),
+        scheduleVersions: [{ from: offsetDate(-30), schedule: otherSchedule }],
+        packages: []
+      }
+    ],
+    lessons: [{
+      id: "pw-transfer-lesson",
+      studentId: "pw-transfer-owner",
+      packageId: "pw-transfer-package",
+      date: lessonDate,
+      start: "11:00",
+      end: "12:00",
+      originalDate: lessonDate,
+      originalStart: "11:00",
+      originalEnd: "12:00",
+      status: "Не отмечено"
+    }],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-transfer-owner"]').click();
+  await page.locator('[data-package-status="pw-transfer-lesson"]').selectOption("Перенести на");
+  const transfer = page.locator('[data-package-transfer="pw-transfer-lesson"]');
+  await transfer.locator("[data-transfer-date]").fill(targetDate);
+  await transfer.locator("[data-transfer-start]").fill("13:00");
+  await transfer.locator("[data-transfer-end]").fill("14:00");
+
+  let dialogMessage = "";
+  page.once("dialog", async dialog => {
+    dialogMessage = dialog.message();
+    await dialog.accept();
+  });
+  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
+  expect(dialogMessage).toContain("регулярным расписанием");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const lesson = saved.lessons.find(item => item.id === "pw-transfer-lesson");
+  expect(lesson.date).toBe(lessonDate);
+  expect(lesson.start).toBe("11:00");
+  expect(lesson.end).toBe("12:00");
+  expect(lesson.status).toBe("Не отмечено");
+});
+
 test("отмена снятия паузы не меняет статус, даты и абонемент", async ({ page }) => {
   const today = offsetDate(0);
   const pauseStart = offsetDate(-3);
