@@ -908,3 +908,74 @@ test("данные аккаунта преподавателя сохраняю�
   await page.reload();
   await expect(page.locator("#sideAvatar img")).toHaveAttribute("src", /^data:image\/png;base64,/);
 });
+
+
+test("повреждённые сохранённые данные копируются в резерв и не затираются без согласия", async ({ page }) => {
+  const damaged = "{ broken json";
+  await page.addInitScript(raw => {
+    localStorage.setItem("teacherCabinetDataV1", raw);
+  }, damaged);
+  let dialogMessage = "";
+  page.once("dialog", async dialog => {
+    dialogMessage = dialog.message();
+    await dialog.dismiss();
+  });
+
+  await page.goto("/");
+  expect(dialogMessage).toContain("файл повреждён");
+  await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+  const storage = await page.evaluate(() => ({
+    current: localStorage.getItem("teacherCabinetDataV1"),
+    backup: localStorage.getItem("teacherCabinetDataV1.backup")
+  }));
+  expect(storage.current).toBe(damaged);
+  expect(storage.backup).toBe(damaged);
+});
+
+test("при неизвестной версии можно начать заново, сохранив исходную запись", async ({ page }) => {
+  const unsupported = JSON.stringify({ version: 99, students: [{ id: "future", name: "Future" }] });
+  await page.addInitScript(raw => {
+    localStorage.setItem("teacherCabinetDataV1", raw);
+  }, unsupported);
+  page.once("dialog", dialog => dialog.accept());
+
+  await page.goto("/");
+  await expect(page.locator("#home")).toBeVisible();
+  const storage = await page.evaluate(() => ({
+    current: JSON.parse(localStorage.getItem("teacherCabinetDataV1")),
+    backup: localStorage.getItem("teacherCabinetDataV1.backup")
+  }));
+  expect(storage.backup).toBe(unsupported);
+  expect(storage.current.version).toBe(1);
+  expect(storage.current.students).toHaveLength(1);
+  expect(storage.current.students[0].id).toBe("valeria");
+});
+
+test("некорректная структура данных блокирует загрузку до решения преподавателя", async ({ page }) => {
+  const invalid = JSON.stringify({
+    version: 1,
+    students: [{ id: "bad-student", name: "Некорректная запись", schedule: "not-an-array" }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн"],
+    packageOptions: [8, 12]
+  });
+  await page.addInitScript(raw => {
+    localStorage.setItem("teacherCabinetDataV1", raw);
+  }, invalid);
+  let dialogMessage = "";
+  page.once("dialog", async dialog => {
+    dialogMessage = dialog.message();
+    await dialog.accept();
+  });
+
+  await page.goto("/");
+  expect(dialogMessage).toContain("некорректная запись");
+  await expect(page.locator("#home")).toBeVisible();
+  const storage = await page.evaluate(() => ({
+    current: JSON.parse(localStorage.getItem("teacherCabinetDataV1")),
+    backup: localStorage.getItem("teacherCabinetDataV1.backup")
+  }));
+  expect(storage.backup).toBe(invalid);
+  expect(storage.current.students[0].id).toBe("valeria");
+});
