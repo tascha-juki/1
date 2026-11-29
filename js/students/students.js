@@ -524,17 +524,15 @@ function saveNewPackage(){
  const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
  const firstDate=document.getElementById("newPackageFirstDate").value;
  const first=new Date(firstDate+"T00:00:00");
- const end=new Date(first);end.setDate(end.getDate()+39);
- for(let day=new Date(first);day<=end;day.setDate(day.getDate()+1)){
-  if(isVacationDate(formatLocalDate(day)))end.setDate(end.getDate()+1);
- }
+ const baseEnd=new Date(first);baseEnd.setDate(baseEnd.getDate()+39);
  const pkg={
   id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),
   price:document.getElementById("newPackagePrice").value===""?null:Number(document.getElementById("newPackagePrice").value),
-  firstLessonDate:firstDate,endDate:formatLocalDate(end),schedule:schedule.map(item=>({...item})),
+  firstLessonDate:firstDate,baseEndDate:formatLocalDate(baseEnd),endDate:formatLocalDate(baseEnd),schedule:schedule.map(item=>({...item})),
   status:active?"Ожидает активации":"Активный"
  };
  currentStudent.packages.push(pkg);
+ applyVacationExtensions();
  calculatedPackageDates.forEach((item,index)=>{
   lessonRecords.push({
    id:"lesson-"+currentStudent.id+"-"+pkg.id+"-"+(index+1),
