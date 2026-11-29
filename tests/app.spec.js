@@ -1760,6 +1760,77 @@ test("активный ученик без расписания после па�
 });
 
 
+
+test("пауза с началом и окончанием в один день не продлевает абонемент", async ({ page }) => {
+  const today = offsetDate(0);
+  const baseEndDate = offsetDate(20);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-same-day-pause",
+      name: "Пауза в один день",
+      status: "На паузе",
+      pauseStartDate: today,
+      pauseScheduleSnapshot: schedule,
+      days: [],
+      frequency: 0,
+      packageSize: 8,
+      schedule: [],
+      scheduleStartDate: today,
+      scheduleVersions: [{ from: today, schedule: [] }],
+      packages: [{
+        id: "pw-same-day-package",
+        size: 8,
+        status: "Активный",
+        firstLessonDate: offsetDate(-10),
+        baseEndDate,
+        endDate: baseEndDate,
+        pauseExtensionDays: 0,
+        schedule
+      }]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
+  }, fixture);
+
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
+      await dialog.accept(today);
+    } else if (dialog.type() === "confirm" && dialog.message().includes("Восстановить прежнее расписание")) {
+      await dialog.dismiss();
+    } else {
+      await dialog.accept();
+    }
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-same-day-pause"]').click();
+  await page.locator("#studentStatus").selectOption("Активный");
+  await expect(page.locator("#studentStatus")).toHaveValue("Активный");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-same-day-pause");
+  expect(student.pausePeriods).toEqual([{ from: today, to: today }]);
+  expect(student.status).toBe("Активный");
+  expect(student.schedule).toEqual([]);
+  expect(student.scheduleRestorePending).toBe(false);
+  expect(student.packages[0].pauseExtensionDays).toBe(0);
+  expect(student.packages[0].endDate).toBe(baseEndDate);
+});
+
 test("при начале паузы восстанавливается расписание, действовавшее на дату паузы, а не будущая версия", async ({ page }) => {
   const today = offsetDate(0);
   const oldSchedule = [
