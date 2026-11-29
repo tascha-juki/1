@@ -606,6 +606,8 @@ test("изменение статуса занятия в абонементе �
   await page.locator('#activePackageCard [data-package-status="pw-package-status-sync-lesson"]').selectOption("Сгорело");
   await expect(page.locator('#activePackageCard .package-stat.burned strong')).toHaveText("1");
   await expect(page.locator('#activePackageCard .package-stat.remaining strong')).toHaveText("7");
+  await page.getByRole("button", { name: "Главная страница" }).click();
+  await page.getByRole("button", { name: "Доска" }).click();
   await expect(page.locator('#boardView .lesson-card.burned[data-open-lesson="pw-package-status-sync-lesson"]')).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.lessons[0].status).toBe("Сгорело");
