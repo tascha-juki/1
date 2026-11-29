@@ -23,18 +23,39 @@ export const packageOptions=[8,12];
 export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
 
 const STORAGE_KEY="teacherCabinetDataV1";
+const BACKUP_KEY="teacherCabinetDataV1.backup";
+
+function validateSavedData(saved){
+ if(!saved||typeof saved!=="object"||Array.isArray(saved))return "Сохранённая запись имеет неверный формат.";
+ if(saved.version!==1)return "Версия сохранённых данных не поддерживается этой версией приложения.";
+ const arrayFields=["students","lessons","vacations","workdays","packageOptions"];
+ for(const field of arrayFields){
+  if(saved[field]!==undefined&&!Array.isArray(saved[field]))return "Поле «"+field+"» имеет неверный формат.";
+ }
+ if(saved.students?.some(item=>!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||typeof item.name!=="string"||(item.schedule!==undefined&&!Array.isArray(item.schedule))||(item.packages!==undefined&&!Array.isArray(item.packages))))return "В списке учеников обнаружена некорректная запись.";
+ if(saved.lessons?.some(item=>!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||typeof item.studentId!=="string"||typeof item.date!=="string"))return "В истории занятий обнаружена некорректная запись.";
+ if(saved.vacations?.some(item=>!item||typeof item!=="object"||typeof item.from!=="string"||typeof item.to!=="string"))return "В списке отпусков обнаружена некорректная запись.";
+ if(saved.workdays?.some(day=>!weekdays.includes(day)))return "В списке рабочих дней обнаружено неизвестное значение.";
+ if(saved.packageOptions?.some(value=>!Number.isInteger(Number(value))||Number(value)<=0))return "В вариантах абонементов обнаружено некорректное значение.";
+ if(saved.account!==undefined&&(!saved.account||typeof saved.account!=="object"||Array.isArray(saved.account)))return "Настройки аккаунта имеют неверный формат.";
+ return "";
+}
 
 export function loadAppData(){
+ let raw;
  try{
-  const raw=localStorage.getItem(STORAGE_KEY);
-  if(!raw)return false;
-  const saved=JSON.parse(raw);
-  if(!saved||saved.version!==1)return false;
-  if(Array.isArray(saved.students)){studentRecords.splice(0,studentRecords.length,...saved.students);}
-  if(Array.isArray(saved.lessons)){lessonRecords.splice(0,lessonRecords.length,...saved.lessons);}
-  if(Array.isArray(saved.vacations)){vacationPeriods.splice(0,vacationPeriods.length,...saved.vacations);}
-  if(Array.isArray(saved.workdays)){selectedWorkdays.splice(0,selectedWorkdays.length,...saved.workdays);}
-  if(Array.isArray(saved.packageOptions)){packageOptions.splice(0,packageOptions.length,...saved.packageOptions.map(Number).filter(value=>Number.isInteger(value)&&value>0));}
+  raw=localStorage.getItem(STORAGE_KEY);
+  if(!raw)return {status:"empty"};
+  let saved;
+  try{saved=JSON.parse(raw);}
+  catch(error){return preserveInvalidData(raw,"Сохранённые данные не удалось прочитать: файл повреждён.",error);}
+  const validationError=validateSavedData(saved);
+  if(validationError)return preserveInvalidData(raw,validationError);
+  if(Array.isArray(saved.students))studentRecords.splice(0,studentRecords.length,...saved.students);
+  if(Array.isArray(saved.lessons))lessonRecords.splice(0,lessonRecords.length,...saved.lessons);
+  if(Array.isArray(saved.vacations))vacationPeriods.splice(0,vacationPeriods.length,...saved.vacations);
+  if(Array.isArray(saved.workdays))selectedWorkdays.splice(0,selectedWorkdays.length,...saved.workdays);
+  if(Array.isArray(saved.packageOptions))packageOptions.splice(0,packageOptions.length,...saved.packageOptions.map(Number));
   if(saved.account&&typeof saved.account==="object"){
    accountData.firstName=typeof saved.account.firstName==="string"?saved.account.firstName:"Имя";
    accountData.lastName=typeof saved.account.lastName==="string"?saved.account.lastName:"Фамилия";
@@ -43,11 +64,35 @@ export function loadAppData(){
   }
   applyVacationExtensions();
   saveAppData();
-  return true;
+  return {status:"loaded"};
  }catch(error){
   console.warn("Не удалось загрузить сохранённые данные приложения.",error);
-  return false;
+  return raw===undefined?{status:"error"}:preserveInvalidData(raw,"Не удалось получить доступ к сохранённым данным.",error);
  }
+}
+
+function preserveInvalidData(raw,message,error){
+ try{
+  if(localStorage.getItem(BACKUP_KEY)===null)localStorage.setItem(BACKUP_KEY,raw);
+  return {status:"recovery-required",message,backupSaved:localStorage.getItem(BACKUP_KEY)===raw};
+ }catch(backupError){
+  console.warn("Не удалось создать резервную копию сохранённых данных.",backupError);
+  return {status:"recovery-required",message:message+" Резервную копию автоматически создать не удалось.",backupSaved:false};
+ }
+}
+
+export function resetAppData(){
+ studentRecords.splice(0,studentRecords.length,{
+  id:"valeria",name:"Валерия",emoji:"",status:"Активный",days:["Пн","Чт"],frequency:2,packageSize:8,
+  schedule:[{day:"Пн",start:"11:00",end:"12:00"},{day:"Чт",start:"11:00",end:"12:00"}],
+  scheduleStartDate:"",historyStartDate:"",scheduleVersions:[]
+ });
+ lessonRecords.splice(0);
+ vacationPeriods.splice(0);
+ selectedWorkdays.splice(0,...weekdays.slice(0,5));
+ packageOptions.splice(0,packageOptions.length,8,12);
+ Object.assign(accountData,{firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""});
+ return saveAppData();
 }
 
 export function saveAppData(){
