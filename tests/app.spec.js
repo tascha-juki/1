@@ -2412,5 +2412,6 @@ test("сохранение нового абонемента не допуска
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const student = saved.students.find(item => item.id === "pw-negative-package-price");
-  expect(student.packages[0].price).toBeGreaterThanOrEqual(0);
+  const createdPackage = student.packages.find(item => item.id.startsWith("package-pw-negative-package-price-"));
+  expect(createdPackage.price).toBeGreaterThanOrEqual(0);
 });
