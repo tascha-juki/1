@@ -369,3 +369,149 @@ test("продление за отпуск считает только дни в
   expect(pkg.baseEndDate).toBe(baseEndDate);
   expect(pkg.endDate).toBe(expectedEndDate);
 });
+
+
+test("исторический абонемент сохраняет ручные данные, статистику переносов и решения по остатку", async ({ page }) => {
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-historical",
+      name: "Тест исторического абонемента",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      scheduleStartDate: "2025-01-01",
+      historyStartDate: "2025-01-01",
+      scheduleVersions: [{ from: "2025-01-01", schedule: [{ day: "Пн", start: "11:00", end: "12:00" }] }],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-historical"]').click();
+  await page.locator("#toggleHistoricalPackageBuilder").click();
+
+  await page.locator("#histFirstDate").fill("2025-01-06");
+  await page.locator("#histLastDate").fill("2025-02-01");
+  await page.locator("#histSize").fill("8");
+  await page.locator("#histPrice").fill("8000");
+  await page.locator("#histCompleted").fill("4");
+
+  await page.locator("#histAddBurnDate").click();
+  await page.locator("#histBurnedDates [data-hist-new-burn]").fill("2025-01-10");
+  await page.locator("#histAddTransferDate").click();
+  await page.locator("#histTransferDates [data-hist-new-original]").fill("2025-01-13");
+  await page.locator("#histTransferDates [data-hist-new-actual]").fill("2025-01-15");
+  await page.locator("#saveHistoricalPackage").click();
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let student = saved.students[0];
+  let pkg = student.packages[0];
+  expect(pkg.status).toBe("Исторический");
+  expect(pkg.historical).toBe(true);
+  expect(pkg.firstLessonDate).toBe("2025-01-06");
+  expect(pkg.endDate).toBe("2025-02-01");
+  expect(pkg.price).toBe(8000);
+  expect(pkg.completedCount).toBe(4);
+  expect(pkg.burnedDates).toEqual(["2025-01-10"]);
+  expect(pkg.transferRecords).toEqual([{ originalDate: "2025-01-13", actualDate: "2025-01-15" }]);
+  expect(pkg.remainingLessons).toHaveLength(3);
+  expect(saved.lessons).toHaveLength(0);
+
+  await page.locator("#showPackageHistory").click();
+  await page.locator("#packageHistoryList summary").click();
+  await expect(page.locator("#packageHistoryList .historical-remaining-row")).toHaveCount(3);
+
+  await page.locator('[data-hist-remaining-status="historical-pw-historical-' + Date.now() + '"]').count().catch(() => {});
+  const remainingStatus = page.locator("#packageHistoryList [data-hist-remaining-status]").first();
+  await remainingStatus.selectOption("Перенести на");
+  await page.locator("#packageHistoryList summary").click();
+  const transferFields = page.locator("#packageHistoryList .historical-remaining-row").first();
+  await transferFields.locator("[data-hist-remaining-date]").fill("2025-02-03");
+  await transferFields.locator("[data-hist-remaining-start]").fill("13:00");
+  await transferFields.locator("[data-hist-remaining-end]").fill("14:00");
+  await transferFields.getByRole("button", { name: "Сохранить" }).click();
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students[0].packages[0];
+  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Перенести на", date: "2025-02-03", start: "13:00", end: "14:00" });
+  expect(pkg.remainingLessons).toHaveLength(3);
+
+  await page.locator("#packageHistoryList summary").click();
+  await page.locator("#packageHistoryList [data-hist-remaining-status]").first().selectOption("Проведено");
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students[0].packages[0];
+  expect(pkg.remainingLessons[0].status).toBe("Проведено");
+
+  await page.locator("#packageHistoryList summary").click();
+  await page.locator("#packageHistoryList [data-hist-burn-date]").fill("2025-01-11");
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students[0].packages[0].burnedDates).toEqual(["2025-01-11"]);
+
+  await page.locator("#packageHistoryList summary").click();
+  await page.locator("#packageHistoryList [data-hist-delete-burn]").click();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students[0].packages[0];
+  expect(pkg.burnedDates).toEqual([]);
+  expect(saved.lessons).toHaveLength(0);
+});
+
+test("исторический абонемент нельзя сохранить, если проведённые и сгоревшие превышают общее количество", async ({ page }) => {
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-historical-validation",
+      name: "Тест проверки исторического абонемента",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      scheduleStartDate: "2025-01-01",
+      scheduleVersions: [],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+  let alertText = "";
+  page.on("dialog", async dialog => {
+    alertText = dialog.message();
+    await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-historical-validation"]').click();
+  await page.locator("#toggleHistoricalPackageBuilder").click();
+  await page.locator("#histFirstDate").fill("2025-01-06");
+  await page.locator("#histLastDate").fill("2025-02-01");
+  await page.locator("#histSize").fill("8");
+  await page.locator("#histPrice").fill("8000");
+  await page.locator("#histCompleted").fill("8");
+  await page.locator("#histBurnedCount").fill("1");
+  await page.locator("#saveHistoricalPackage").click();
+  expect(alertText).toContain("не могут превышать");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students[0].packages).toHaveLength(0);
+});
