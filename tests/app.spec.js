@@ -75,7 +75,10 @@ test("занятие во время отпуска предупреждаетс
   };
 
   await page.addInitScript(data => {
-    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
   }, fixture);
 
   let warningText = "";
@@ -165,7 +168,10 @@ test("пауза сохраняет расписание, продлевает �
   };
 
   await page.addInitScript(data => {
-    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
   }, fixture);
 
   page.on("dialog", async dialog => {
@@ -268,7 +274,10 @@ test("отмена снятия паузы не меняет статус, да�
   };
 
   await page.addInitScript(data => {
-    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
   }, fixture);
 
   page.on("dialog", async dialog => {
