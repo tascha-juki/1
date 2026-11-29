@@ -34,6 +34,7 @@ function ensureWeekLessons(){
  for(let i=0;i<7;i++){
   const date=formatLocalDate(addDays(start,i));
   studentRecords.forEach(student=>{
+   if(student.status!=="Активный")return;
    if(isStudentPausedOnDate(student,date))return;
    const activePackage=(student.packages||[]).find(item=>item.status==="Активный");
    if(activePackage&&lessonRecords.filter(item=>item.studentId===student.id&&item.packageId===activePackage.id).length>=Number(activePackage.size))return;
