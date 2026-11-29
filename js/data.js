@@ -58,7 +58,8 @@ export function saveAppData(){
    lessons:lessonRecords,
    vacations:vacationPeriods,
    workdays:selectedWorkdays,
-   packageOptions
+   packageOptions,
+   account:accountData
   }));
   return true;
  }catch(error){
