@@ -255,3 +255,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  .student-profile-grid{grid-template-columns:1fr}
  .profile-notes-top{grid-template-columns:1fr}
 }
+
+
+/* Lessons scheduled during teacher vacation */
+.lesson-card.vacation-conflict,.calendar-event.vacation-conflict{background:#fbe8ef;border-color:#efbfd0;color:#633b4b}
