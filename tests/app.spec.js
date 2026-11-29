@@ -1095,10 +1095,12 @@ test("некорректный статус и несогласованные д
     expect(message).toContain("расписании или абонементе");
     const storage = await target.evaluate(() => ({
       current: localStorage.getItem("teacherCabinetDataV1"),
-      backup: localStorage.getItem("teacherCabinetDataV1.backup")
+      backups: Object.keys(localStorage)
+        .filter(key => key === "teacherCabinetDataV1.backup" || key.startsWith("teacherCabinetDataV1.backup."))
+        .map(key => localStorage.getItem(key))
     }));
     expect(storage.current).toBe(invalid);
-    expect(storage.backup).toBe(invalid);
+    expect(storage.backups).toContain(invalid);
     await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
   }
 });
