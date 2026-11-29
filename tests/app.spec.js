@@ -647,3 +647,42 @@ test("исторический абонемент нельзя сохранит�
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.students[0].packages).toHaveLength(0);
 });
+
+
+test("данные аккаунта преподавателя сохраняются после перезагрузки", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Аккаунт преподавателя" }).click();
+  await page.locator("#firstName").fill("Анна");
+  await page.locator("#lastName").fill("Примерова");
+  await page.locator(".emoji-choice").filter({ hasText: "🌿" }).click();
+  await page.locator("#saveAccount").click();
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.account).toMatchObject({
+    firstName: "Анна",
+    lastName: "Примерова",
+    avatarEmoji: "🌿",
+    photoDataUrl: ""
+  });
+  await expect(page.locator("#sideName")).toHaveText("Анна Примерова");
+  await expect(page.locator("#sideAvatar")).toHaveText("🌿");
+
+  await page.reload();
+  await expect(page.locator("#sideName")).toHaveText("Анна Примерова");
+  await expect(page.locator("#firstName")).toHaveValue("Анна");
+  await expect(page.locator("#lastName")).toHaveValue("Примерова");
+  await expect(page.locator("#sideAvatar")).toHaveText("🌿");
+
+  await page.locator("#photoInput").setInputFiles({
+    name: "avatar.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p6sAAAAASUVORK5CYII=", "base64")
+  });
+  await expect(page.locator("#accountAvatar img")).toHaveAttribute("src", /^data:image\/png;base64,/);
+  await page.locator("#saveAccount").click();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.account.photoDataUrl).toMatch(/^data:image\/png;base64,/);
+
+  await page.reload();
+  await expect(page.locator("#sideAvatar img")).toHaveAttribute("src", /^data:image\/png;base64,/);
+});
