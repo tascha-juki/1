@@ -1294,3 +1294,79 @@ test("разные повреждённые записи получают отд
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("teacher-cabinet-backup.json");
 });
+
+
+test("повторяющиеся дни расписания, нарушенный порядок версий и неизвестный статус занятия выявляются до загрузки", async ({ page }) => {
+  const validSchedule = [{ day: "Пн", start: "11:00", end: "12:00" }];
+  const cases = [
+    {
+      student: {
+        id: "duplicate-schedule-day",
+        name: "Повтор дня",
+        status: "Активный",
+        days: ["Пн", "Вт"],
+        frequency: 2,
+        packageSize: 8,
+        schedule: [
+          { day: "Пн", start: "11:00", end: "12:00" },
+          { day: "Пн", start: "13:00", end: "14:00" }
+        ]
+      },
+      lessons: []
+    },
+    {
+      student: {
+        id: "unordered-schedule-versions",
+        name: "Порядок версий",
+        status: "Активный",
+        days: ["Пн"],
+        frequency: 1,
+        packageSize: 8,
+        schedule: validSchedule,
+        scheduleVersions: [
+          { from: "2026-02-02", schedule: validSchedule },
+          { from: "2026-01-05", schedule: validSchedule }
+        ]
+      },
+      lessons: []
+    },
+    {
+      student: {
+        id: "unknown-lesson-status",
+        name: "Статус занятия",
+        status: "Активный",
+        days: ["Пн"],
+        frequency: 1,
+        packageSize: 8,
+        schedule: validSchedule
+      },
+      lessons: [{
+        id: "invalid-lesson-status",
+        studentId: "unknown-lesson-status",
+        date: "2026-02-02",
+        start: "11:00",
+        end: "12:00",
+        status: "Отменено"
+      }]
+    }
+  ];
+
+  for (const [index, item] of cases.entries()) {
+    const target = index === 0 ? page : await page.context().newPage();
+    const invalid = JSON.stringify({
+      version: 1,
+      students: [item.student],
+      lessons: item.lessons,
+      vacations: [],
+      workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+      packageOptions: [8, 12]
+    });
+    await target.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+    let message = "";
+    target.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+    await target.goto("/");
+    expect(message).toContain("расписании или абонементе");
+    expect(await target.evaluate(() => localStorage.getItem("teacherCabinetDataV1"))).toBe(invalid);
+    await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+  }
+});
