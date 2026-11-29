@@ -208,10 +208,14 @@ function changeStudentStatus(nextStatus){
   if(start===null){document.getElementById("studentStatus").value=previousStatus;return}
   if(!isValidPauseDate(start)||start>today){alert("Укажите корректную дату начала паузы — не позднее сегодняшнего дня.");document.getElementById("studentStatus").value=previousStatus;return}
   const snapshot=(currentStudent.schedule||[]).map(item=>({...item}));
-  const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
+  const versions=(currentStudent.scheduleVersions||[])
+   .filter(version=>version.from<start)
+   .map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
   if(!versions.length&&snapshot.length){
-   versions.push({from:currentStudent.scheduleStartDate||currentStudent.historyStartDate||start,schedule:snapshot.map(item=>({...item}))});
+   const firstDate=currentStudent.scheduleStartDate||currentStudent.historyStartDate||start;
+   if(firstDate<start)versions.push({from:firstDate,schedule:snapshot.map(item=>({...item}))});
   }
+  versions.push({from:start,schedule:[]});
   currentStudent.pauseScheduleSnapshot=snapshot;
   currentStudent.scheduleVersions=versions;
   currentStudent.pauseStartDate=start;
