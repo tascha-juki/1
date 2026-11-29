@@ -552,11 +552,32 @@ function saveHistoricalPackage(){
  alert("Исторический абонемент добавлен.");
 }
 
+function syncHistoricalRemainingLessons(pkg){
+ const baseBurned=pkg.burnedDates?.length?pkg.burnedDates.length:Number(pkg.burnedCount)||0;
+ const target=Math.max(0,Number(pkg.size)-Number(pkg.completedCount)-baseBurned);
+ pkg.remainingLessons=Array.isArray(pkg.remainingLessons)?pkg.remainingLessons:[];
+ while(pkg.remainingLessons.length>target){
+  const index=pkg.remainingLessons.findLastIndex(item=>!item.status||item.status==="Осталось");
+  if(index<0)return false;
+  pkg.remainingLessons.splice(index,1);
+ }
+ while(pkg.remainingLessons.length<target){
+  const index=pkg.remainingLessons.length;
+  pkg.remainingLessons.push({id:"historical-remaining-"+pkg.id+"-"+index+"-"+Date.now(),status:"Осталось"});
+ }
+ return true;
+}
+
 function updateHistoricalPackage(pkgId,mutate){
  const pkg=(currentStudent.packages||[]).find(item=>item.id===pkgId&&item.historical);
  if(!pkg)return false;
  const before=JSON.stringify(pkg);
  mutate(pkg);
+ if(!syncHistoricalRemainingLessons(pkg)){
+  Object.assign(pkg,JSON.parse(before));
+  alert("Нельзя уменьшить остаток: сначала измените статус одного из оставшихся занятий обратно на «Осталось».");
+  return false;
+ }
  const counts=packageCounts(pkg);
  const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
  const burnedDates=pkg.burnedDates||[];
