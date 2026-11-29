@@ -1,19 +1,66 @@
+import {accountData,saveAppData} from "./data.js";
+
+function renderAvatar(element,account){
+ element.replaceChildren();
+ if(account.photoDataUrl){
+  const image=document.createElement("img");
+  image.src=account.photoDataUrl;
+  image.alt="Фото профиля";
+  element.append(image);
+ }else{
+  element.textContent=account.avatarEmoji||"Ф";
+ }
+}
+
 export function initAccount(){
- document.querySelectorAll(".emoji-choice").forEach(b=>b.addEventListener("click",()=>{
-  document.querySelectorAll(".emoji-choice").forEach(x=>x.classList.toggle("active",x===b));
-  document.getElementById("accountAvatar").textContent=b.textContent;
-  document.getElementById("sideAvatar").textContent=b.textContent;
- }));
- document.getElementById("photoInput").addEventListener("change",e=>{
-  const file=e.target.files[0];if(!file)return;
-  const url=URL.createObjectURL(file);
-  ["accountAvatar","sideAvatar"].forEach(id=>{
-   const el=document.getElementById(id);
-   el.innerHTML='<img src="'+url+'" alt="Фото профиля">';
+ const firstName=document.getElementById("firstName");
+ const lastName=document.getElementById("lastName");
+ const accountAvatar=document.getElementById("accountAvatar");
+ const sideAvatar=document.getElementById("sideAvatar");
+ const sideName=document.getElementById("sideName");
+ const photoInput=document.getElementById("photoInput");
+ let pendingPhoto=accountData.photoDataUrl||"";
+ let pendingEmoji=accountData.avatarEmoji||"Ф";
+
+ firstName.value=accountData.firstName??"Имя";
+ lastName.value=accountData.lastName??"Фамилия";
+ renderAvatar(accountAvatar,accountData);
+ renderAvatar(sideAvatar,accountData);
+ sideName.textContent=[accountData.firstName,accountData.lastName].filter(Boolean).join(" ")||"Имя Фамилия";
+ document.querySelectorAll(".emoji-choice").forEach(button=>{
+  button.classList.toggle("active",button.textContent===pendingEmoji&&!pendingPhoto);
+  button.addEventListener("click",()=>{
+   pendingEmoji=button.textContent;
+   pendingPhoto="";
+   photoInput.value="";
+   document.querySelectorAll(".emoji-choice").forEach(item=>item.classList.toggle("active",item===button));
+   renderAvatar(accountAvatar,{avatarEmoji:pendingEmoji});
+   renderAvatar(sideAvatar,{avatarEmoji:pendingEmoji});
   });
  });
+
+ photoInput.addEventListener("change",event=>{
+  const file=event.target.files?.[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.addEventListener("load",()=>{
+   if(typeof reader.result!=="string")return;
+   pendingPhoto=reader.result;
+   document.querySelectorAll(".emoji-choice").forEach(item=>item.classList.remove("active"));
+   renderAvatar(accountAvatar,{photoDataUrl:pendingPhoto});
+   renderAvatar(sideAvatar,{photoDataUrl:pendingPhoto});
+  });
+  reader.readAsDataURL(file);
+ });
+
  document.getElementById("saveAccount").addEventListener("click",()=>{
-  const name=(document.getElementById("firstName").value+" "+document.getElementById("lastName").value).trim();
-  document.getElementById("sideName").textContent=name||"Имя Фамилия";
+  accountData.firstName=firstName.value.trim();
+  accountData.lastName=lastName.value.trim();
+  accountData.avatarEmoji=pendingEmoji;
+  accountData.photoDataUrl=pendingPhoto;
+  saveAppData();
+  sideName.textContent=[accountData.firstName,accountData.lastName].filter(Boolean).join(" ")||"Имя Фамилия";
+  renderAvatar(accountAvatar,accountData);
+  renderAvatar(sideAvatar,accountData);
  });
 }
