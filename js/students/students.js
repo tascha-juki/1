@@ -524,13 +524,14 @@ function saveHistoricalPackage(){
  const transferRows=[...document.querySelectorAll("#histTransferDates .historical-date-row")];
  const burnedDates=burnedRows.map(input=>input.value);
  const transferRecords=transferRows.map(row=>({originalDate:row.querySelector("[data-hist-new-original]").value,actualDate:row.querySelector("[data-hist-new-actual]").value}));
- const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
+ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
  const burnedCount=burnedDates.length?burnedDates.length:(document.getElementById("histBurnedCount").value===""?0:Number(document.getElementById("histBurnedCount").value));
  const transferredCount=transferRecords.length?transferRecords.length:(document.getElementById("histTransferredCount").value===""?0:Number(document.getElementById("histTransferredCount").value));
  if(!validDate(firstDate)||!validDate(lastDate)||firstDate>lastDate){alert("Укажите корректные даты первого и последнего занятия.");return}
  if(!Number.isInteger(size)||size<1){alert("Укажите общее количество занятий — целое число больше нуля.");return}
  if(priceValue===""||!Number.isFinite(Number(priceValue))||Number(priceValue)<0){alert("Укажите стоимость исторического абонемента.");return}
  if(!Number.isInteger(completed)||completed<0||!Number.isInteger(burnedCount)||burnedCount<0||!Number.isInteger(transferredCount)||transferredCount<0){alert("Количество занятий должно быть целым неотрицательным числом.");return}
+ if(transferredCount>completed){alert("Количество перенесённых занятий не может превышать количество проведённых: переносы входят в проведённые.");return}
  if(completed+burnedCount>size){alert("Проведённые и сгоревшие занятия не могут превышать общее количество занятий.");return}
  if(burnedDates.some(date=>!validDate(date))||transferRecords.some(item=>!validDate(item.originalDate)||!validDate(item.actualDate))){alert("Заполните все даты или удалите незаполненные строки.");return}
  if(new Set(burnedDates).size!==burnedDates.length){alert("Дата сгоревшего занятия не должна повторяться.");return}
@@ -557,7 +558,7 @@ function updateHistoricalPackage(pkgId,mutate){
  const before=JSON.stringify(pkg);
  mutate(pkg);
  const counts=packageCounts(pkg);
- const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
+ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
  const burnedDates=pkg.burnedDates||[];
  const transfers=pkg.transferRecords||[];
  const datesValid=burnedDates.every(validDate)&&transfers.every(item=>validDate(item.originalDate)&&validDate(item.actualDate));
