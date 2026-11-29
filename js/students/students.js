@@ -201,7 +201,13 @@ function changeStudentStatus(nextStatus){
   const start=prompt("Укажите дату начала паузы (ГГГГ-ММ-ДД).",today);
   if(start===null){document.getElementById("studentStatus").value=previousStatus;return}
   if(!isValidPauseDate(start)||start>today){alert("Укажите корректную дату начала паузы — не позднее сегодняшнего дня.");document.getElementById("studentStatus").value=previousStatus;return}
-  currentStudent.pauseScheduleSnapshot=(currentStudent.schedule||[]).map(item=>({...item}));
+  const snapshot=(currentStudent.schedule||[]).map(item=>({...item}));
+  const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
+  if(!versions.length&&snapshot.length){
+   versions.push({from:currentStudent.scheduleStartDate||currentStudent.historyStartDate||start,schedule:snapshot.map(item=>({...item}))});
+  }
+  currentStudent.pauseScheduleSnapshot=snapshot;
+  currentStudent.scheduleVersions=versions;
   currentStudent.pauseStartDate=start;
   currentStudent.status="На паузе";
   currentStudent.schedule=[];
@@ -224,50 +230,56 @@ function changeStudentStatus(nextStatus){
    document.getElementById("studentStatus").value=previousStatus;
    return;
   }
+  const restore=confirm("Восстановить прежнее расписание ученика? Если отказаться, можно будет составить новое вручную.");
+  let firstLesson="";
+  if(restore){
+   firstLesson=prompt("Укажите дату первого занятия после паузы (ГГГГ-ММ-ДД).",today);
+   if(firstLesson===null){document.getElementById("studentStatus").value=previousStatus;return}
+   if(!isValidPauseDate(firstLesson)||firstLesson<today){
+    alert("Укажите корректную дату первого занятия — не раньше сегодняшнего дня.");
+    document.getElementById("studentStatus").value=previousStatus;
+    return;
+   }
+  }
   const days=pauseDayCount(start,end);
   currentStudent.pausePeriods=currentStudent.pausePeriods||[];
   currentStudent.pausePeriods.push({from:start,to:end});
   if(days>0){
+   materializeLegacyPackage();
    (currentStudent.packages||[]).filter(pkg=>pkg.status==="Активный"&&pkg.endDate).forEach(pkg=>{
-    const expiry=parseLocalDate(pkg.endDate);
-    if(expiry){expiry.setDate(expiry.getDate()+days);pkg.endDate=formatLocalDate(expiry);}
+    if(!pkg.baseEndDate)pkg.baseEndDate=pkg.endDate;
+    pkg.pauseExtensionDays=(Number(pkg.pauseExtensionDays)||0)+days;
    });
+   applyVacationExtensions();
   }
   currentStudent.pauseStartDate="";
-  currentStudent.status=nextStatus;
-  currentStudent.scheduleVersions=currentStudent.scheduleVersions||[];
+  currentStudent.status="Активный";
+  currentStudent.scheduleVersions=(currentStudent.scheduleVersions||[])
+   .filter(version=>version.from<today)
+   .map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
   currentStudent.scheduleVersions.push({from:today,schedule:[]});
   currentStudent.scheduleVersions.sort((a,b)=>a.from.localeCompare(b.from));
   currentStudent.schedule=[];
   currentStudent.days=[];
   currentStudent.frequency=0;
-  currentStudent.scheduleStartDate=today;
-  const restore=confirm("Восстановить прежнее расписание ученика? Если отказаться, можно будет составить новое вручную.");
+  currentStudent.scheduleStartDate=restore?firstLesson:today;
+  currentStudent.scheduleRestorePending=restore;
   if(restore){
    const snapshot=(currentStudent.pauseScheduleSnapshot||[]).map(item=>({...item}));
    renderScheduleEditor(snapshot);
    syncDayOptions(snapshot);
    document.getElementById("profileFrequency").textContent=String(snapshot.length);
-   const firstLesson=prompt("Укажите дату первого занятия после паузы (ГГГГ-ММ-ДД).",today);
-   if(firstLesson===null||!isValidPauseDate(firstLesson)||firstLesson<today){
-    alert("Восстановление расписания отменено. Укажите дату первого занятия не раньше сегодняшнего дня и сохраните расписание.");
-    currentStudent.pauseScheduleSnapshot=[];
-    renderScheduleEditor([]);
-    syncDayOptions([]);
-    document.getElementById("profileFrequency").textContent="0";
-   }else{
-    document.getElementById("scheduleStartDate").value=firstLesson;
-    currentStudent.scheduleRestorePending=true;
-    alert("Прежнее расписание подготовлено. При необходимости измените дни и время, затем нажмите «Сохранить расписание».");
-   }
+   document.getElementById("scheduleStartDate").value=firstLesson;
+   alert("Прежнее расписание подготовлено. При необходимости измените дни и время, затем нажмите «Сохранить расписание».");
   }else{
    currentStudent.pauseScheduleSnapshot=[];
    renderScheduleEditor([]);
    syncDayOptions([]);
    document.getElementById("profileFrequency").textContent="0";
+   document.getElementById("scheduleStartDate").value=today;
   }
   saveAppData();
-  document.getElementById("studentStatus").value=nextStatus;
+  document.getElementById("studentStatus").value="Активный";
   renderStudentGroups();
   refreshSchedule();
   return;
@@ -283,7 +295,7 @@ function showStudent(id){
  if(!currentStudent)return;
  document.getElementById("studentDetailName").textContent=(currentStudent.emoji?currentStudent.emoji+" ":"")+currentStudent.name;
  document.getElementById("studentStatus").value=currentStudent.status;
- const schedule=currentStudent.schedule||[];
+ const schedule=currentStudent.scheduleRestorePending?(currentStudent.pauseScheduleSnapshot||[]):(currentStudent.schedule||[]);
  syncDayOptions(schedule);
  renderScheduleEditor(schedule);
  document.getElementById("profileFrequency").textContent=String(schedule.length||currentStudent.frequency||0);
@@ -315,8 +327,8 @@ function saveStudentSchedule(){
  let schedule;
  try{schedule=readScheduleEditor(true)}catch(error){alert(error.message);return}
  if(schedule.length!==2&&schedule.length!==3){alert("В расписании должно быть 2 или 3 дня в неделю.");return}
- const previousSchedule=currentStudent.schedule||[];
- const changed=JSON.stringify(schedule)!==JSON.stringify(previousSchedule);
+ const previousSchedule=currentStudent.scheduleRestorePending?(currentStudent.pauseScheduleSnapshot||[]):(currentStudent.schedule||[]);
+ const changed=!!currentStudent.scheduleRestorePending||JSON.stringify(schedule)!==JSON.stringify(previousSchedule);
  const today=formatLocalDate(new Date());
  const enteredDate=document.getElementById("scheduleStartDate").value;
  let effectiveDate=enteredDate||today;
