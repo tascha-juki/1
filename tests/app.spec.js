@@ -2073,3 +2073,98 @@ test("при начале паузы восстанавливается расп
   const restoredTimes = await page.locator("#studentScheduleEditor [data-schedule-start]").evaluateAll(nodes => nodes.map(node => node.value));
   expect(restoredTimes).toEqual(["10:00", "10:00"]);
 });
+
+
+test("повторный перенос занятия из карточки абонемента сохраняет исходные дату и время и последний перенос", async ({ page }) => {
+  const today = offsetDate(0);
+  const originalDate = offsetDate(-1);
+  const firstTransferDate = offsetDate(2);
+  const secondTransferDate = offsetDate(4);
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(originalDate + "T00:00:00").getDay()];
+  const schedule = [{ day, start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-repeat-transfer",
+      name: "Проверка повторного переноса",
+      status: "Активный",
+      days: [day],
+      frequency: 1,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: [{
+        id: "pw-repeat-transfer-package",
+        size: 8,
+        status: "Активный",
+        firstLessonDate: originalDate,
+        baseEndDate: offsetDate(39),
+        endDate: offsetDate(39),
+        schedule
+      }]
+    }],
+    lessons: [{
+      id: "pw-repeat-transfer-lesson",
+      studentId: "pw-repeat-transfer",
+      packageId: "pw-repeat-transfer-package",
+      date: originalDate,
+      start: "11:00",
+      end: "12:00",
+      originalDate,
+      originalStart: "11:00",
+      originalEnd: "12:00",
+      status: "Не отмечено"
+    }],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-repeat-transfer"]').click();
+
+  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Перенести на");
+  let transfer = page.locator('[data-package-transfer="pw-repeat-transfer-lesson"]');
+  await transfer.locator("[data-transfer-date]").fill(firstTransferDate);
+  await transfer.locator("[data-transfer-start]").fill("13:00");
+  await transfer.locator("[data-transfer-end]").fill("14:00");
+  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
+
+  await expect(page.locator('[data-package-status="pw-repeat-transfer-lesson"]')).toHaveValue("Перенести на");
+  transfer = page.locator('[data-package-transfer="pw-repeat-transfer-lesson"]');
+  await transfer.locator("[data-transfer-date]").fill(secondTransferDate);
+  await transfer.locator("[data-transfer-start]").fill("15:00");
+  await transfer.locator("[data-transfer-end]").fill("16:00");
+  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
+  expect(lesson).toMatchObject({
+    date: secondTransferDate,
+    start: "15:00",
+    end: "16:00",
+    originalDate,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Перенесено"
+  });
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
+  expect(lesson).toMatchObject({
+    date: secondTransferDate,
+    start: "15:00",
+    end: "16:00",
+    originalDate,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Перенесено"
+  });
+});
