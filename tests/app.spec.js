@@ -2625,3 +2625,75 @@ test("создание ученика не закрывает форму и не
   expect(saved.students.map(student => student.id)).toEqual(["valeria"]);
   expect(messages.some(message => message.includes("Не удалось сохранить изменения"))).toBe(true);
 });
+
+
+test("новый абонемент предупреждает о смене расписания и сохраняет новую версию с даты первого занятия", async ({ page }) => {
+  const firstDate = offsetDate(1);
+  const secondDate = offsetDate(4);
+  const dayLabels = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  const firstDay = dayLabels[new Date(firstDate + "T00:00:00").getDay()];
+  const secondDay = dayLabels[new Date(secondDate + "T00:00:00").getDay()];
+  const oldSchedule = [
+    { day: "Пн", start: "10:00", end: "11:00" },
+    { day: "Чт", start: "10:00", end: "11:00" }
+  ];
+  const newSchedule = [
+    { day: firstDay, start: "12:00", end: "13:00" },
+    { day: secondDay, start: "12:00", end: "13:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-package-schedule-version",
+      name: "Проверка версии расписания",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule: oldSchedule,
+      scheduleStartDate: offsetDate(-30),
+      historyStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule: oldSchedule }],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+
+  let warning = "";
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "confirm") warning = dialog.message();
+    await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-schedule-version"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await page.locator("#newPackageFirstDate").fill(firstDate);
+  const dayFields = page.locator("#packageScheduleEditor [data-package-day]");
+  await dayFields.nth(0).selectOption(firstDay);
+  await dayFields.nth(1).selectOption(secondDay);
+  await page.locator("#packageScheduleEditor [data-package-start]").fill("12:00");
+  await page.locator("#packageScheduleEditor [data-package-end]").fill("13:00");
+  await page.locator("#calculatePackageDates").click();
+  expect(warning).toContain("расписание в карточке ученика отличается");
+  expect(warning).toContain(firstDay);
+  await expect(page.locator("#saveNewPackage")).toBeEnabled();
+  await page.locator("#saveNewPackage").click();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-package-schedule-version");
+  expect(student.scheduleVersions).toEqual([
+    { from: offsetDate(-30), schedule: oldSchedule },
+    { from: firstDate, schedule: newSchedule }
+  ]);
+  expect(student.schedule).toEqual(newSchedule);
+  expect(student.scheduleStartDate).toBe(firstDate);
+  expect(saved.lessons.filter(item => item.studentId === student.id)).toHaveLength(8);
+  expect(saved.lessons.every(item => item.date >= firstDate)).toBe(true);
+});
