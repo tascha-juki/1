@@ -398,6 +398,7 @@ test("исторический абонемент сохраняет ручны�
       localStorage.setItem("__pwFixtureLoaded", "1");
     }
   }, fixture);
+  page.on("dialog", async dialog => { await dialog.accept(); });
 
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
