@@ -1371,3 +1371,44 @@ test("повторяющиеся дни расписания, нарушенны
     await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
   }
 });
+
+
+test("повторяющиеся идентификаторы учеников, абонементов и занятий выявляются до загрузки", async ({ page }) => {
+  const baseStudent = {
+    id: "duplicate-check-student", name: "Проверка идентификаторов", status: "Активный",
+    days: ["Пн"], frequency: 1, packageSize: 8,
+    schedule: [{ day: "Пн", start: "11:00", end: "12:00" }]
+  };
+  const cases = [
+    {
+      students: [{ ...baseStudent }, { ...baseStudent }], lessons: [],
+      expected: "повторяющиеся идентификаторы"
+    },
+    {
+      students: [{ ...baseStudent, packages: [
+        { id: "same-package", status: "Активный", size: 8 },
+        { id: "same-package", status: "Завершён", size: 8 }
+      ] }], lessons: [], expected: "некорректная запись"
+    },
+    {
+      students: [{ ...baseStudent }], lessons: [
+        { id: "same-lesson", studentId: baseStudent.id, date: "2026-02-02", start: "11:00", end: "12:00" },
+        { id: "same-lesson", studentId: baseStudent.id, date: "2026-02-09", start: "11:00", end: "12:00" }
+      ], expected: "повторяющиеся идентификаторы"
+    }
+  ];
+  for (const [index, item] of cases.entries()) {
+    const target = index === 0 ? page : await page.context().newPage();
+    const invalid = JSON.stringify({
+      version: 1, students: item.students, lessons: item.lessons, vacations: [],
+      workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+    });
+    await target.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+    let message = "";
+    target.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+    await target.goto("/");
+    expect(message).toContain(item.expected);
+    expect(await target.evaluate(() => localStorage.getItem("teacherCabinetDataV1"))).toBe(invalid);
+    await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+  }
+});
