@@ -1197,7 +1197,16 @@ test("перенос остатка исторического абонемен�
 test("занятие без обязательного времени выявляется до загрузки", async ({ page }) => {
   const invalid = JSON.stringify({
     version: 1,
-    students: [],
+    students: [{
+      id: "valeria",
+      name: "Валерия",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      packages: []
+    }],
     lessons: [{
       id: "broken-lesson",
       studentId: "valeria",
