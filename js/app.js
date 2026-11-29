@@ -6,6 +6,7 @@ import {initAccount} from "./account.js";
 import {loadAppData,resetAppData} from "./data.js";
 
 const dataLoad=loadAppData();
+let canInitialize=true;
 if(dataLoad.status==="recovery-required"){
  const backupMessage=dataLoad.backupSaved
   ?"Исходная запись сохранена в резервной копии браузера."
@@ -15,13 +16,14 @@ if(dataLoad.status==="recovery-required"){
  );
  if(!canStartClean){
   document.body.innerHTML='<main style="max-width:680px;margin:12vh auto;padding:32px;font:16px/1.6 Arial,sans-serif;color:#443b4d"><h1>Не удалось загрузить сохранённые данные</h1><p>'+dataLoad.message+'</p><p>'+backupMessage+'</p><p>Не очищайте данные сайта. Перезагрузите страницу после восстановления данных или обратитесь за помощью.</p></main>';
-  throw new Error("Загрузка остановлена для защиты сохранённых данных.");
+  canInitialize=false;
  }
  if(!resetAppData()){
   document.body.innerHTML='<main style="max-width:680px;margin:12vh auto;padding:32px;font:16px/1.6 Arial,sans-serif;color:#443b4d"><h1>Не удалось начать работу</h1><p>Стартовые данные не удалось сохранить. Резервная копия исходной записи сохранена, если браузер позволил её создать.</p></main>';
-  throw new Error("Не удалось сохранить чистые стартовые данные.");
+  canInitialize=false;
  }
 }
+if(canInitialize){
 initNavigation();
 initStudents(openPage);
 initSchedule();
@@ -29,3 +31,4 @@ initSettings();
 initAccount();
 
 notifyVacationConflicts();
+}
