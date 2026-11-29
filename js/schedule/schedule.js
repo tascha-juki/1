@@ -261,16 +261,18 @@ export function initSchedule(){
   const lesson=lessonRecords.find(item=>item.id===activeLessonId);
   if(!lesson)return;
   const status=document.getElementById("lessonStatus").value;
+  const previous={...lesson};
   if(status==="Перенесено"){
    const date=document.getElementById("lessonNewDate").value;
    const start=document.getElementById("lessonNewStart").value;
    const end=document.getElementById("lessonNewEnd").value;
    if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
    if(hasScheduleConflict(lesson,date,start,end)){alert("В выбранные дату и время уже есть занятие или оно пересекается с другим уроком. Выберите другое время.");return}
+   if(!lesson.originalDate){lesson.originalDate=lesson.date;lesson.originalStart=lesson.start;lesson.originalEnd=lesson.end;}
    lesson.date=date;lesson.start=start;lesson.end=end;
   }
   lesson.status=status;
-  saveAppData();
+  if(!saveAppData())Object.assign(lesson,previous);
   closeLesson();
   renderSchedule();
  });
