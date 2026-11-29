@@ -190,7 +190,6 @@ export function hasScheduleConflict(lesson,date,start,end){
   if(student.id===lesson.studentId&&date===lesson.originalDate)continue;
   const slot=getScheduleForDate(student,date).find(item=>item.day===day);
   if(!slot)continue;
-  if(student.id===lesson.studentId)return true;
   if(start<slot.end&&end>slot.start)return true;
  }
  return lessonRecords.some(item=>item.id!==lesson.id&&item.date===date&&start<item.end&&end>item.start);
