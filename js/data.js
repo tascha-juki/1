@@ -98,12 +98,16 @@ export function applyVacationExtensions(){
     pkg.baseEndDate=formatLocalDate(base);
    }
    const first=parseLocalDate(pkg.firstLessonDate);
-   const end=parseLocalDate(pkg.baseEndDate);
-   if(!first||!end)return;
-   for(let cursor=new Date(first);cursor<=end;cursor.setDate(cursor.getDate()+1)){
-    if(isVacationDate(formatLocalDate(cursor)))end.setDate(end.getDate()+1);
+   const baseEnd=parseLocalDate(pkg.baseEndDate);
+   if(!first||!baseEnd||first>baseEnd)return;
+
+   let vacationDays=0;
+   for(let cursor=new Date(first);cursor<=baseEnd;cursor.setDate(cursor.getDate()+1)){
+    if(isVacationDate(formatLocalDate(cursor)))vacationDays++;
    }
-   end.setDate(end.getDate()+Math.max(0,Number(pkg.pauseExtensionDays)||0));
+
+   const end=new Date(baseEnd);
+   end.setDate(end.getDate()+vacationDays+Math.max(0,Number(pkg.pauseExtensionDays)||0));
    pkg.endDate=formatLocalDate(end);
   });
  });
