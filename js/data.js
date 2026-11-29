@@ -37,10 +37,13 @@ function isValidTime(value){
 }
 
 function isValidSchedule(schedule){
- return Array.isArray(schedule)&&schedule.every(slot=>
-  slot&&typeof slot==="object"&&!Array.isArray(slot)&&
-  weekdays.includes(slot.day)&&isValidTime(slot.start)&&isValidTime(slot.end)&&slot.start<slot.end
- );
+ if(!Array.isArray(schedule))return false;
+ const days=new Set();
+ return schedule.every(slot=>{
+  if(!slot||typeof slot!=="object"||Array.isArray(slot)||!weekdays.includes(slot.day)||days.has(slot.day)||!isValidTime(slot.start)||!isValidTime(slot.end)||slot.start>=slot.end)return false;
+  days.add(slot.day);
+  return true;
+ });
 }
 
 function isValidOptionalCount(value){
@@ -67,8 +70,9 @@ function validateSavedData(saved){
   if(student.packageSize!==undefined&&(!Number.isInteger(Number(student.packageSize))||Number(student.packageSize)<1))return true;
   if(student.packagePrice!==undefined&&!isValidOptionalPrice(student.packagePrice))return true;
   if(student.schedule!==undefined&&!isValidSchedule(student.schedule))return true;
-  if(student.scheduleVersions!==undefined&&(!Array.isArray(student.scheduleVersions)||student.scheduleVersions.some(version=>
-   !version||typeof version!=="object"||Array.isArray(version)||!isValidDateValue(version.from)||!isValidSchedule(version.schedule)
+  if(student.scheduleVersions!==undefined&&(!Array.isArray(student.scheduleVersions)||student.scheduleVersions.some((version,index,versions)=>
+   !version||typeof version!=="object"||Array.isArray(version)||!isValidDateValue(version.from)||!isValidSchedule(version.schedule)||
+   (index>0&&versions[index-1].from>=version.from)
   )))return true;
   if(student.packages!==undefined&&(!Array.isArray(student.packages)||student.packages.some(pkg=>{
    if(!pkg||typeof pkg!=="object"||Array.isArray(pkg)||typeof pkg.id!=="string"||typeof pkg.status!=="string"||!Number.isInteger(Number(pkg.size))||Number(pkg.size)<1)return true;
@@ -98,7 +102,7 @@ function validateSavedData(saved){
   !isValidTime(item.start)||!isValidTime(item.end)||item.start>=item.end||
   (item.originalDate!==undefined&&!isValidDateValue(item.originalDate))||
   (item.originalStart!==undefined&&!isValidTime(item.originalStart))||(item.originalEnd!==undefined&&!isValidTime(item.originalEnd))||
-  (item.status!==undefined&&typeof item.status!=="string")
+  (item.status!==undefined&&![ "Не отмечено","Проведено","Сгорело","Перенесено" ].includes(item.status))
  ))return "В истории занятий обнаружена некорректная запись.";
  if(saved.vacations?.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.from)||!isValidDateValue(item.to)||item.from>item.to))return "В списке отпусков обнаружена некорректная запись.";
  if(saved.workdays?.some(day=>!weekdays.includes(day))||new Set(saved.workdays||[]).size!==(saved.workdays||[]).length)return "В списке рабочих дней обнаружено неизвестное или повторяющееся значение.";
