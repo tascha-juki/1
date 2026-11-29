@@ -428,6 +428,7 @@ test("исторический абонемент сохраняет ручны�
   expect(pkg.completedCount).toBe(4);
   expect(pkg.burnedDates).toEqual(["2025-01-10"]);
   expect(pkg.transferRecords).toEqual([{ originalDate: "2025-01-13", actualDate: "2025-01-15" }]);
+  expect(pkg.transferredCount).toBeNull();
   expect(pkg.remainingLessons).toHaveLength(3);
   expect(saved.lessons).toHaveLength(0);
 
@@ -435,7 +436,6 @@ test("исторический абонемент сохраняет ручны�
   await page.locator("#packageHistoryList summary").click();
   await expect(page.locator("#packageHistoryList .historical-remaining-row")).toHaveCount(3);
 
-  await page.locator('[data-hist-remaining-status="historical-pw-historical-' + Date.now() + '"]').count().catch(() => {});
   const remainingStatus = page.locator("#packageHistoryList [data-hist-remaining-status]").first();
   await remainingStatus.selectOption("Перенести на");
   await page.locator("#packageHistoryList summary").click();
