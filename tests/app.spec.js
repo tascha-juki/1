@@ -1049,6 +1049,60 @@ test("повреждённая версия расписания внутри у
   await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
 });
 
+test("некорректный статус и несогласованные дни ученика выявляются до загрузки", async ({ page }) => {
+  const cases = [
+    {
+      id: "invalid-student-status",
+      student: {
+        id: "invalid-status",
+        name: "Проверка статуса",
+        status: "Удалён",
+        days: ["Пн"],
+        frequency: 1,
+        packageSize: 8,
+        schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+        packages: []
+      }
+    },
+    {
+      id: "invalid-student-days",
+      student: {
+        id: "invalid-days",
+        name: "Проверка дней",
+        status: "Активный",
+        days: ["Пн", "Пн"],
+        frequency: 2,
+        packageSize: 8,
+        schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+        packages: []
+      }
+    }
+  ];
+  for (const item of cases) {
+    const invalid = JSON.stringify({
+      version: 1,
+      students: [item.student],
+      lessons: [],
+      vacations: [],
+      workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+      packageOptions: [8, 12]
+    });
+    const target = item === cases[0] ? page : await page.context().newPage();
+    await target.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+    let message = "";
+    target.once("dialog", async dialog => { message = dialog.message(); await dialog.dismiss(); });
+    await target.goto("/");
+    expect(message).toContain("расписании или абонементе");
+    const storage = await target.evaluate(() => ({
+      current: localStorage.getItem("teacherCabinetDataV1"),
+      backup: localStorage.getItem("teacherCabinetDataV1.backup")
+    }));
+    expect(storage.current).toBe(invalid);
+    expect(storage.backup).toBe(invalid);
+    await expect(target.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+  }
+});
+
 test("отрицательные счётчики и стоимость абонемента выявляются до загрузки", async ({ page }) => {
   const invalid = JSON.stringify({
     version: 1,
