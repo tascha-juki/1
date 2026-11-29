@@ -330,6 +330,8 @@ function saveStudentSchedule(){
  currentStudent.days=schedule.map(item=>item.day);
  currentStudent.frequency=schedule.length;
  currentStudent.scheduleStartDate=versions[versions.length-1].from;
+ currentStudent.scheduleRestorePending=false;
+ currentStudent.pauseScheduleSnapshot=[];
  currentStudent.historyStartDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate||versions[0].from;
  saveAppData();
  syncDayOptions(schedule);
