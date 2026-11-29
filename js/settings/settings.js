@@ -1,4 +1,4 @@
-import {themes,vacationPeriods,weekdays,selectedWorkdays,packageOptions,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js";
+import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js";
 import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
 function formatDate(value){return formatDisplayDate(value);}
@@ -9,9 +9,14 @@ function renderPackageOptions(){
  host.innerHTML=packageOptions.slice().sort((a,b)=>a-b).map(value=>'<span class="package-option-chip">'+value+' занятий'+(value===8||value===12?'<small>стандартный</small>':'<button type="button" data-remove-package-option="'+value+'" aria-label="Удалить вариант">×</button>')+'</span>').join("");
  host.querySelectorAll("[data-remove-package-option]").forEach(button=>button.addEventListener("click",()=>{
   const value=Number(button.dataset.removePackageOption);
+  const previous=packageOptions.slice();
   const index=packageOptions.indexOf(value);
   if(index>=0)packageOptions.splice(index,1);
-  saveAppData();renderPackageOptions();
+  if(!saveAppData()){
+   packageOptions.splice(0,packageOptions.length,...previous);
+   return;
+  }
+  renderPackageOptions();
  }));
 }
 
@@ -32,12 +37,17 @@ export function initSettings(){
   input.checked=selectedWorkdays.includes(input.dataset.workday);
   input.addEventListener("change",()=>{
    const day=input.dataset.workday;
+   const previous=selectedWorkdays.slice();
    if(!input.checked&&!selectedWorkdays.includes(day))return;
    if(!input.checked&&selectedWorkdays.length===1){input.checked=true;alert("Нужно оставить хотя бы один рабочий день.");return;}
    if(input.checked&&!selectedWorkdays.includes(day))selectedWorkdays.push(day);
    if(!input.checked){const index=selectedWorkdays.indexOf(day);if(index>=0)selectedWorkdays.splice(index,1);}
    selectedWorkdays.sort((a,b)=>weekdays.indexOf(a)-weekdays.indexOf(b));
-   saveAppData();
+   if(!saveAppData()){
+    selectedWorkdays.splice(0,selectedWorkdays.length,...previous);
+    input.checked=selectedWorkdays.includes(day);
+    return;
+   }
    refreshSchedule();
   });
  });
@@ -55,9 +65,18 @@ export function initSettings(){
    alert("Этот период пересекается с уже добавленным отпуском.");
    return;
   }
+  const previousVacations=vacationPeriods.map(item=>({...item}));
+  const previousPackageDates=studentRecords.flatMap(student=>(student.packages||[]).map(pkg=>({pkg,baseEndDate:pkg.baseEndDate,endDate:pkg.endDate})));
   vacationPeriods.push({from,to});
   applyVacationExtensions();
-  saveAppData();
+  if(!saveAppData()){
+   vacationPeriods.splice(0,vacationPeriods.length,...previousVacations);
+   previousPackageDates.forEach(({pkg,baseEndDate,endDate})=>{
+    if(baseEndDate===undefined)delete pkg.baseEndDate;else pkg.baseEndDate=baseEndDate;
+    if(endDate===undefined)delete pkg.endDate;else pkg.endDate=endDate;
+   });
+   return;
+  }
   renderVacations();
   refreshSchedule();
   notifyVacationConflicts();
@@ -69,7 +88,13 @@ export function initSettings(){
   const value=Number(input.value);
   if(!Number.isInteger(value)||value<1){alert("Введите целое число занятий больше нуля.");return;}
   if(packageOptions.includes(value)){alert("Такой вариант уже существует.");return;}
-  packageOptions.push(value);packageOptions.sort((a,b)=>a-b);saveAppData();input.value="";renderPackageOptions();
+  const previous=packageOptions.slice();
+  packageOptions.push(value);packageOptions.sort((a,b)=>a-b);
+  if(!saveAppData()){
+   packageOptions.splice(0,packageOptions.length,...previous);
+   return;
+  }
+  input.value="";renderPackageOptions();
  });
  renderVacations();
  renderPackageOptions();
