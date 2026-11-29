@@ -2367,3 +2367,50 @@ test("расчёт нового абонемента блокируется пр
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.students.find(item => item.id === "pw-package-owner").packages).toHaveLength(0);
 });
+
+
+test("сохранение нового абонемента не допускает отрицательную стоимость", async ({ page }) => {
+  const firstDate = offsetDate(1);
+  const schedule = [
+    { day: "Пн", start: "10:00", end: "11:00" },
+    { day: "Чт", start: "10:00", end: "11:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-negative-package-price",
+      name: "Проверка стоимости",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
+  }, fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-negative-package-price"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await page.locator("#newPackageFirstDate").fill(firstDate);
+  await page.locator("#calculatePackageDates").click();
+  await page.locator("#newPackagePrice").fill("-1");
+  await page.locator("#saveNewPackage").click();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-negative-package-price");
+  expect(student.packages[0].price).toBeGreaterThanOrEqual(0);
+});
