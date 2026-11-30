@@ -134,6 +134,7 @@ function validateSavedData(saved){
    if(pkg.id&&student.packages.filter(item=>item&&item.id===pkg.id).length>1)return true;
    if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))))return true;
    if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))))return true;
+   if(pkg.transferEvents!==undefined&&(!Array.isArray(pkg.transferEvents)||pkg.transferEvents.some(item=>!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!item.id.trim()||typeof item.lessonId!=="string"||!item.lessonId.trim()||(item.createdAt!==undefined&&!isValidDateValue(item.createdAt))||(item.affectedLessonIds!==undefined&&(!Array.isArray(item.affectedLessonIds)||item.affectedLessonIds.some(id=>typeof id!=="string"||!id.trim()))))))return true;
    if(pkg.remainingLessons&&new Set(pkg.remainingLessons.filter(item=>item&&typeof item.id==="string").map(item=>item.id)).size!==pkg.remainingLessons.filter(item=>item&&typeof item.id==="string").length)return true;
    if(pkg.remainingLessons!==undefined&&(!Array.isArray(pkg.remainingLessons)||pkg.remainingLessons.some(item=>{
     if(!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!["Осталось","Проведено","Сгорело","Перенести на"].includes(item.status))return true;
@@ -169,7 +170,8 @@ function validateSavedData(saved){
   !isValidTime(item.start)||!isValidTime(item.end)||item.start>=item.end||
   (item.originalDate!==undefined&&!isValidDateValue(item.originalDate))||
   (item.originalStart!==undefined&&!isValidTime(item.originalStart))||(item.originalEnd!==undefined&&!isValidTime(item.originalEnd))||((item.originalStart!==undefined||item.originalEnd!==undefined)&&(!isValidTime(item.originalStart)||!isValidTime(item.originalEnd)||item.originalStart>=item.originalEnd))||
-  (item.status!==undefined&&![ "Не отмечено","Проведено","Сгорело","Перенесено" ].includes(item.status))
+  (item.status!==undefined&&![ "Не отмечено","Проведено","Сгорело","Перенесено" ].includes(item.status))||
+  (item.transferEventId!==undefined&&(typeof item.transferEventId!=="string"||!item.transferEventId.trim()))
  ))return "В истории занятий обнаружена некорректная запись.";
  if(saved.vacations?.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.from)||!isValidDateValue(item.to)||item.from>item.to))return "В списке отпусков обнаружена некорректная запись.";
  if(saved.workdays?.some(day=>!weekdays.includes(day))||new Set(saved.workdays||[]).size!==(saved.workdays||[]).length)return "В списке рабочих дней обнаружено неизвестное или повторяющееся значение.";
