@@ -96,19 +96,29 @@ function renderProfilePackageOptions(selected){
 function renderScheduleEditor(schedule){
  const host=document.getElementById("studentScheduleEditor");
  host.innerHTML=schedule.map((slot,index)=>{
-  const options=weekdays.map(day=>'<option value="'+day+'" '+(slot.day===day?"selected":"")+'>'+day+'</option>').join("");
-  return '<div class="student-schedule-row"><select data-schedule-day aria-label="День занятия '+(index+1)+'">'+options+'</select><input type="time" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="time" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
+  const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice schedule-day-choice" data-schedule-day-choice="'+index+'" data-day="'+day+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button></div>').join("");
+  return '<div class="student-schedule-row"><div class="option-select-wrap schedule-day-picker"><button type="button" class="option-value-trigger schedule-day-trigger" data-schedule-day-trigger="'+index+'" style="background:'+optionColor("weekdays",slot.day)+'">'+slot.day+'</button><div class="option-menu schedule-day-menu" data-schedule-day-menu="'+index+'">'+options+'</div></div><input type="time" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="time" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
  }).join("");
- host.querySelectorAll("[data-schedule-day]").forEach(select=>select.addEventListener("change",()=>{
+ host.querySelectorAll("[data-schedule-day-trigger]").forEach(trigger=>trigger.addEventListener("click",()=>{
+  const picker=trigger.closest(".schedule-day-picker");
+  host.querySelectorAll(".schedule-day-picker.open").forEach(item=>{if(item!==picker)item.classList.remove("open");});
+  picker.classList.toggle("open");
+ }));
+ host.querySelectorAll("[data-schedule-day-choice]").forEach(choice=>choice.addEventListener("click",()=>{
+  const index=Number(choice.dataset.scheduleDayChoice),day=choice.dataset.day;
   const rows=readScheduleEditor(false);
-  if(new Set(rows.map(item=>item.day)).size!==rows.length){alert("Каждый день недели можно выбрать только один раз.");select.value=select.dataset.previousDay||rows[0].day;return}
+  if(rows.some((item,rowIndex)=>rowIndex!==index&&item.day===day)){alert("Каждый день недели можно выбрать только один раз.");return;}
+  rows[index].day=day;
+  renderScheduleEditor(rows);
   syncDayOptions(rows);
-  select.dataset.previousDay=select.value;
   currentStudent.days=rows.map(item=>item.day);
   currentStudent.frequency=rows.length;
   document.getElementById("profileFrequency").textContent=String(rows.length);
  }));
- host.querySelectorAll("[data-schedule-day]").forEach(select=>select.dataset.previousDay=select.value);
+ host.querySelectorAll("[data-schedule-day-menu]").forEach(menu=>{
+  const selected=schedule[Number(menu.dataset.scheduleDayMenu)]?.day;
+  menu.querySelectorAll("[data-schedule-day-choice]").forEach(choice=>choice.setAttribute("aria-pressed",String(choice.dataset.day===selected)));
+ });
 }
 
 function readScheduleEditor(validate=true){
