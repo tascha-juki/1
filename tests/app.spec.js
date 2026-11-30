@@ -2910,6 +2910,13 @@ test("карточка абонемента показывает все 12 за�
   const dateList = page.locator("#activePackageCard .package-date-list");
   await expect(dateList).toHaveCSS("max-height", "none");
   await expect(dateList).toHaveCSS("overflow-y", "visible");
+  const dotGrid = page.locator("#activePackageCard .package-lesson-grid");
+  await expect(dotGrid).toHaveCSS("grid-template-columns", /44px.*44px.*44px.*44px/);
+  await expect(dotGrid).toHaveCSS("justify-content", "space-between");
+  await expect(dateList.locator(".package-lesson-list")).toHaveCSS("grid-template-columns", /.+ .+/);
+  await expect(dateList.locator(".package-lesson-row")).toHaveCount(12);
+  await expect(dateList.locator('[data-package-index="1"] .package-lesson-number')).toHaveText("1");
+  await expect(dateList.locator('[data-package-index="12"] .package-lesson-number')).toHaveText("12");
 });
 
 test("перенос занятия в карточке абонемента сдвигает последующие занятия по расписанию и не меняет срок", async ({ page }) => {
@@ -2978,6 +2985,12 @@ test("перенос занятия в карточке абонемента с�
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-cascade"]').click();
+  const packageCard = page.locator("#activePackageCard");
+  await expect(packageCard.locator(".package-lesson-dot")).toHaveCount(8);
+  await expect(packageCard.locator(".package-lesson-row")).toHaveCount(8);
+  await expect(packageCard.locator(".package-lesson-grid")).toHaveCSS("grid-template-columns", /44px.*44px.*44px.*44px/);
+  await expect(packageCard.locator(".package-lesson-list")).toHaveCSS("grid-template-columns", /.+ .+/);
+  await expect(packageCard.locator('[data-package-index="8"] .package-lesson-number')).toHaveText("8");
   await page.locator('[data-package-status="pw-package-cascade-lesson-1"]').selectOption("Перенести на");
   const preview = page.locator('[data-transfer-preview="pw-package-cascade-lesson-1"]');
   await expect(preview).toBeVisible();
