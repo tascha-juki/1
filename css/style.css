@@ -931,3 +931,15 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card .profile-summary .student-days-menu .option-menu-row{padding:2px}
 #student-card .profile-summary .student-days-menu .option-choice{padding:3px}
 #student-card .profile-summary .profile-meta{grid-template-columns:112px minmax(0,1fr)}
+
+
+.student-list-status,.student-list-day{
+ display:inline-flex;
+ align-items:center;
+ padding:3px 7px;
+ border-radius:6px;
+ color:#40564a;
+ font-size:11px;
+ line-height:1.2;
+}
+.student-list-day{margin-right:3px}
