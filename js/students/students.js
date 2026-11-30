@@ -223,15 +223,15 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
 function buildPackageTransferPlan(pkg,lesson){
  const lessons=packageLessons(pkg).slice().sort((a,b)=>(a.originalDate||a.date).localeCompare(b.originalDate||b.date));
  const index=lessons.findIndex(item=>item.id===lesson.id);
- if(index<0)return null;
+ if(index<0){console.log("[TRANSFER_DEBUG] lesson not found",lesson.id,lessons.map(item=>item.id));return null;}
  const affected=lessons.slice(index).filter(item=>!["Проведено","Сгорело"].includes(item.status));
- if(!affected.length||affected[0].id!==lesson.id)return null;
+ if(!affected.length||affected[0].id!==lesson.id){console.log("[TRANSFER_DEBUG] affected sequence invalid",lesson.id,affected.map(item=>item.id),lessons.map(item=>({id:item.id,status:item.status})));return null;}
  const excludedLessonIds=affected.map(item=>item.id);
  const changes=[];
  let afterDate=lesson.date||lesson.originalDate;
  for(const item of affected){
   const slot=nextPackageScheduleSlot(pkg,afterDate,excludedLessonIds);
-  if(!slot)return null;
+  if(!slot){console.log("[TRANSFER_DEBUG] no slot",afterDate,getPackageEndDate(pkg),pkg.schedule,affected.map(item=>item.id));return null;}
   changes.push({lesson:item,...slot});
   afterDate=slot.date;
  }
