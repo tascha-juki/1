@@ -900,27 +900,56 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  accent-color:var(--accent);
 }
 #student-card .option-color-control{
- position:relative;
  display:inline-grid;
  place-items:center;
  flex:0 0 25px;
  width:25px;
  height:25px;
+ padding:0;
+ border:0;
+ border-radius:7px;
+ background:transparent;
  color:#aaa;
  font-size:13px;
  letter-spacing:1px;
  cursor:pointer;
 }
-#student-card .option-color-control input[type="color"]{
+#student-card .option-color-control:hover,
+#student-card .option-color-control[aria-expanded="true"]{background:#f3eef8;color:#765a91}
+#student-card .option-palette{
+ display:none;
+ grid-template-columns:repeat(5,24px);
+ gap:7px;
  position:absolute;
- inset:0;
- width:100%;
- height:100%;
+ z-index:40;
+ top:calc(100% + 3px);
+ right:4px;
+ padding:9px;
+ border:1px solid #eee9f2;
+ border-radius:11px;
+ background:#fff;
+ box-shadow:0 8px 22px rgba(58,43,76,.14);
+}
+#student-card .option-menu-row{position:relative}
+#student-card .option-menu-row.palette-open .option-palette{display:grid}
+#student-card .option-palette-swatch{
+ display:grid;
+ place-items:center;
+ width:24px;
+ height:24px;
  padding:0;
- border:0;
- opacity:0;
+ border:1px solid rgba(70,65,75,.12);
+ border-radius:50%;
+ color:#fff;
+ font-size:15px;
+ font-weight:700;
  cursor:pointer;
 }
+#student-card .option-palette-swatch[aria-pressed="true"]{
+ outline:2px solid #8e70ad;
+ outline-offset:2px;
+}
+#student-card .option-palette-swatch:focus-visible{outline:2px solid #765a91;outline-offset:3px}
 #student-card .student-days-menu{
  min-width:190px;
  width:210px;
