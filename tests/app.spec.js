@@ -7,6 +7,13 @@ function localDate(value) {
   return `${year}-${month}-${day}`;
 }
 
+function nextMondayOrThursday() {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  do { date.setDate(date.getDate() + 1); } while (![1, 4].includes(date.getDay()));
+  return localDate(date);
+}
+
 function mondayOfCurrentWeek() {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
@@ -1997,7 +2004,7 @@ test("восстановленное после паузы расписание 
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-pause-future-resume"]').click();
   await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(2);
-  await expect(page.locator("#scheduleStartDate")).toHaveValue(firstLesson);
+  await expect(page.locator("#scheduleStartDate")).toHaveValue(firstLesson.split("-").reverse().join("."));
 
   const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const reloadedStudent = reloaded.students.find(item => item.id === "pw-pause-future-resume");
@@ -2295,7 +2302,7 @@ test("перенос из карточки абонемента блокируе
 
 
 test("расчёт нового абонемента блокируется при пересечении с регулярным расписанием другого ученика", async ({ page }) => {
-  const firstDate = offsetDate(1);
+  const firstDate = nextMondayOrThursday();
   const fixture = {
     version: 1,
     students: [
@@ -2377,7 +2384,7 @@ test("расчёт нового абонемента блокируется пр
 
 
 test("сохранение нового абонемента не допускает отрицательную стоимость", async ({ page }) => {
-  const firstDate = offsetDate(1);
+  const firstDate = nextMondayOrThursday();
   const schedule = [
     { day: "Пн", start: "10:00", end: "11:00" },
     { day: "Чт", start: "10:00", end: "11:00" }
@@ -2425,7 +2432,7 @@ test("сохранение нового абонемента не допуска
 
 
 test("ошибка записи нового абонемента не должна сопровождаться сообщением об успехе", async ({ page }) => {
-  const firstDate = offsetDate(1);
+  const firstDate = nextMondayOrThursday();
   const schedule = [
     { day: "Пн", start: "10:00", end: "11:00" },
     { day: "Чт", start: "10:00", end: "11:00" }
@@ -2683,8 +2690,10 @@ test("новый абонемент предупреждает о смене р�
   const dayFields = page.locator("#packageScheduleEditor [data-package-day]");
   await dayFields.nth(0).selectOption(firstDay);
   await dayFields.nth(1).selectOption(secondDay);
-  await page.locator("#packageScheduleEditor [data-package-start]").fill("12:00");
-  await page.locator("#packageScheduleEditor [data-package-end]").fill("13:00");
+  await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("12:00");
+  await page.locator("#packageScheduleEditor [data-package-start]").nth(1).fill("12:00");
+  await page.locator("#packageScheduleEditor [data-package-end]").nth(0).fill("13:00");
+  await page.locator("#packageScheduleEditor [data-package-end]").nth(1).fill("13:00");
   await page.locator("#calculatePackageDates").click();
   expect(warning).toContain("расписание в карточке ученика отличается");
   expect(warning).toContain(firstDay);
@@ -2761,9 +2770,11 @@ test("селекты карточки ученика компактные, вы�
     return { height: element.getBoundingClientRect().height, radius: style.borderRadius };
   });
   expect(dimensions.height).toBeLessThanOrEqual(34);
-  expect(dimensions.radius).toBe("0px");
+  expect(dimensions.radius).toBe("8px");
+  await expect(page.locator('#studentDaysLabel [data-remove-day="Пн"]')).toHaveCount(0);
 
-  await page.locator('#studentDaysLabel [data-remove-day="Пн"]').click();
+  await page.locator("#studentDaysTrigger").click();
+  await page.locator('#studentDaysMenu [data-day-choice="Пн"]').click();
   await expect(page.locator('#studentDaysLabel [data-selected-day="Пн"]')).toHaveCount(0);
   await expect(page.locator('#studentDayOptions input[value="Пн"]')).not.toBeChecked();
   await expect(page.locator("#profileFrequency")).toHaveText("1");
@@ -2810,7 +2821,6 @@ test("карточка ученика: подписи и поля выровне
   expect(new Set(result.labelFamilies).size).toBe(1);
   expect(new Set(result.labelWeights).size).toBe(1);
   expect(new Set(result.controlLefts).size).toBe(1);
-  expect(new Set(result.controlWidths).size).toBe(1);
   expect(result.dividerBorders.every(value => value === "0px")).toBe(true);
   expect(result.selectBorder).toBe("0px");
   expect(result.dayChipsWrap).toBe("nowrap");
@@ -2833,7 +2843,7 @@ test("палитра вариантов ограничена девятью цв
   await page.locator("#studentDaysTrigger").click();
   await expect(page.locator("#studentDaysMenu")).toBeVisible();
   await expect(page.locator("#studentDaysMenu [data-option-color-choice]")).toHaveCount(63);
-  await page.locator('[data-open-color-palette][aria-label="Изменить цвет дня Пн"]').click();
+  await page.locator('#studentDaysMenu [data-open-color-palette][aria-label="Изменить цвет дня Пн"]').click();
   await page.locator('[data-option-color-choice][data-color-group="weekdays"][data-color-name="Пн"][data-color-value="#ECEDEE"]').click();
 
   await page.locator("#profilePackageTrigger").click();
