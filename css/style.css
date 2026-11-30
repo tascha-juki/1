@@ -1465,7 +1465,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  display:flex;
  align-items:center;
  gap:4px;
- min-width:0;
+ min-width:90px;
  max-width:100%;
  overflow:hidden;
  color:#315f91;
