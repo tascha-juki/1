@@ -277,3 +277,250 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 
 /* Lessons scheduled during teacher vacation */
 .lesson-card.vacation-conflict,.calendar-event.vacation-conflict{background:#fbe8ef;border-color:#efbfd0;color:#633b4b}
+
+
+
+/* Approved student-card visual refresh — presentation only */
+#student-card .student-layout{
+ grid-template-columns:minmax(0,1fr) 260px;
+ gap:16px;
+ align-items:start;
+}
+#student-card .student-profile-grid{
+ grid-template-columns:minmax(320px,.82fr) minmax(0,1.48fr);
+ gap:12px;
+ background:#f3f1f8;
+ padding:12px;
+ border-radius:16px;
+}
+#student-card .profile-left-column,
+#student-card .profile-right-column{min-width:0;gap:12px}
+#student-card .profile-summary{padding:16px}
+#student-card .compact-field{
+ grid-template-columns:105px minmax(0,1fr);
+ gap:8px;
+ padding:6px 0;
+}
+#student-card .compact-field .select,
+#student-card .student-days-wrap .multi-trigger,
+#student-card .profile-package-select,
+#student-card .price-input-wrap input{
+ min-height:34px;
+ border:1px solid var(--line);
+ border-radius:10px;
+ background:#fff;
+}
+#student-card .compact-field .select{
+ width:100%;
+ padding:6px 22px 6px 9px;
+ font-size:12px;
+}
+#student-card .student-days-wrap .multi-trigger{padding:6px 9px}
+#student-card .profile-meta{
+ grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+ gap:5px 8px;
+ border:0;
+ padding:7px 0 9px;
+}
+#student-card .profile-meta strong{text-align:right}
+#student-card .profile-package-select{
+ background:var(--soft);
+ border-color:var(--line);
+ color:var(--accent-dark);
+}
+#student-card .price-input-wrap{font-size:11px}
+#student-card .price-input-wrap input{padding:6px 8px}
+#student-card .schedule-rows-heading{
+ margin:7px 0 5px;
+ color:var(--text);
+ font-size:13px;
+ font-weight:700;
+}
+#student-card .student-schedule-editor{gap:6px}
+#student-card .student-schedule-row{
+ grid-template-columns:minmax(58px,.72fr) minmax(76px,1fr) 8px minmax(76px,1fr);
+ gap:5px;
+}
+#student-card .student-schedule-row select,
+#student-card .student-schedule-row input[type=time]{
+ min-height:34px;
+ padding:5px 6px;
+ border:1px solid var(--line);
+ border-radius:9px;
+ background:#fff;
+ font-size:11px;
+}
+#student-card .schedule-date-fields{gap:7px;margin-top:9px}
+#student-card .schedule-date-fields label{font-size:10px;line-height:1.35}
+#student-card .schedule-date-fields input{
+ min-height:34px;
+ padding:6px 7px;
+ border:1px solid var(--line);
+ border-radius:9px;
+ background:#fff;
+ font-size:11px;
+}
+#student-card .schedule-actions{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ gap:7px;
+ padding:9px 0 0;
+ border:0;
+}
+#student-card .schedule-actions .btn{
+ width:100%;
+ min-width:0;
+ min-height:38px;
+ padding:7px 6px;
+ border-radius:12px;
+ font-size:11px;
+ white-space:normal;
+}
+#student-card .profile-right-column .profile-notes-top{gap:12px}
+#student-card .profile-notes-top .profile-tile{min-height:112px}
+#student-card .active-package-tile{
+ margin:0;
+ background:linear-gradient(135deg,var(--soft),#e8f1f8);
+ border-color:var(--line);
+ border-radius:17px;
+ padding:17px;
+ gap:12px;
+}
+#student-card .active-package-subtitle,
+#student-card .package-price{color:var(--accent-dark)}
+#student-card .package-contents{
+ grid-template-columns:minmax(112px,.75fr) minmax(0,1fr);
+ gap:10px;
+}
+#student-card .package-lesson-grid{
+ grid-template-columns:repeat(4,27px);
+ gap:6px;
+}
+#student-card .package-lesson-dot{
+ width:27px;
+ height:27px;
+ font-size:10px;
+}
+#student-card .package-date-list,
+#student-card .package-lesson-list{
+ background:rgba(255,255,255,.88);
+ border:1px solid rgba(255,255,255,.75);
+ border-radius:11px;
+}
+#student-card .package-lesson-row select{
+ background:var(--soft);
+ border-color:var(--line);
+ color:var(--accent-dark);
+}
+#student-card .package-stat{border:1px solid rgba(255,255,255,.8)}
+#student-card .package-builder-wrap{background:#f3f1f8;border-radius:16px;padding:12px}
+#student-card .package-builder{
+ background:linear-gradient(135deg,var(--soft),#e8f1f8);
+ border-color:var(--line);
+}
+#student-card .package-builder-head label,
+#student-card .package-frequency-field{color:var(--accent-dark)}
+#student-card .package-builder-head input,
+#student-card .package-builder-head select,
+#student-card .package-frequency-field select{
+ border:1px solid var(--line);
+ border-radius:9px;
+}
+#student-card .package-builder-head .btn,
+#student-card .package-builder-actions .btn{border-radius:11px}
+#student-card .student-sidebar{
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ align-content:start;
+ gap:10px;
+ width:100%;
+ min-width:0;
+ padding-top:13px;
+}
+#student-card .student-sidebar > .student-back-button,
+#student-card .student-sidebar > .panel,
+#student-card .student-sidebar > .package-history-button{
+ width:100%;
+ min-width:0;
+ max-width:none;
+ margin:0;
+ box-sizing:border-box;
+}
+#student-card .student-back-button{
+ min-height:48px;
+ padding:12px 15px;
+ border:1px solid var(--line);
+ border-radius:15px;
+ background:#fff;
+ text-align:left;
+}
+#student-card .student-sidebar > .panel{
+ padding:13px;
+ border-radius:16px;
+}
+#student-card .student-sidebar .calendar-head{gap:8px}
+#student-card .student-sidebar .calendar-head span{
+ text-align:center;
+ text-transform:capitalize;
+ font-size:14px;
+}
+#student-card .student-sidebar .calendar-head button{
+ width:29px;
+ height:29px;
+ padding:0;
+ flex:none;
+ border-radius:9px;
+}
+#student-card #studentMiniCalendar{
+ grid-template-columns:repeat(7,minmax(0,1fr));
+ gap:2px;
+ margin-top:7px;
+}
+#student-card #studentMiniCalendar span{
+ min-width:0;
+ min-height:25px;
+ padding:4px 0;
+ display:grid;
+ place-items:center;
+ font-size:11px;
+}
+#student-card #studentMiniCalendar .today{
+ width:25px;
+ height:25px;
+ justify-self:center;
+ padding:0;
+}
+#student-card .package-history-button{
+ min-height:43px;
+ padding:10px 12px;
+ border:1px solid var(--line);
+ border-radius:22px;
+ background:var(--soft);
+ color:var(--accent-dark);
+ font-size:14px;
+ font-weight:600;
+}
+#student-card .student-sidebar .calendar-head,
+#student-card .student-sidebar .calendar-grid{width:100%}
+@media(max-width:1100px){
+ #student-card .student-layout{grid-template-columns:minmax(0,1fr)}
+ #student-card .student-sidebar{
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  padding-top:0;
+ }
+ #student-card .student-profile-grid{grid-template-columns:minmax(280px,.82fr) minmax(0,1.4fr)}
+}
+@media(max-width:760px){
+ #student-card .student-profile-grid{grid-template-columns:minmax(0,1fr)}
+ #student-card .profile-notes-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #student-card .package-contents{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #student-card .student-sidebar{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:520px){
+ #student-card .profile-notes-top{grid-template-columns:minmax(0,1fr)}
+ #student-card .package-contents{grid-template-columns:minmax(0,1fr)}
+ #student-card .schedule-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #student-card .schedule-actions .btn{font-size:10px}
+ #student-card .student-schedule-row{grid-template-columns:48px minmax(0,1fr) 7px minmax(0,1fr)}
+}
