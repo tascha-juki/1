@@ -313,7 +313,8 @@ test("пауза сохраняет расписание, продлевает �
   await page.locator('[data-student-id="pw-pause"]').click();
   await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(2);
 
-  await page.locator("#studentScheduleEditor .student-schedule-row").nth(1).locator("[data-schedule-day]").selectOption("Пт");
+  await page.locator("#studentScheduleEditor .student-schedule-row").nth(1).locator("[data-schedule-day-trigger]").click();
+  await page.locator("#studentScheduleEditor .student-schedule-row").nth(1).locator("[data-schedule-day-choice][data-day=\"Пт\"]").click();
   await page.locator("#saveStudentSchedule").click();
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   student = saved.students.find(item => item.id === "pw-pause");
@@ -1539,7 +1540,7 @@ test("заполнение истории пропускает занятия в
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-history-pause"]').click();
-  await page.locator("#historyStartDate").fill(offsetDate(-10));
+  await page.locator("#historyStartDate").fill(offsetDate(-10).split("-").reverse().join("."));
   await page.locator("#generateStudentHistory").click();
   const lessons = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")).lessons);
   expect(lessons.length).toBeGreaterThan(0);
@@ -1581,7 +1582,7 @@ test("история после паузы использует правильн
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-history-versioned-pause"]').click();
-  await page.locator("#historyStartDate").fill(oldStart);
+  await page.locator("#historyStartDate").fill(oldStart.split("-").reverse().join("."));
   await page.locator("#generateStudentHistory").click();
   const lessons = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")).lessons);
   const beforePause = lessons.filter(item => item.date < pauseStart);
@@ -1976,7 +1977,7 @@ test("восстановленное после паузы расписание 
   await page.locator('[data-student-id="pw-pause-future-resume"]').click();
   await page.locator("#studentStatus").selectOption("На паузе");
   await page.locator("#studentStatus").selectOption("Активный");
-  await expect(page.locator("#scheduleStartDate")).toHaveValue(firstLesson);
+  await expect(page.locator("#scheduleStartDate")).toHaveValue(firstLesson.split("-").reverse().join("."));
   await page.locator("#saveStudentSchedule").click();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -2069,7 +2070,7 @@ test("при начале паузы восстанавливается расп
   await page.locator("#studentStatus").selectOption("На паузе");
   await page.locator("#studentStatus").selectOption("Активный");
 
-  const restoredDays = await page.locator("#studentScheduleEditor [data-schedule-day]").evaluateAll(nodes => nodes.map(node => node.value));
+  const restoredDays = await page.locator("#studentScheduleEditor [data-schedule-day-trigger]").evaluateAll(nodes => nodes.map(node => node.dataset.selectedDay));
   expect(restoredDays).toEqual(["Пн", "Чт"]);
   const restoredTimes = await page.locator("#studentScheduleEditor [data-schedule-start]").evaluateAll(nodes => nodes.map(node => node.value));
   expect(restoredTimes).toEqual(["10:00", "10:00"]);
