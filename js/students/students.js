@@ -223,15 +223,15 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
 function buildPackageTransferPlan(pkg,lesson){
  const lessons=packageLessons(pkg).slice().sort((a,b)=>(a.originalDate||a.date).localeCompare(b.originalDate||b.date));
  const index=lessons.findIndex(item=>item.id===lesson.id);
- if(index<0){console.log("[TRANSFER_DEBUG] lesson not found",lesson.id,lessons.map(item=>item.id));return null;}
+ if(index<0)return null;
  const affected=lessons.slice(index).filter(item=>!["Проведено","Сгорело"].includes(item.status));
- if(!affected.length||affected[0].id!==lesson.id){console.log("[TRANSFER_DEBUG] affected sequence invalid",lesson.id,affected.map(item=>item.id),lessons.map(item=>({id:item.id,status:item.status})));return null;}
+ if(!affected.length||affected[0].id!==lesson.id)return null;
  const excludedLessonIds=affected.map(item=>item.id);
  const changes=[];
  let afterDate=lesson.date||lesson.originalDate;
  for(const item of affected){
   const slot=nextPackageScheduleSlot(pkg,afterDate,excludedLessonIds);
-  if(!slot){console.log("[TRANSFER_DEBUG] no slot",afterDate,getPackageEndDate(pkg),pkg.schedule,affected.map(item=>item.id));return null;}
+  if(!slot)return null;
   changes.push({lesson:item,...slot});
   afterDate=slot.date;
  }
@@ -360,7 +360,6 @@ function renderActivePackage(){
  }));
  host.querySelectorAll("[data-package-status]").forEach(select=>select.addEventListener("change",()=>{
   const lesson=lessonRecords.find(item=>item.id===select.dataset.packageStatus);
-  console.log("[STATUS_CHANGE_DEBUG]",select.dataset.packageStatus,select.value,!!lesson,lessonRecords.length);
   if(!lesson)return;
   if(select.value==="Перенести на"){
    const lessonList=packageLessons(pkg);
@@ -379,11 +378,9 @@ function renderActivePackage(){
    }
    pendingPackageTransfers.set(lesson.id,plan);
    const preview=host.querySelector('[data-transfer-preview="'+lesson.id+'"]');
-   console.log("[PREVIEW_DEBUG]",lesson.id,!!preview,host.querySelectorAll("[data-transfer-preview]").length);
    if(preview){
     preview.innerHTML='→ '+formatDisplayDate(plan[0].date)+' <button type="button" class="package-transfer-confirm" data-confirm-package-transfer="'+lesson.id+'">Подтвердить</button>';
     preview.hidden=false;
-    console.log("[PREVIEW_DEBUG_STATE]",preview.hidden,preview.outerHTML);
     preview.querySelector("[data-confirm-package-transfer]").addEventListener("click",()=>{
      const pending=pendingPackageTransfers.get(lesson.id);
      if(pending)commitPackageTransfer(pkg,lesson,pending);
