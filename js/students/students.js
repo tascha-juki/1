@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,packageOptions,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,packageOptions,optionColors,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js";
 
@@ -21,13 +21,47 @@ function renderStudentGroups(){
  host.querySelectorAll("[data-student-id]").forEach(button=>button.addEventListener("click",()=>showStudent(button.dataset.studentId)));
 }
 
+const statusOptions=["Активный","На паузе","Неактивный"];
+
+function optionColor(group,name){
+ return optionColors[group]?.[name]||"#eee7f5";
+}
+
+function syncStatusPicker(){
+ const select=document.getElementById("studentStatus");
+ const trigger=document.getElementById("studentStatusTrigger");
+ if(trigger&&select)trigger.textContent=select.value;
+}
+
+function renderStatusMenu(){
+ const menu=document.getElementById("studentStatusMenu");
+ if(!menu)return;
+ menu.innerHTML=statusOptions.map(name=>'<div class="option-menu-row"><button type="button" class="option-choice" data-status-choice="'+name+'"><span class="option-color-chip" style="background:'+optionColor("status",name)+'">'+name.toLowerCase()+'</span></button><label class="option-color-control" title="Изменить цвет"><input type="color" data-option-color data-color-group="status" data-color-name="'+name+'" value="'+optionColor("status",name)+'" aria-label="Цвет варианта '+name+'"><span>•••</span></label></div>').join("");
+}
+
+function renderDaysMenu(){
+ const menu=document.getElementById("studentDaysMenu");
+ if(!menu)return;
+ menu.innerHTML=weekdays.map(day=>'<div class="option-menu-row"><label class="option-choice day-option-choice"><input type="checkbox" value="'+day+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></label><label class="option-color-control" title="Изменить цвет"><input type="color" data-option-color data-color-group="weekdays" data-color-name="'+day+'" value="'+optionColor("weekdays",day)+'" aria-label="Цвет дня '+day+'"><span>•••</span></label></div>').join("");
+}
+
+function renderPackageMenu(){
+ const select=document.getElementById("profilePackageSize");
+ const menu=document.getElementById("profilePackageMenu");
+ const trigger=document.getElementById("profilePackageTrigger");
+ if(!select||!menu)return;
+ const values=[...select.options].map(option=>({value:option.value,label:option.textContent}));
+ menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'"><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><label class="option-color-control" title="Изменить цвет"><input type="color" data-option-color data-color-group="packages" data-color-name="'+item.value+'" value="'+optionColor("packages",item.value)+'" aria-label="Цвет варианта '+item.label+'"><span>•••</span></label></div>').join("");
+ if(trigger)trigger.textContent=values.find(item=>item.value===select.value)?.label||"8 занятий";
+}
+
 function syncDayOptions(schedule){
  const selected=new Set(schedule.map(item=>item.day));
- document.querySelectorAll("#studentDayOptions input").forEach(input=>input.checked=selected.has(input.value));
+ document.querySelectorAll('#studentDayOptions input[type="checkbox"]').forEach(input=>input.checked=selected.has(input.value));
  const label=document.getElementById("studentDaysLabel");
  if(label){
   const days=schedule.map(item=>item.day);
-  label.innerHTML=days.length?days.map(day=>'<span class="selected-day-chip" data-selected-day="'+day+'">'+day+' <span class="selected-day-remove" data-remove-day="'+day+'" aria-label="Убрать '+day+'">×</span></span>').join(""):'<span class="days-placeholder">Выбрать дни</span>';
+  label.innerHTML=days.length?days.map(day=>'<span class="selected-day-chip" data-selected-day="'+day+'" style="background:'+optionColor("weekdays",day)+'">'+day+' <span class="selected-day-remove" data-remove-day="'+day+'" aria-label="Убрать '+day+'">×</span></span>').join(""):'<span class="days-placeholder">Выбрать дни</span>';
  }
 }
 
@@ -37,6 +71,7 @@ function renderPackageSelect(id,selected){
  const values=[...new Set([...packageOptions,Number(selected)].filter(value=>Number.isInteger(value)&&value>0))].sort((a,b)=>a-b);
  select.innerHTML=values.map(value=>'<option value="'+value+'">'+value+' занятий</option>').join("");
  select.value=String(selected||8);
+ if(id==="profilePackageSize")renderPackageMenu();
 }
 
 function renderProfilePackageOptions(selected){
@@ -317,6 +352,8 @@ function showStudent(id){
  if(!currentStudent)return;
  document.getElementById("studentDetailName").textContent=(currentStudent.emoji?currentStudent.emoji+" ":"")+currentStudent.name;
  document.getElementById("studentStatus").value=currentStudent.status;
+ syncStatusPicker();
+ renderStatusMenu();
  const schedule=currentStudent.scheduleRestorePending?(currentStudent.pauseScheduleSnapshot||[]):(currentStudent.schedule||[]);
  syncDayOptions(schedule);
  renderScheduleEditor(schedule);
@@ -838,21 +875,55 @@ export function initStudents(openPage){
   renderStudentGroups();closeStudentModal();refreshSchedule();
  });
  document.getElementById("backStudents").addEventListener("click",()=>openPage("students"));
+ document.getElementById("studentStatusTrigger").addEventListener("click",()=>document.getElementById("studentStatusPicker").classList.toggle("open"));
+ document.getElementById("studentStatusMenu").addEventListener("click",event=>{
+  const choice=event.target.closest("[data-status-choice]");
+  if(!choice)return;
+  const select=document.getElementById("studentStatus");
+  select.value=choice.dataset.statusChoice;
+  select.dispatchEvent(new Event("change",{bubbles:true}));
+  document.getElementById("studentStatusPicker").classList.remove("open");
+  syncStatusPicker();
+ });
+ renderDaysMenu();
+ renderStatusMenu();
  document.getElementById("studentDaysTrigger").addEventListener("click",event=>{
   const remove=event.target.closest("[data-remove-day]");
   if(remove){
-   event.preventDefault();
-   event.stopPropagation();
-   const input=document.querySelector('#studentDayOptions input[value="'+remove.dataset.removeDay+'"]');
+   event.preventDefault();event.stopPropagation();
+   const input=document.querySelector('#studentDayOptions input[type="checkbox"][value="'+remove.dataset.removeDay+'"]');
    if(input){input.checked=false;input.dispatchEvent(new Event("change",{bubbles:true}))}
    return;
   }
   document.getElementById("studentDayOptions").classList.toggle("open");
  });
- document.addEventListener("click",event=>{const wrap=document.getElementById("studentDayOptions");if(wrap&&!wrap.contains(event.target))wrap.classList.remove("open")});
+ document.getElementById("profilePackageTrigger").addEventListener("click",()=>document.getElementById("profilePackagePicker").classList.toggle("open"));
+ document.getElementById("profilePackageMenu").addEventListener("click",event=>{
+  const choice=event.target.closest("[data-package-choice]");
+  if(!choice)return;
+  const select=document.getElementById("profilePackageSize");
+  select.value=choice.dataset.packageChoice;
+  select.dispatchEvent(new Event("change",{bubbles:true}));
+  document.getElementById("profilePackagePicker").classList.remove("open");
+  renderPackageMenu();
+ });
+ document.getElementById("student-card").addEventListener("input",event=>{
+  const picker=event.target.closest("[data-option-color]");
+  if(!picker)return;
+  const {colorGroup,colorName}=picker.dataset;
+  optionColors[colorGroup][colorName]=picker.value;
+  if(!saveAppData()){renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));return;}
+  renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));
+ });
+ document.addEventListener("click",event=>{
+  ["studentStatusPicker","studentDayOptions","profilePackagePicker"].forEach(id=>{
+   const wrap=document.getElementById(id);
+   if(wrap&&!wrap.contains(event.target))wrap.classList.remove("open");
+  });
+ });
  document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
  document.getElementById("generateStudentHistory").addEventListener("click",fillStudentHistory);
- document.getElementById("studentStatus").addEventListener("change",event=>changeStudentStatus(event.target.value));
+ document.getElementById("studentStatus").addEventListener("change",event=>{changeStudentStatus(event.target.value);syncStatusPicker();});
  document.getElementById("studentDayOptions").addEventListener("change",()=>{
   const selected=[...document.querySelectorAll("#studentDayOptions input:checked")].map(input=>input.value);
   const existing=readScheduleEditor(false);
@@ -883,7 +954,7 @@ export function initStudents(openPage){
   if(!saveAppData()){
    const active=getActivePackage();event.target.value=String(active?.size||currentStudent.packageSize||8);
   }
-  renderActivePackage();renderStudentGroups();
+  renderActivePackage();renderStudentGroups();renderPackageMenu();
  });
  document.getElementById("profilePackagePrice").addEventListener("change",event=>{
   const value=event.target.value;const price=value===""?null:Number(value);
