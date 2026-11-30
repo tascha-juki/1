@@ -293,13 +293,24 @@ function commitPackageTransfer(pkg,lesson,plan){
  refreshSchedule();
 }
 
+function renderPackageStatusPicker(item,selected,statusClass){
+ const options=[
+  {value:"Проведено",label:"Проведено",color:packageStatusColor("Проведено")},
+  {value:"Запланировано",label:"Запланировано",color:packageStatusColor("Запланировано")},
+  {value:"Сгорело",label:"Сгорело",color:packageStatusColor("Сгорело")},
+  {value:"Перенести на",label:"Перенесено",color:packageStatusColor("Перенесено")}
+ ];
+ const display=options.find(option=>option.value===selected)||options[1];
+ return '<div class="option-select-wrap package-status-picker"><select class="option-native-select package-status-select '+statusClass+'" data-package-status="'+item.id+'" aria-label="Статус занятия '+item.id+'">'+options.map(option=>'<option value="'+option.value+'" '+(selected===option.value?'selected':'')+'>'+option.label+'</option>').join('')+'</select><button type="button" class="option-value-trigger package-status-trigger" data-package-status-trigger style="background:'+display.color+'">'+display.label+'</button><div class="option-menu package-status-menu">'+options.map(option=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-status-choice="'+option.value+'"><span class="option-color-chip" style="background:'+option.color+'">'+option.label+'</span></button></div>').join('')+'</div></div>';
+}
+
 function renderActivePackage(){
  const host=document.getElementById("activePackageCard");
  if(!host||!currentStudent)return;
  pendingPackageTransfers.clear();
  const pkg=getActivePackage();
  if(!pkg){
-  host.innerHTML='<div class="active-package-heading"><h3>Действующего абонемента нет</h3></div><p class="package-empty">Добавьте абонемент и активируйте его, когда он будет готов к использованию.</p>';
+  host.innerHTML='<div class="active-package-heading"><div><h3>Действующего абонемента нет</h3></div></div><p class="package-empty">Добавьте абонемент и активируйте его, когда он будет готов к использованию.</p>';
   document.getElementById("profilePackageSize").value=String(currentStudent.packageSize||8);
   formatProfilePackagePrice(currentStudent.packagePrice);
   return;
@@ -322,12 +333,31 @@ function renderActivePackage(){
   const selected=moved?"Перенести на":item.status==="Проведено"?"Проведено":item.status==="Сгорело"?"Сгорело":"Запланировано";
   const currentDate='<span class="package-lesson-moved-date" data-transfer-preview="'+item.id+'" '+(hasMovedDate?"":'hidden')+'>'+(hasMovedDate?formatDisplayDate(item.date):"")+'</span>';
   const statusClass=moved?"moved":selected==="Проведено"?"done":selected==="Сгорело"?"burned":"planned";
-  return '<div class="package-lesson-row" data-package-row="'+item.id+'" data-package-index="'+(index+1)+'"><span class="package-lesson-number">'+(index+1)+'</span><div class="package-lesson-date"><strong>'+formatDisplayDate(originalDate)+'</strong></div><div class="package-lesson-status"><select class="package-status-select '+statusClass+'" data-package-status="'+item.id+'" style="background-color:'+packageStatusColor(moved?"Перенесено":selected)+'"><option value="Проведено" '+(selected==="Проведено"?"selected":"")+'>Проведено</option><option value="Запланировано" '+(selected==="Запланировано"?"selected":"")+'>Запланировано</option><option value="Сгорело" '+(selected==="Сгорело"?"selected":"")+'>Сгорело</option><option value="Перенести на" '+(selected==="Перенести на"?"selected":"")+'>Перенесено</option></select>'+currentDate+'</div></div>';
+  return '<div class="package-lesson-row" data-package-row="'+item.id+'" data-package-index="'+(index+1)+'"><span class="package-lesson-number">'+(index+1)+'.</span><div class="package-lesson-date"><strong>'+formatDisplayDate(originalDate)+'</strong></div><div class="package-lesson-status">'+renderPackageStatusPicker(item,selected,statusClass)+currentDate+'</div></div>';
  }).join("")+'</div>':'<span>Даты занятий пока не рассчитаны.</span>';
  host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents package-size-'+Number(pkg.size)+'"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
  renderProfilePackageOptions(pkg.size);
  formatProfilePackagePrice(pkg.price);
  host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
+ host.querySelectorAll("[data-package-status-trigger]").forEach(trigger=>trigger.addEventListener("click",()=>{
+  const picker=trigger.closest(".package-status-picker");
+  host.querySelectorAll(".package-status-picker.open").forEach(item=>{if(item!==picker)item.classList.remove("open");});
+  picker.classList.toggle("open");
+ }));
+ host.querySelectorAll("[data-package-status-choice]").forEach(choice=>choice.addEventListener("click",()=>{
+  const picker=choice.closest(".package-status-picker");
+  const select=picker?.querySelector("[data-package-status]");
+  if(!select)return;
+  select.value=choice.dataset.packageStatusChoice;
+  const selectedOption=choice.querySelector(".option-color-chip");
+  const trigger=picker.querySelector("[data-package-status-trigger]");
+  if(trigger&&selectedOption){
+   trigger.textContent=selectedOption.textContent;
+   trigger.style.backgroundColor=selectedOption.style.backgroundColor;
+  }
+  picker.classList.remove("open");
+  select.dispatchEvent(new Event("change",{bubbles:true}));
+ }));
  host.querySelectorAll("[data-package-status]").forEach(select=>select.addEventListener("change",()=>{
   const lesson=lessonRecords.find(item=>item.id===select.dataset.packageStatus);
   if(!lesson)return;
@@ -356,7 +386,6 @@ function renderActivePackage(){
      if(pending)commitPackageTransfer(pkg,lesson,pending);
     });
    }
-   select.style.backgroundColor=packageStatusColor("Перенесено");
    return;
   }
   pendingPackageTransfers.delete(lesson.id);
