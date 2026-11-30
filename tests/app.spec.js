@@ -2785,10 +2785,10 @@ test("карточка ученика: подписи и поля выровне
       root.querySelector(".profile-meta > span:nth-of-type(3)")
     ];
     const controls = [
-      root.querySelector("#studentStatus"),
+      root.querySelector("#studentStatusTrigger"),
       root.querySelector("#studentDayOptions"),
-      root.querySelector("#profilePackageSize"),
-      root.querySelector("#profilePackagePrice")
+      root.querySelector("#profilePackageTrigger"),
+      root.querySelector(".price-input-wrap")
     ];
     return {
       labelSizes: labels.map(el => getComputedStyle(el).fontSize),
