@@ -7,6 +7,7 @@ let navigateToPage;
 let calculatedPackageDates=[];
 let packageScheduleDraft=[];
 let activationPromptedFor=null;
+let pendingPackageTransfers=new Map();
 
 function renderStudentGroups(){
  const host=document.getElementById("studentsAll");
@@ -189,9 +190,112 @@ function getActivePackage(){
  return packages.find(item=>item.status==="Активный")||(!currentStudent.packages?.length?packages[0]:null);
 }
 
+function getPackageEndDate(pkg){
+ if(pkg.endDate)return pkg.endDate;
+ if(!pkg.firstLessonDate)return "";
+ const date=parseLocalDate(pkg.firstLessonDate);
+ if(!date)return "";
+ date.setDate(date.getDate()+39);
+ return formatLocalDate(date);
+}
+
+function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
+ const endDate=getPackageEndDate(pkg);
+ if(!endDate||!Array.isArray(pkg.schedule)||!pkg.schedule.length)return null;
+ const cursor=parseLocalDate(afterDate);
+ if(!cursor)return null;
+ const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+ for(let guard=0;guard<370;guard++){
+  cursor.setDate(cursor.getDate()+1);
+  const date=formatLocalDate(cursor);
+  if(date>endDate)return null;
+  const day=dayLabels[cursor.getDay()];
+  const slot=pkg.schedule.find(item=>item.day===day);
+  if(!slot||!slot.start||!slot.end||isVacationDate(date))continue;
+  const probe={id:"package-transfer-probe",studentId:currentStudent.id,originalDate:date};
+  if(hasScheduleConflict(probe,date,slot.start,slot.end,{ignoreStudentScheduleId:currentStudent.id,excludeLessonIds}))continue;
+  return {date,start:slot.start,end:slot.end};
+ }
+ return null;
+}
+
+function buildPackageTransferPlan(pkg,lesson){
+ const lessons=packageLessons(pkg).slice().sort((a,b)=>(a.originalDate||a.date).localeCompare(b.originalDate||b.date));
+ const index=lessons.findIndex(item=>item.id===lesson.id);
+ if(index<0)return null;
+ const affected=lessons.slice(index).filter(item=>!["Проведено","Сгорело"].includes(item.status));
+ if(!affected.length||affected[0].id!==lesson.id)return null;
+ const excludedLessonIds=affected.map(item=>item.id);
+ const changes=[];
+ let afterDate=lesson.date||lesson.originalDate;
+ for(const item of affected){
+  const slot=nextPackageScheduleSlot(pkg,afterDate,excludedLessonIds);
+  if(!slot)return null;
+  changes.push({lesson:item,...slot});
+  afterDate=slot.date;
+ }
+ return changes;
+}
+
+function packageTransferLimit(pkg){
+ return Number(pkg.size)===8?1:Number(pkg.size)===12?2:0;
+}
+
+function packageTransferCount(pkg,lessons){
+ const events=Array.isArray(pkg.transferEvents)?pkg.transferEvents:[];
+ const eventLessonIds=new Set(events.map(item=>item.lessonId));
+ const legacyMoved=lessons.filter(item=>item.status==="Перенесено"&&!item.transferEventId&&!eventLessonIds.has(item.id)).length;
+ return events.length+legacyMoved;
+}
+
+function packageStatusColor(status){
+ if(status==="Проведено")return "#d8edda";
+ if(status==="Сгорело")return "#f8d7d7";
+ if(status==="Перенесено"||status==="Перенести на")return "#dce9f8";
+ return "#eee7f5";
+}
+
+function commitPackageTransfer(pkg,lesson,plan){
+ const lessons=packageLessons(pkg);
+ const limit=packageTransferLimit(pkg);
+ const events=Array.isArray(pkg.transferEvents)?pkg.transferEvents:[];
+ const existingEvent=events.find(item=>item.lessonId===lesson.id);
+ const count=packageTransferCount(pkg,lessons);
+ if(limit&&!existingEvent&&count>=limit){
+  alert("Лимит переносов для этого абонемента исчерпан.");
+  renderActivePackage();
+  return;
+ }
+ const snapshots=plan.map(item=>({lesson:item.lesson,values:{...item.lesson}}));
+ const previousEvents=JSON.parse(JSON.stringify(events));
+ pkg.transferEvents=events;
+ const event=existingEvent||{id:"transfer-"+lesson.id+"-"+Date.now(),lessonId:lesson.id,createdAt:formatLocalDate(new Date())};
+ if(!existingEvent)pkg.transferEvents.push(event);
+ event.affectedLessonIds=plan.map(item=>item.lesson.id);
+ plan.forEach(item=>{
+  const target=item.lesson;
+  if(!target.originalDate){target.originalDate=target.date;target.originalStart=target.start;target.originalEnd=target.end;}
+  target.date=item.date;
+  target.start=item.start;
+  target.end=item.end;
+  target.status="Перенесено";
+  target.transferEventId=event.id;
+ });
+ if(!saveAppData()){
+  snapshots.forEach(({lesson:target,values})=>{Object.keys(target).forEach(key=>delete target[key]);Object.assign(target,values);});
+  pkg.transferEvents=previousEvents;
+  renderActivePackage();
+  refreshSchedule();
+  return;
+ }
+ renderActivePackage();
+ refreshSchedule();
+}
+
 function renderActivePackage(){
  const host=document.getElementById("activePackageCard");
  if(!host||!currentStudent)return;
+ pendingPackageTransfers.clear();
  const pkg=getActivePackage();
  if(!pkg){
   host.innerHTML='<div class="active-package-heading"><h3>Действующего абонемента нет</h3></div><p class="package-empty">Добавьте абонемент и активируйте его, когда он будет готов к использованию.</p>';
@@ -202,7 +306,8 @@ function renderActivePackage(){
  const counts=packageCounts(pkg);
  const lessons=counts.lessons.slice().sort((a,b)=>(a.originalDate||a.date).localeCompare(b.originalDate||b.date));
  const price=pkg.price===null||pkg.price===""||pkg.price===undefined?"Не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.";
- const period=pkg.firstLessonDate?(formatDisplayDate(pkg.firstLessonDate)+(pkg.endDate?" — "+formatDisplayDate(pkg.endDate):"")):"Дата начала не указана";
+ const endDate=getPackageEndDate(pkg);
+ const period=pkg.firstLessonDate?(formatDisplayDate(pkg.firstLessonDate)+(endDate?" — "+formatDisplayDate(endDate):"")):"Дата начала не указана";
  const dots=Array.from({length:Number(pkg.size)||0},(_,index)=>{
   const lesson=lessons[index];
   const status=lesson?lesson.status:"Не отмечено";
@@ -212,13 +317,12 @@ function renderActivePackage(){
  const dateList=lessons.length?'<div class="package-lesson-list">'+lessons.map(item=>{
   const originalDate=item.originalDate||item.date;
   const moved=item.status==="Перенесено";
-  const hasMovedDate=!!item.originalDate&&(item.date!==item.originalDate||item.start!==item.originalStart||item.end!==item.originalEnd);
   const selected=moved?"Перенести на":item.status==="Проведено"?"Проведено":item.status==="Сгорело"?"Сгорело":"Запланировано";
-  const currentDate=formatDisplayDate(item.date||originalDate);
-  const transferFields='<div class="package-transfer-fields" data-package-transfer="'+item.id+'" '+(moved?"":"hidden")+'><label>Новая дата<input type="date" data-transfer-date value="'+(item.date||originalDate)+'"></label><label>Начало<input type="time" data-transfer-start value="'+(item.start||item.originalStart||"")+'"></label><label>Окончание<input type="time" data-transfer-end value="'+(item.end||item.originalEnd||"")+'"></label><button type="button" class="btn" data-save-transfer="'+item.id+'">Сохранить перенос</button></div>';
-  return '<div class="package-lesson-row" data-package-row="'+item.id+'"><div class="package-lesson-date"><strong>'+formatDisplayDate(originalDate)+'</strong>'+(hasMovedDate?'<span>→ '+currentDate+' · '+item.start+'–'+item.end+'</span>':'')+'</div><select data-package-status="'+item.id+'"><option value="Проведено" '+(selected==="Проведено"?"selected":"")+'>Проведено</option><option value="Запланировано" '+(selected==="Запланировано"?"selected":"")+'>Запланировано</option><option value="Сгорело" '+(selected==="Сгорело"?"selected":"")+'>Сгорело</option><option value="Перенести на" '+(selected==="Перенести на"?"selected":"")+'>Перенести на</option></select>'+transferFields+'</div>';
+  const currentDate=moved&&item.date!==originalDate?'<span class="package-lesson-moved-date">'+formatDisplayDate(item.date)+'</span>': '<span class="package-lesson-moved-date" data-transfer-preview="'+item.id+'" hidden></span>';
+  const statusClass=moved?"moved":selected==="Проведено"?"done":selected==="Сгорело"?"burned":"planned";
+  return '<div class="package-lesson-row" data-package-row="'+item.id+'"><div class="package-lesson-date"><strong>'+formatDisplayDate(originalDate)+'</strong></div><select class="package-status-select '+statusClass+'" data-package-status="'+item.id+'" style="background-color:'+packageStatusColor(moved?"Перенесено":selected)+'"><option value="Проведено" '+(selected==="Проведено"?"selected":"")+'>Проведено</option><option value="Запланировано" '+(selected==="Запланировано"?"selected":"")+'>Запланировано</option><option value="Сгорело" '+(selected==="Сгорело"?"selected":"")+'>Сгорело</option><option value="Перенести на" '+(selected==="Перенести на"?"selected":"")+'>Перенесено</option></select>'+currentDate+'</div>';
  }).join("")+'</div>':'<span>Даты занятий пока не рассчитаны.</span>';
- host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
+ host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents package-size-'+Number(pkg.size)+'"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
  renderProfilePackageOptions(pkg.size);
  formatProfilePackagePrice(pkg.price);
  host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
@@ -226,36 +330,41 @@ function renderActivePackage(){
   const lesson=lessonRecords.find(item=>item.id===select.dataset.packageStatus);
   if(!lesson)return;
   if(select.value==="Перенести на"){
-   const fields=host.querySelector('[data-package-transfer="'+lesson.id+'"]');
-   if(fields)fields.hidden=false;
+   const lessonList=packageLessons(pkg);
+   const limit=packageTransferLimit(pkg);
+   const existing=(pkg.transferEvents||[]).some(item=>item.lessonId===lesson.id);
+   if(limit&&!existing&&packageTransferCount(pkg,lessonList)>=limit){
+    alert("Лимит переносов для этого абонемента исчерпан.");
+    renderActivePackage();
+    return;
+   }
+   const plan=buildPackageTransferPlan(pkg,lesson);
+   if(!plan){
+    alert("Нельзя перенести занятие: до окончания абонемента нет подходящей свободной даты по расписанию.");
+    renderActivePackage();
+    return;
+   }
+   pendingPackageTransfers.set(lesson.id,plan);
+   const preview=host.querySelector('[data-transfer-preview="'+lesson.id+'"]');
+   if(preview){
+    preview.innerHTML='→ '+formatDisplayDate(plan[0].date)+' <button type="button" class="package-transfer-confirm" data-confirm-package-transfer="'+lesson.id+'">Подтвердить</button>';
+    preview.hidden=false;
+    preview.querySelector("[data-confirm-package-transfer]").addEventListener("click",()=>{
+     const pending=pendingPackageTransfers.get(lesson.id);
+     if(pending)commitPackageTransfer(pkg,lesson,pending);
+    });
+   }
+   select.style.backgroundColor=packageStatusColor("Перенесено");
    return;
   }
+  pendingPackageTransfers.delete(lesson.id);
   const previous={...lesson};
   lesson.status=select.value==="Запланировано"?"Не отмечено":select.value;
   if(!saveAppData())Object.assign(lesson,previous);
   renderActivePackage();
   refreshSchedule();
  }));
- host.querySelectorAll("[data-save-transfer]").forEach(button=>button.addEventListener("click",()=>{
-  const lesson=lessonRecords.find(item=>item.id===button.dataset.saveTransfer);
-  const fields=host.querySelector('[data-package-transfer="'+button.dataset.saveTransfer+'"]');
-  if(!lesson||!fields)return;
-  const date=fields.querySelector("[data-transfer-date]").value;
-  const start=fields.querySelector("[data-transfer-start]").value;
-  const end=fields.querySelector("[data-transfer-end]").value;
-  if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
-  if(hasScheduleConflict(lesson,date,start,end)){alert("В выбранные дату и время уже есть занятие или оно пересекается с регулярным расписанием. Выберите другое время.");return}
-  const previous={...lesson};
-  if(!lesson.originalDate){lesson.originalDate=lesson.date;lesson.originalStart=lesson.start;lesson.originalEnd=lesson.end;}
-  lesson.date=date;lesson.start=start;lesson.end=end;lesson.status="Перенесено";
-  if(!saveAppData())Object.assign(lesson,previous);
-  renderActivePackage();
-  refreshSchedule();
- }));
 }
-
-const profilePanelKeys=["goals","features","diagnostics","experience"];
-
 function resizeStudentNotes(){
  document.querySelectorAll("#student-card .student-notes").forEach(field=>{
   field.style.height="auto";
