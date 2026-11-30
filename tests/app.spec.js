@@ -7,6 +7,12 @@ function localDate(value) {
   return `${year}-${month}-${day}`;
 }
 
+async function choosePackageStatus(page, lessonId, value) {
+  const picker = page.locator('[data-package-status="' + lessonId + '"]').locator("xpath=..");
+  await picker.locator("[data-package-status-trigger]").click();
+  await picker.locator('[data-package-status-choice="' + value + '"]').click();
+}
+
 function nextMonday() {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
@@ -330,7 +336,7 @@ test("пауза сохраняет расписание, продлевает �
   expect(student.scheduleVersions.at(-1).schedule.map(item => item.day)).toEqual(["Пн", "Пт"]);
   expect(student.scheduleRestorePending).toBe(false);
 
-  await page.locator('[data-package-status="pw-pause-lesson"]').selectOption("Перенести на");
+  await choosePackageStatus(page, "pw-pause-lesson", "Перенести на");
   const preview = page.locator('[data-transfer-preview="pw-pause-lesson"]');
   await expect(preview).toBeVisible();
   await preview.getByRole("button", { name: "Подтвердить" }).click();
@@ -428,7 +434,7 @@ test("перенос из карточки абонемента блокируе
     dialogMessage = dialog.message();
     await dialog.accept();
   });
-  await page.locator('[data-package-status="pw-transfer-lesson"]').selectOption("Перенести на");
+  await choosePackageStatus(page, "pw-transfer-lesson", "Перенести на");
   expect(dialogMessage).toContain("нет подходящей свободной даты");
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -602,7 +608,7 @@ test("изменение статуса занятия в абонементе �
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-status-sync"]').click();
-  await page.locator('#activePackageCard [data-package-status="pw-package-status-sync-lesson"]').selectOption("Сгорело");
+  await choosePackageStatus(page, "pw-package-status-sync-lesson", "Сгорело");
   await expect(page.locator('#activePackageCard .package-stat.burned strong')).toHaveText("1");
   await expect(page.locator('#activePackageCard .package-stat.remaining strong')).toHaveText("7");
   await page.getByRole("button", { name: "Главная страница" }).click();
@@ -2132,15 +2138,15 @@ test("повторный перенос занятия из карточки а�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
 
-  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Перенести на");
+  await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Перенести на");
   let preview = page.locator('[data-transfer-preview="pw-repeat-transfer-lesson"]');
   await expect(preview).toBeVisible();
   await preview.getByRole("button", { name: "Подтвердить" }).click();
 
   const secondMovedDate = new Date(originalDate + "T00:00:00");
   secondMovedDate.setDate(secondMovedDate.getDate() + 14);
-  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Запланировано");
-  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Перенести на");
+  await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Запланировано");
+  await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Перенести на");
   preview = page.locator('[data-transfer-preview="pw-repeat-transfer-lesson"]');
   await expect(preview).toBeVisible();
   await preview.getByRole("button", { name: "Подтвердить" }).click();
@@ -2172,12 +2178,12 @@ test("повторный перенос занятия из карточки а�
 
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
-  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Проведено");
+  await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Проведено");
   const row = page.locator('[data-package-row="pw-repeat-transfer-lesson"]');
   const actualDateText = new Date(localDate(secondMovedDate) + "T00:00:00").toLocaleDateString("ru-RU");
   await expect(row).toContainText(actualDateText);
   await expect(row).not.toContainText("→");
-  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Сгорело");
+  await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Сгорело");
   await expect(row).toContainText(actualDateText);
   await expect(row).not.toContainText("→");
 
@@ -2265,7 +2271,7 @@ test("перенос из карточки абонемента блокируе
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-overlap-owner"]').click();
-  await page.locator('[data-package-status="pw-overlap-moving"]').selectOption("Перенести на");
+  await choosePackageStatus(page, "pw-overlap-moving", "Перенести на");
   const preview = page.locator('[data-transfer-preview="pw-overlap-moving"]');
   await expect(preview).toBeVisible();
   await preview.getByRole("button", { name: "Подтвердить" }).click();
@@ -2576,9 +2582,9 @@ test("изменения статуса и переноса урока отка�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-lesson-save-rollback"]').click();
   const status = page.locator('[data-package-status="pw-lesson-save-rollback-item"]');
-  await status.selectOption("Сгорело");
+  await choosePackageStatus(page, "pw-lesson-save-rollback-item", "Сгорело");
   await expect(status).toHaveValue("Запланировано");
-  await status.selectOption("Перенести на");
+  await choosePackageStatus(page, "pw-lesson-save-rollback-item", "Перенести на");
   const preview = page.locator('[data-transfer-preview="pw-lesson-save-rollback-item"]');
   await expect(preview).toBeVisible();
   await preview.getByRole("button", { name: "Подтвердить" }).click();
@@ -2839,7 +2845,7 @@ test("палитра вариантов ограничена девятью цв
   await expect(page.locator("#studentStatusTrigger")).toHaveText("Активный");
 });
 
-test("карточка абонемента показывает все 12 занятий без внутренней прокрутки", async ({ page }) => {
+test("карточка абонемента показывает 12 занятий: два ряда кружков и две колонки дат", async ({ page }) => {
   const firstDate = nextMonday();
   const schedule = [
     { day: "Пн", start: "11:00", end: "12:00" },
