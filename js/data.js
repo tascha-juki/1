@@ -20,6 +20,11 @@ export const selectedWorkdays=["Пн","Вт","Ср","Чт","Пт"];
 export const lessonRecords=[];
 export const vacationPeriods=[];
 export const packageOptions=[8,12];
+export const optionColors={
+ status:{"Активный":"#d4ecd8","На паузе":"#fff0c8","Неактивный":"#f8d8dc"},
+ weekdays:{"Пн":"#fff0c8","Вт":"#f8d8e8","Ср":"#d4ecd8","Чт":"#d4ecd8","Пт":"#f8d8e8","Сб":"#dce8fb","Вс":"#e6def8"},
+ packages:{"8":"#eee7f5","12":"#eee7f5"}
+};
 export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
 
 const STORAGE_KEY="teacherCabinetDataV1";
@@ -46,11 +51,12 @@ function restoreLastSavedSnapshot(){
  vacationPeriods.splice(0,vacationPeriods.length,...cloneData(lastSavedSnapshot.vacations));
  selectedWorkdays.splice(0,selectedWorkdays.length,...lastSavedSnapshot.workdays);
  packageOptions.splice(0,packageOptions.length,...lastSavedSnapshot.packageOptions);
+ Object.keys(optionColors).forEach(key=>{Object.keys(optionColors[key]).forEach(name=>delete optionColors[key][name]);Object.assign(optionColors[key],cloneData(lastSavedSnapshot.optionColors?.[key]||{}));});
  Object.assign(accountData,cloneData(lastSavedSnapshot.account));
 }
 
 function currentDataSnapshot(){
- return cloneData({students:studentRecords,lessons:lessonRecords,vacations:vacationPeriods,workdays:selectedWorkdays,packageOptions,account:accountData});
+ return cloneData({students:studentRecords,lessons:lessonRecords,vacations:vacationPeriods,workdays:selectedWorkdays,packageOptions,optionColors,account:accountData});
 }
 
 function isValidDateValue(value){
@@ -154,6 +160,7 @@ function validateSavedData(saved){
  if(saved.vacations?.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.from)||!isValidDateValue(item.to)||item.from>item.to))return "В списке отпусков обнаружена некорректная запись.";
  if(saved.workdays?.some(day=>!weekdays.includes(day))||new Set(saved.workdays||[]).size!==(saved.workdays||[]).length)return "В списке рабочих дней обнаружено неизвестное или повторяющееся значение.";
  if(saved.packageOptions?.some(value=>!Number.isInteger(Number(value))||Number(value)<=0)||new Set((saved.packageOptions||[]).map(Number)).size!==(saved.packageOptions||[]).length)return "В вариантах абонементов обнаружено некорректное или повторяющееся значение.";
+ if(saved.optionColors!==undefined&&(!saved.optionColors||typeof saved.optionColors!=="object"||Array.isArray(saved.optionColors)||["status","weekdays","packages"].some(group=>saved.optionColors[group]!==undefined&&(!saved.optionColors[group]||typeof saved.optionColors[group]!=="object"||Array.isArray(saved.optionColors[group])||Object.values(saved.optionColors[group]).some(color=>typeof color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(color))))))return "Цвета вариантов имеют неверный формат.";
  if(saved.account!==undefined&&(!saved.account||typeof saved.account!=="object"||Array.isArray(saved.account)||["firstName","lastName","avatarEmoji","photoDataUrl"].some(key=>saved.account[key]!==undefined&&typeof saved.account[key]!=="string")))return "Настройки аккаунта имеют неверный формат.";
  return "";
 }
@@ -173,6 +180,12 @@ export function loadAppData(){
   if(Array.isArray(saved.vacations))vacationPeriods.splice(0,vacationPeriods.length,...saved.vacations);
   if(Array.isArray(saved.workdays))selectedWorkdays.splice(0,selectedWorkdays.length,...saved.workdays);
   if(Array.isArray(saved.packageOptions))packageOptions.splice(0,packageOptions.length,...saved.packageOptions.map(Number));
+  if(saved.optionColors&&typeof saved.optionColors==="object"){
+   Object.keys(optionColors).forEach(group=>{
+    Object.keys(optionColors[group]).forEach(name=>delete optionColors[group][name]);
+    Object.assign(optionColors[group],saved.optionColors[group]||{});
+   });
+  }
   if(saved.account&&typeof saved.account==="object"){
    accountData.firstName=typeof saved.account.firstName==="string"?saved.account.firstName:"Имя";
    accountData.lastName=typeof saved.account.lastName==="string"?saved.account.lastName:"Фамилия";
@@ -218,6 +231,11 @@ export function resetAppData(){
  vacationPeriods.splice(0);
  selectedWorkdays.splice(0,...weekdays.slice(0,5));
  packageOptions.splice(0,packageOptions.length,8,12);
+ Object.assign(optionColors,{
+  status:{"Активный":"#d4ecd8","На паузе":"#fff0c8","Неактивный":"#f8d8dc"},
+  weekdays:{"Пн":"#fff0c8","Вт":"#f8d8e8","Ср":"#d4ecd8","Чт":"#d4ecd8","Пт":"#f8d8e8","Сб":"#dce8fb","Вс":"#e6def8"},
+  packages:{"8":"#eee7f5","12":"#eee7f5"}
+ });
  Object.assign(accountData,{firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""});
  return saveAppData();
 }
