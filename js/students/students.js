@@ -907,7 +907,7 @@ export function initStudents(openPage){
   document.getElementById("profilePackagePicker").classList.remove("open");
   renderPackageMenu();
  });
- document.getElementById("student-card").addEventListener("input",event=>{
+ document.getElementById("student-card").addEventListener("change",event=>{
   const picker=event.target.closest("[data-option-color]");
   if(!picker)return;
   const {colorGroup,colorName}=picker.dataset;
