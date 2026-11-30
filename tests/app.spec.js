@@ -2827,7 +2827,7 @@ test("палитра вариантов ограничена девятью цв
   await page.locator("#profilePackageTrigger").click();
   await expect(page.locator("#profilePackageMenu")).toBeVisible();
   await expect(page.locator("#profilePackageMenu [data-option-color-choice]")).toHaveCount(18);
-  await page.locator('[data-open-color-palette][aria-label="Изменить цвет варианта 8"]').click();
+  await page.locator('[data-open-color-palette][aria-label="Изменить цвет варианта 8 занятий"]').click();
   await page.locator('[data-option-color-choice][data-color-group="packages"][data-color-name="8"][data-color-value="#F8DEC6"]').click();
 
   await page.reload();
