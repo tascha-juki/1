@@ -2701,3 +2701,45 @@ test("новый абонемент предупреждает о смене р�
   expect(saved.lessons.filter(item => item.studentId === student.id)).toHaveLength(8);
   expect(saved.lessons.every(item => item.date >= firstDate)).toBe(true);
 });
+
+
+test("карточка ученика сохраняет функциональные элементы в обновлённой компактной компоновке", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator("#studentsAll [data-student-id]").first().click();
+  await expect(page.locator("#student-card")).toBeVisible();
+
+  const layout = await page.evaluate(() => {
+    const buttons = [...document.querySelectorAll("#student-card .schedule-actions .btn")];
+    const sidebar = document.querySelector("#student-card .student-sidebar");
+    const back = document.querySelector("#student-card .student-back-button");
+    const calendar = document.querySelector("#student-card .student-sidebar > .panel");
+    const history = document.querySelector("#student-card .package-history-button");
+    const dot = document.querySelector("#student-card .package-lesson-dot");
+    const calendarBox = calendar.getBoundingClientRect();
+    return {
+      actionButtonCount: buttons.length,
+      actionWidths: buttons.map(button => Math.round(button.getBoundingClientRect().width)),
+      sidebarColumns: getComputedStyle(sidebar).gridTemplateColumns,
+      sidebarWidths: [back, calendar, history].map(element => Math.round(element.getBoundingClientRect().width)),
+      dotWidth: dot ? Math.round(dot.getBoundingClientRect().width) : null,
+      calendarHeight: Math.round(calendarBox.height),
+      statusSelectPresent: !!document.querySelector("#studentStatus"),
+      packageHistoryButtonPresent: !!document.querySelector("#showPackageHistory"),
+      calendarMonthControls: document.querySelectorAll('#student-card [data-mini-month][data-mini-calendar="student"]').length
+    };
+  });
+
+  expect(layout.actionButtonCount).toBe(2);
+  expect(Math.abs(layout.actionWidths[0] - layout.actionWidths[1])).toBeLessThanOrEqual(2);
+  expect(layout.sidebarWidths.every(width => width === layout.sidebarWidths[0])).toBe(true);
+  expect(layout.dotWidth).toBe(27);
+  expect(layout.statusSelectPresent).toBe(true);
+  expect(layout.packageHistoryButtonPresent).toBe(true);
+  expect(layout.calendarMonthControls).toBe(2);
+
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator("#packageHistoryModal")).toHaveClass(/open/);
+  await page.locator("#closePackageHistory").click();
+  await expect(page.locator("#packageHistoryModal")).not.toHaveClass(/open/);
+});
