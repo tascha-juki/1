@@ -30,7 +30,7 @@ function optionColor(group,name){
 function syncStatusPicker(){
  const select=document.getElementById("studentStatus");
  const trigger=document.getElementById("studentStatusTrigger");
- if(trigger&&select){trigger.textContent=select.value;trigger.style.background=optionColor("status",select.value);}
+ if(trigger&&select){trigger.textContent=select.value;trigger.style.setProperty("background",optionColor("status",select.value),"important");}
 }
 
 function renderColorPalette(group,name){
@@ -56,7 +56,7 @@ function renderPackageMenu(){
  if(!select||!menu)return;
  const values=[...select.options].map(option=>({value:option.value,label:option.textContent}));
  menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'"><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+item.label+'" aria-expanded="false">•••</button>'+renderColorPalette("packages",item.value)+'</div>').join("");
- if(trigger){const selected=values.find(item=>item.value===select.value);trigger.textContent=selected?.label||"8 занятий";trigger.style.background=optionColor("packages",select.value);}
+ if(trigger){const selected=values.find(item=>item.value===select.value);trigger.textContent=selected?.label||"8 занятий";trigger.style.setProperty("background",optionColor("packages",select.value),"important");}
 }
 
 function syncDayOptions(schedule){
