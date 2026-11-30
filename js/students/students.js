@@ -25,7 +25,10 @@ function syncDayOptions(schedule){
  const selected=new Set(schedule.map(item=>item.day));
  document.querySelectorAll("#studentDayOptions input").forEach(input=>input.checked=selected.has(input.value));
  const label=document.getElementById("studentDaysLabel");
- if(label)label.textContent=schedule.map(item=>item.day).join(", ")||"Выбрать дни";
+ if(label){
+  const days=schedule.map(item=>item.day);
+  label.innerHTML=days.length?days.map(day=>'<span class="selected-day-chip" data-selected-day="'+day+'">'+day+' <span class="selected-day-remove" data-remove-day="'+day+'" aria-label="Убрать '+day+'">×</span></span>').join(""):'<span class="days-placeholder">Выбрать дни</span>';
+ }
 }
 
 function renderPackageSelect(id,selected){
@@ -835,7 +838,17 @@ export function initStudents(openPage){
   renderStudentGroups();closeStudentModal();refreshSchedule();
  });
  document.getElementById("backStudents").addEventListener("click",()=>openPage("students"));
- document.getElementById("studentDaysTrigger").addEventListener("click",()=>document.getElementById("studentDayOptions").classList.toggle("open"));
+ document.getElementById("studentDaysTrigger").addEventListener("click",event=>{
+  const remove=event.target.closest("[data-remove-day]");
+  if(remove){
+   event.preventDefault();
+   event.stopPropagation();
+   const input=document.querySelector('#studentDayOptions input[value="'+remove.dataset.removeDay+'"]');
+   if(input){input.checked=false;input.dispatchEvent(new Event("change",{bubbles:true}))}
+   return;
+  }
+  document.getElementById("studentDayOptions").classList.toggle("open");
+ });
  document.addEventListener("click",event=>{const wrap=document.getElementById("studentDayOptions");if(wrap&&!wrap.contains(event.target))wrap.classList.remove("open")});
  document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
  document.getElementById("generateStudentHistory").addEventListener("click",fillStudentHistory);
