@@ -96,8 +96,8 @@ function renderProfilePackageOptions(selected){
 function renderScheduleEditor(schedule){
  const host=document.getElementById("studentScheduleEditor");
  host.innerHTML=schedule.map((slot,index)=>{
-  const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice schedule-day-choice" data-schedule-day-choice="'+index+'" data-day="'+day+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button></div>').join("");
-  return '<div class="student-schedule-row"><div class="option-select-wrap schedule-day-picker"><button type="button" class="option-value-trigger schedule-day-trigger" data-schedule-day-trigger="'+index+'" data-selected-day="'+slot.day+'" style="background:'+optionColor("weekdays",slot.day)+'">'+slot.day+'</button><div class="option-menu schedule-day-menu" data-schedule-day-menu="'+index+'">'+options+'</div></div><input type="time" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="time" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
+  const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice day-option-choice" data-schedule-day-choice="'+index+'" data-day="'+day+'" aria-pressed="'+(slot.day===day)+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет дня '+day+'" aria-expanded="false">•••</button>'+renderColorPalette("weekdays",day)+'</div>').join("");
+  return '<div class="student-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-schedule-day-trigger="'+index+'"><span class="selected-day-chip" data-selected-day="'+slot.day+'" style="background:'+optionColor("weekdays",slot.day)+'">'+slot.day+'</span></button><div class="multi-menu student-days-menu schedule-day-menu" data-schedule-day-menu="'+index+'">'+options+'</div></div><input type="time" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="time" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
  }).join("");
  host.querySelectorAll("[data-schedule-day-trigger]").forEach(trigger=>trigger.addEventListener("click",()=>{
   const picker=trigger.closest(".schedule-day-picker");
@@ -948,8 +948,8 @@ export function initStudents(openPage){
   if(!swatch)return;
   const {colorGroup,colorName,colorValue}=swatch.dataset;
   optionColors[colorGroup][colorName]=colorValue;
-  if(!saveAppData()){renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));return;}
-  renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));
+  if(!saveAppData()){renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));renderScheduleEditor(readScheduleEditor(false));return;}
+  renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));renderScheduleEditor(readScheduleEditor(false));
  });
  document.addEventListener("click",event=>{
   ["studentStatusPicker","studentDayOptions","profilePackagePicker"].forEach(id=>{
