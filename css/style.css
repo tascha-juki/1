@@ -975,3 +975,27 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 
 
 #student-card .option-value-trigger{width:100%}
+
+
+/* Student profile visual refinements */
+#student-card .option-value-trigger{
+ padding:3px 9px;
+ border-radius:8px;
+}
+#student-card .selected-day-chip{
+ padding:4px 9px;
+ border-radius:8px;
+}
+#student-card .selected-day-remove{display:none!important}
+#student-card .day-option-choice .option-color-chip{transition:filter .12s ease,outline-color .12s ease}
+#student-card .day-option-choice.is-selected .option-color-chip{
+ outline:2px solid rgba(112,86,145,.35);
+ outline-offset:1px;
+}
+#student-card .day-option-choice{width:100%;border-radius:8px}
+#student-card .day-option-choice:hover .option-color-chip{filter:brightness(.97)}
+#student-card .day-option-choice .option-color-chip{pointer-events:none}
+#student-card .price-input-wrap{justify-self:start;width:max-content;max-width:100%;gap:3px}
+#student-card .price-input-wrap input{width:105px;max-width:calc(100% - 34px);appearance:textfield;-moz-appearance:textfield}
+#student-card .price-input-wrap input::-webkit-outer-spin-button,
+#student-card .price-input-wrap input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
