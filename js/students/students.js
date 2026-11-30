@@ -30,7 +30,7 @@ function optionColor(group,name){
 function syncStatusPicker(){
  const select=document.getElementById("studentStatus");
  const trigger=document.getElementById("studentStatusTrigger");
- if(trigger&&select)trigger.textContent=select.value;
+ if(trigger&&select){trigger.textContent=select.value;trigger.style.background=optionColor("status",select.value);}
 }
 
 function renderColorPalette(group,name){
@@ -46,7 +46,7 @@ function renderStatusMenu(){
 function renderDaysMenu(){
  const menu=document.getElementById("studentDaysMenu");
  if(!menu)return;
- menu.innerHTML=weekdays.map(day=>'<div class="option-menu-row"><label class="option-choice day-option-choice"><input type="checkbox" value="'+day+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></label><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет дня '+day+'" aria-expanded="false">•••</button>'+renderColorPalette("weekdays",day)+'</div>').join("");
+ menu.innerHTML=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice day-option-choice" data-day-choice="'+day+'" aria-pressed="false"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет дня '+day+'" aria-expanded="false">•••</button>'+renderColorPalette("weekdays",day)+'</div>').join("");
 }
 
 function renderPackageMenu(){
@@ -56,16 +56,20 @@ function renderPackageMenu(){
  if(!select||!menu)return;
  const values=[...select.options].map(option=>({value:option.value,label:option.textContent}));
  menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'"><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+item.label+'" aria-expanded="false">•••</button>'+renderColorPalette("packages",item.value)+'</div>').join("");
- if(trigger)trigger.textContent=values.find(item=>item.value===select.value)?.label||"8 занятий";
+ if(trigger){const selected=values.find(item=>item.value===select.value);trigger.textContent=selected?.label||"8 занятий";trigger.style.background=optionColor("packages",select.value);}
 }
 
 function syncDayOptions(schedule){
  const selected=new Set(schedule.map(item=>item.day));
- document.querySelectorAll('#studentDayOptions input[type="checkbox"]').forEach(input=>input.checked=selected.has(input.value));
+ document.querySelectorAll("#studentDaysMenu [data-day-choice]").forEach(button=>{
+  const active=selected.has(button.dataset.dayChoice);
+  button.classList.toggle("is-selected",active);
+  button.setAttribute("aria-pressed",String(active));
+ });
  const label=document.getElementById("studentDaysLabel");
  if(label){
   const days=schedule.map(item=>item.day);
-  label.innerHTML=days.length?days.map(day=>'<span class="selected-day-chip" data-selected-day="'+day+'" style="background:'+optionColor("weekdays",day)+'">'+day+' <span class="selected-day-remove" data-remove-day="'+day+'" aria-label="Убрать '+day+'">×</span></span>').join(""):'<span class="days-placeholder">Выбрать дни</span>';
+  label.innerHTML=days.length?days.map(day=>'<span class="selected-day-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span>').join(""):'<span class="days-placeholder">Выбрать дни</span>';
  }
 }
 
@@ -891,15 +895,18 @@ export function initStudents(openPage){
  });
  renderDaysMenu();
  renderStatusMenu();
- document.getElementById("studentDaysTrigger").addEventListener("click",event=>{
-  const remove=event.target.closest("[data-remove-day]");
-  if(remove){
-   event.preventDefault();event.stopPropagation();
-   const input=document.querySelector('#studentDayOptions input[type="checkbox"][value="'+remove.dataset.removeDay+'"]');
-   if(input){input.checked=false;input.dispatchEvent(new Event("change",{bubbles:true}))}
-   return;
-  }
-  document.getElementById("studentDayOptions").classList.toggle("open");
+ document.getElementById("studentDaysTrigger").addEventListener("click",()=>document.getElementById("studentDayOptions").classList.toggle("open"));
+ document.getElementById("studentDaysMenu").addEventListener("click",event=>{
+  const choice=event.target.closest("[data-day-choice]");
+  if(!choice)return;
+  const existing=readScheduleEditor(false);
+  const day=choice.dataset.dayChoice;
+  const schedule=existing.some(item=>item.day===day)?existing.filter(item=>item.day!==day):[...existing,{day,start:"",end:""}];
+  renderScheduleEditor(schedule);
+  currentStudent.days=schedule.map(item=>item.day);
+  currentStudent.frequency=schedule.length;
+  document.getElementById("profileFrequency").textContent=String(schedule.length);
+  syncDayOptions(schedule);
  });
  document.getElementById("profilePackageTrigger").addEventListener("click",()=>document.getElementById("profilePackagePicker").classList.toggle("open"));
  document.getElementById("profilePackageMenu").addEventListener("click",event=>{
@@ -936,15 +943,7 @@ export function initStudents(openPage){
  document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
  document.getElementById("generateStudentHistory").addEventListener("click",fillStudentHistory);
  document.getElementById("studentStatus").addEventListener("change",event=>{changeStudentStatus(event.target.value);syncStatusPicker();});
- document.getElementById("studentDayOptions").addEventListener("change",()=>{
-  const selected=[...document.querySelectorAll("#studentDayOptions input:checked")].map(input=>input.value);
-  const existing=readScheduleEditor(false);
-  const map=new Map(existing.map(item=>[item.day,item]));
-  const schedule=selected.map(day=>map.get(day)||({day,start:"",end:""}));
-  renderScheduleEditor(schedule);
-  document.getElementById("profileFrequency").textContent=String(schedule.length);
-  syncDayOptions(schedule);
- });
+
  document.querySelectorAll(".student-notes").forEach(input=>{
   input.addEventListener("change",saveStudentNotes);
   input.addEventListener("input",resizeStudentNotes);
