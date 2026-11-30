@@ -2911,12 +2911,21 @@ test("карточка абонемента показывает все 12 за�
   await expect(dateList).toHaveCSS("max-height", "none");
   await expect(dateList).toHaveCSS("overflow-y", "visible");
   const dotGrid = page.locator("#activePackageCard .package-lesson-grid");
-  await expect(dotGrid).toHaveCSS("grid-template-columns", /44px.*44px.*44px.*44px/);
-  await expect(dotGrid).toHaveCSS("justify-content", "space-between");
-  await expect(dateList.locator(".package-lesson-list")).toHaveCSS("grid-template-columns", /.+ .+/);
+  expect(await dotGrid.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(6);
+  const dateGrid = dateList.locator(".package-lesson-list");
+  await expect(dateGrid).toHaveCSS("grid-auto-flow", "column");
+  expect(await dateGrid.evaluate(element => getComputedStyle(element).gridTemplateRows.split(" ").length)).toBe(6);
+  await expect(dateGrid).toHaveCSS("grid-template-columns", /.+ .+/);
   await expect(dateList.locator(".package-lesson-row")).toHaveCount(12);
-  await expect(dateList.locator('[data-package-index="1"] .package-lesson-number')).toHaveText("1");
-  await expect(dateList.locator('[data-package-index="12"] .package-lesson-number')).toHaveText("12");
+  await expect(dateList.locator('[data-package-index="1"] .package-lesson-number')).toHaveText("1.");
+  await expect(dateList.locator('[data-package-index="12"] .package-lesson-number')).toHaveText("12.");
+  const columns = await dateGrid.evaluate(element => {
+    const rect = index => element.querySelector('[data-package-index="' + index + '"]').getBoundingClientRect();
+    return { first: rect(1).x, sixth: rect(6).x, seventh: rect(7).x, twelfth: rect(12).x };
+  });
+  expect(Math.abs(columns.first - columns.sixth)).toBeLessThan(2);
+  expect(columns.seventh).toBeGreaterThan(columns.first);
+  expect(Math.abs(columns.seventh - columns.twelfth)).toBeLessThan(2);
 });
 
 test("перенос занятия в карточке абонемента сдвигает последующие занятия по расписанию и не меняет срок", async ({ page }) => {
@@ -2988,10 +2997,26 @@ test("перенос занятия в карточке абонемента с�
   const packageCard = page.locator("#activePackageCard");
   await expect(packageCard.locator(".package-lesson-dot")).toHaveCount(8);
   await expect(packageCard.locator(".package-lesson-row")).toHaveCount(8);
-  await expect(packageCard.locator(".package-lesson-grid")).toHaveCSS("grid-template-columns", /44px.*44px.*44px.*44px/);
-  await expect(packageCard.locator(".package-lesson-list")).toHaveCSS("grid-template-columns", /.+ .+/);
-  await expect(packageCard.locator('[data-package-index="8"] .package-lesson-number')).toHaveText("8");
-  await page.locator('[data-package-status="pw-package-cascade-lesson-1"]').selectOption("Перенести на");
+  const dotGrid = packageCard.locator(".package-lesson-grid");
+  expect(await dotGrid.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(8);
+  const dateGrid = packageCard.locator(".package-lesson-list");
+  await expect(dateGrid).toHaveCSS("grid-auto-flow", "column");
+  expect(await dateGrid.evaluate(element => getComputedStyle(element).gridTemplateRows.split(" ").length)).toBe(4);
+  await expect(dateGrid).toHaveCSS("grid-template-columns", /.+ .+/);
+  await expect(packageCard.locator('[data-package-index="8"] .package-lesson-number')).toHaveText("8.");
+  const columnPositions = await dateGrid.evaluate(element => ({
+    first: element.querySelector('[data-package-index="1"]').getBoundingClientRect().x,
+    fourth: element.querySelector('[data-package-index="4"]').getBoundingClientRect().x,
+    fifth: element.querySelector('[data-package-index="5"]').getBoundingClientRect().x,
+    eighth: element.querySelector('[data-package-index="8"]').getBoundingClientRect().x
+  }));
+  expect(Math.abs(columnPositions.first - columnPositions.fourth)).toBeLessThan(2);
+  expect(columnPositions.fifth).toBeGreaterThan(columnPositions.first);
+  expect(Math.abs(columnPositions.fifth - columnPositions.eighth)).toBeLessThan(2);
+  const statusTrigger = packageCard.locator('[data-package-row="pw-package-cascade-lesson-1"] [data-package-status-trigger]');
+  await statusTrigger.click();
+  await expect(packageCard.locator(".package-status-menu").first()).toBeVisible();
+  await packageCard.locator('[data-package-row="pw-package-cascade-lesson-1"] [data-package-status-choice="Перенести на"]').click();
   const preview = page.locator('[data-transfer-preview="pw-package-cascade-lesson-1"]');
   await expect(preview).toBeVisible();
   await preview.getByRole("button", { name: "Подтвердить" }).click();
