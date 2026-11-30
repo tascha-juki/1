@@ -630,3 +630,142 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  #student-card select:not([multiple]){font-size:11px}
  #student-card .selected-day-chip{font-size:10px;padding:3px 5px}
 }
+
+
+
+/* Student summary alignment — approved by user, no divider rules */
+#student-card .profile-summary .compact-field,
+#student-card .profile-summary .profile-meta{
+ display:grid;
+ grid-template-columns:112px minmax(0,1fr);
+ align-items:center;
+ column-gap:8px;
+ border:0 !important;
+ border-bottom:0 !important;
+ box-shadow:none;
+ font-family:Arial,sans-serif;
+ font-size:12px;
+ font-weight:400;
+ line-height:1.35;
+ color:var(--muted);
+}
+#student-card .profile-summary .compact-field{
+ padding:0;
+ margin:0 0 12px;
+}
+#student-card .profile-summary .profile-meta{
+ grid-template-columns:112px minmax(0,1fr);
+ gap:12px 8px;
+ padding:0;
+ margin:0;
+}
+#student-card .profile-summary .compact-field > span,
+#student-card .profile-summary .profile-meta > span{
+ justify-self:start;
+ text-align:left;
+ font:400 12px/1.35 Arial,sans-serif;
+ color:var(--muted);
+}
+#student-card .profile-summary .compact-field > select,
+#student-card .profile-summary .compact-field > .student-days-wrap,
+#student-card .profile-summary .profile-meta > select,
+#student-card .profile-summary .profile-meta > .price-input-wrap{
+ justify-self:start;
+ width:100%;
+ min-width:0;
+ max-width:100%;
+ box-sizing:border-box;
+}
+#student-card .profile-summary .profile-meta > strong{
+ justify-self:start;
+ width:100%;
+ text-align:left;
+ font:600 14px/1.35 Arial,sans-serif;
+ color:var(--text);
+}
+#student-card .profile-summary select,
+#student-card .profile-summary .student-days-wrap .multi-trigger{
+ width:100%;
+ min-width:0;
+ min-height:32px;
+ box-sizing:border-box;
+ border:0 !important;
+ outline:0;
+ box-shadow:none !important;
+ border-radius:10px;
+ background:#f4edf8;
+ color:#72598b;
+ font:600 12px/1.3 Arial,sans-serif;
+}
+#student-card .profile-summary select{
+ padding:6px 25px 6px 9px;
+}
+#student-card .profile-summary select:focus,
+#student-card .profile-summary .student-days-wrap .multi-trigger:focus,
+#student-card .profile-summary .student-days-wrap .multi-trigger:focus-visible{
+ border:0 !important;
+ outline:0 !important;
+ box-shadow:none !important;
+}
+#student-card .profile-summary .student-days-wrap{
+ width:100%;
+ min-width:0;
+}
+#student-card .profile-summary .student-days-wrap .multi-trigger{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:4px 8px;
+}
+#student-card .profile-summary #studentDaysLabel{
+ display:flex;
+ flex-direction:row;
+ flex-wrap:nowrap;
+ align-items:center;
+ gap:5px;
+ min-width:0;
+ overflow-x:auto;
+ scrollbar-width:none;
+}
+#student-card .profile-summary #studentDaysLabel::-webkit-scrollbar{display:none}
+#student-card .profile-summary .selected-day-chip{
+ flex:0 0 auto;
+ padding:4px 7px;
+ font:400 12px/1.2 Arial,sans-serif;
+}
+#student-card .profile-summary .student-days-wrap .multi-arrow{
+ flex:0 0 auto;
+}
+#student-card .profile-summary .price-input-wrap{
+ display:flex;
+ align-items:center;
+ gap:7px;
+ width:100%;
+ min-width:0;
+ justify-self:start;
+}
+#student-card .profile-summary .price-input-wrap input{
+ flex:1 1 auto;
+ width:0;
+ min-width:0;
+ box-sizing:border-box;
+ border:0 !important;
+ outline:0;
+ box-shadow:none;
+ border-radius:10px;
+ background:#f4edf8;
+ color:var(--text);
+ font:400 12px/1.3 Arial,sans-serif;
+ padding:8px 9px;
+}
+#student-card .profile-summary .price-input-wrap span{
+ flex:0 0 auto;
+ font:400 12px/1.35 Arial,sans-serif;
+ color:var(--muted);
+}
+#student-card .profile-summary .student-schedule-row select,
+#student-card .profile-summary .package-lesson-row select{
+ border:0 !important;
+ outline:0;
+ box-shadow:none !important;
+}
