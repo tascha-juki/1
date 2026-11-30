@@ -2743,3 +2743,27 @@ test("карточка ученика сохраняет функциональ�
   await page.locator("#closePackageHistory").click();
   await expect(page.locator("#packageHistoryModal")).not.toHaveClass(/open/);
 });
+
+
+test("селекты карточки ученика компактные, выбранные дни отображаются чипами и удаляются", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator("#studentsAll [data-student-id]").first().click();
+  await expect(page.locator("#student-card")).toBeVisible();
+
+  await expect(page.locator("#studentStatus")).toBeVisible();
+  await expect(page.locator("#profilePackageSize")).toBeVisible();
+  await expect(page.locator("#studentDaysLabel .selected-day-chip")).toHaveCount(2);
+
+  const dimensions = await page.locator("#studentStatus").evaluate(element => {
+    const style = getComputedStyle(element);
+    return { height: element.getBoundingClientRect().height, radius: style.borderRadius };
+  });
+  expect(dimensions.height).toBeLessThanOrEqual(34);
+  expect(dimensions.radius).toBe("9px");
+
+  await page.locator('#studentDaysLabel [data-remove-day="Пн"]').click();
+  await expect(page.locator('#studentDaysLabel [data-selected-day="Пн"]')).toHaveCount(0);
+  await expect(page.locator('#studentDayOptions input[value="Пн"]')).not.toBeChecked();
+  await expect(page.locator("#profileFrequency")).toHaveText("1");
+});
