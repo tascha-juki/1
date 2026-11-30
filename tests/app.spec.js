@@ -2666,7 +2666,7 @@ test("новый абонемент предупреждает о смене р�
       scheduleStartDate: offsetDate(-30),
       historyStartDate: offsetDate(-30),
       scheduleVersions: [{ from: offsetDate(-30), schedule: oldSchedule }],
-      packages: []
+      packages: [{ id: "pw-package-schedule-version-old", size: 8, status: "Завершён", firstLessonDate: offsetDate(-30), endDate: offsetDate(-1), schedule: oldSchedule }]
     }],
     lessons: [],
     vacations: [],
@@ -2776,7 +2776,7 @@ test("селекты карточки ученика компактные, вы�
   await page.locator("#studentDaysTrigger").click();
   await page.locator('#studentDaysMenu [data-day-choice="Пн"]').click();
   await expect(page.locator('#studentDaysLabel [data-selected-day="Пн"]')).toHaveCount(0);
-  await expect(page.locator('#studentDayOptions input[value="Пн"]')).not.toBeChecked();
+  await expect(page.locator('#studentDaysMenu [data-day-choice="Пн"]')).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#profileFrequency")).toHaveText("1");
 });
 
@@ -2844,7 +2844,7 @@ test("палитра вариантов ограничена девятью цв
   await expect(page.locator("#studentDaysMenu")).toBeVisible();
   await expect(page.locator("#studentDaysMenu [data-option-color-choice]")).toHaveCount(63);
   await page.locator('#studentDaysMenu [data-open-color-palette][aria-label="Изменить цвет дня Пн"]').click();
-  await page.locator('[data-option-color-choice][data-color-group="weekdays"][data-color-name="Пн"][data-color-value="#ECEDEE"]').click();
+  await page.locator('#studentDaysMenu [data-option-color-choice][data-color-group="weekdays"][data-color-name="Пн"][data-color-value="#ECEDEE"]').click();
 
   await page.locator("#profilePackageTrigger").click();
   await expect(page.locator("#profilePackageMenu")).toBeVisible();
