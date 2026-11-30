@@ -2743,7 +2743,7 @@ test("карточка ученика сохраняет функциональ�
   expect(layout.actionButtonCount).toBe(2);
   expect(Math.abs(layout.actionWidths[0] - layout.actionWidths[1])).toBeLessThanOrEqual(2);
   expect(layout.sidebarWidths.every(width => width === layout.sidebarWidths[0])).toBe(true);
-  expect(layout.dotWidth).toBe(27);
+  expect(layout.dotWidth).toBe(44);
   expect(layout.statusSelectPresent).toBe(true);
   expect(layout.packageHistoryButtonPresent).toBe(true);
   expect(layout.calendarMonthControls).toBe(2);
@@ -2858,4 +2858,162 @@ test("палитра вариантов ограничена девятью цв
   expect(saved.optionColors.weekdays["Пн"]).toBe("#ECEDEE");
   expect(saved.optionColors.packages["8"]).toBe("#F8DEC6");
   await expect(page.locator("#studentStatusTrigger")).toHaveText("Активный");
+});
+
+test("карточка абонемента показывает все 12 занятий без внутренней прокрутки", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Ср", start: "11:00", end: "12:00" },
+    { day: "Пт", start: "11:00", end: "12:00" }
+  ];
+  const dates = [];
+  const cursor = new Date(firstDate + "T00:00:00");
+  while (dates.length < 12) {
+    const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][cursor.getDay()];
+    const slot = schedule.find(item => item.day === day);
+    if (slot) dates.push({ date: localDate(cursor), start: slot.start, end: slot.end });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  const end = new Date(firstDate + "T00:00:00");
+  end.setDate(end.getDate() + 39);
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-package-12-visual",
+      name: "Проверка 12 занятий",
+      status: "Активный",
+      days: ["Пн", "Ср", "Пт"],
+      frequency: 3,
+      packageSize: 12,
+      schedule,
+      scheduleStartDate: offsetDate(-60),
+      scheduleVersions: [{ from: offsetDate(-60), schedule }],
+      packages: [{
+        id: "pw-package-12",
+        number: 1,
+        size: 12,
+        price: 12000,
+        status: "Активный",
+        firstLessonDate: firstDate,
+        baseEndDate: localDate(end),
+        endDate: localDate(end),
+        schedule
+      }]
+    }],
+    lessons: dates.map((item, index) => ({
+      id: "pw-package-12-lesson-" + (index + 1),
+      studentId: "pw-package-12-visual",
+      packageId: "pw-package-12",
+      date: item.date,
+      start: item.start,
+      end: item.end,
+      originalDate: item.date,
+      originalStart: item.start,
+      originalEnd: item.end,
+      status: "Не отмечено"
+    })),
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-12-visual"]').click();
+  await expect(page.locator("#activePackageCard .package-lesson-dot")).toHaveCount(12);
+  await expect(page.locator("#activePackageCard .package-contents")).toHaveClass(/package-size-12/);
+  const dateList = page.locator("#activePackageCard .package-date-list");
+  await expect(dateList).toHaveCSS("max-height", "none");
+  await expect(dateList).toHaveCSS("overflow-y", "visible");
+});
+
+test("перенос занятия в карточке абонемента сдвигает последующие занятия по расписанию и не меняет срок", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const dates = [];
+  const cursor = new Date(firstDate + "T00:00:00");
+  while (dates.length < 8) {
+    const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][cursor.getDay()];
+    const slot = schedule.find(item => item.day === day);
+    if (slot) dates.push({ date: localDate(cursor), start: slot.start, end: slot.end });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  const end = new Date(firstDate + "T00:00:00");
+  end.setDate(end.getDate() + 39);
+  const endDate = localDate(end);
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-package-cascade",
+      name: "Проверка переноса",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: offsetDate(-60),
+      scheduleVersions: [{ from: offsetDate(-60), schedule }],
+      packages: [{
+        id: "pw-package-cascade-id",
+        number: 1,
+        size: 8,
+        price: 8000,
+        status: "Активный",
+        firstLessonDate: firstDate,
+        baseEndDate: endDate,
+        endDate,
+        schedule
+      }]
+    }],
+    lessons: dates.map((item, index) => ({
+      id: "pw-package-cascade-lesson-" + (index + 1),
+      studentId: "pw-package-cascade",
+      packageId: "pw-package-cascade-id",
+      date: item.date,
+      start: item.start,
+      end: item.end,
+      originalDate: item.date,
+      originalStart: item.start,
+      originalEnd: item.end,
+      status: "Не отмечено"
+    })),
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-cascade"]').click();
+  await page.locator('[data-package-status="pw-package-cascade-lesson-1"]').selectOption("Перенести на");
+  const preview = page.locator('[data-transfer-preview="pw-package-cascade-lesson-1"]');
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Подтвердить" }).click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const moved = saved.lessons.filter(item => item.packageId === "pw-package-cascade-id").sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const expectedDates = [...dates.slice(1).map(item => item.date)];
+  const last = new Date(dates[7].date + "T00:00:00");
+  last.setDate(last.getDate() + 1);
+  while (!schedule.some(item => item.day === ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][last.getDay()])) last.setDate(last.getDate() + 1);
+  expectedDates.push(localDate(last));
+  expect(moved.map(item => item.date)).toEqual(expectedDates);
+  expect(moved.every(item => item.status === "Перенесено")).toBe(true);
+  expect(moved[0].originalDate).toBe(dates[0].date);
+  const pkg = saved.students.find(item => item.id === "pw-package-cascade").packages[0];
+  expect(pkg.endDate).toBe(endDate);
+  expect(pkg.transferEvents).toHaveLength(1);
 });
