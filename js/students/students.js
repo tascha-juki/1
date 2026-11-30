@@ -30,11 +30,18 @@ function optionColor(group,name){
 function syncStatusPicker(){
  const select=document.getElementById("studentStatus");
  const trigger=document.getElementById("studentStatusTrigger");
- if(trigger&&select){trigger.textContent=select.value;trigger.style.setProperty("background",optionColor("status",select.value),"important");}
+ if(trigger&&select){trigger.textContent=select.value.toLocaleLowerCase("ru-RU");trigger.style.setProperty("background",optionColor("status",select.value),"important");}
 }
 
 function renderColorPalette(group,name){
  return '<div class="option-palette" role="group" aria-label="Выберите цвет">'+optionColorPalette.map(color=>'<button type="button" class="option-palette-swatch" data-option-color-choice data-color-group="'+group+'" data-color-name="'+name+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="Выбрать цвет '+color+'" aria-pressed="'+(optionColor(group,name)===color)+'">'+(optionColor(group,name)===color?'<span aria-hidden="true">✓</span>':'')+'</button>').join("")+'</div>';
+}
+
+function formatProfilePackagePrice(value){
+ const input=document.getElementById("profilePackagePrice");
+ if(!input)return;
+ const normalized=String(value??"").replace(/\s/g,"");
+ input.value=normalized===""?"":Number(normalized).toLocaleString("ru-RU",{maximumFractionDigits:0});
 }
 
 function renderStatusMenu(){
@@ -155,7 +162,7 @@ function renderActivePackage(){
  if(!pkg){
   host.innerHTML='<div class="active-package-heading"><h3>Действующего абонемента нет</h3></div><p class="package-empty">Добавьте абонемент и активируйте его, когда он будет готов к использованию.</p>';
   document.getElementById("profilePackageSize").value=String(currentStudent.packageSize||8);
-  document.getElementById("profilePackagePrice").value=currentStudent.packagePrice??"";
+  formatProfilePackagePrice(currentStudent.packagePrice);
   return;
  }
  const counts=packageCounts(pkg);
@@ -179,7 +186,7 @@ function renderActivePackage(){
  }).join("")+'</div>':'<span>Даты занятий пока не рассчитаны.</span>';
  host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
  renderProfilePackageOptions(pkg.size);
- document.getElementById("profilePackagePrice").value=pkg.price??"";
+ formatProfilePackagePrice(pkg.price);
  host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
  host.querySelectorAll("[data-package-status]").forEach(select=>select.addEventListener("change",()=>{
   const lesson=lessonRecords.find(item=>item.id===select.dataset.packageStatus);
@@ -367,7 +374,7 @@ function showStudent(id){
  renderScheduleEditor(schedule);
  document.getElementById("profileFrequency").textContent=String(schedule.length||currentStudent.frequency||0);
  renderProfilePackageOptions(getActivePackage()?.size||currentStudent.packageSize||8);
- document.getElementById("profilePackagePrice").value=getActivePackage()?.price??currentStudent.packagePrice??"";
+ formatProfilePackagePrice(getActivePackage()?.price??currentStudent.packagePrice);
  document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate||(currentStudent.scheduleVersions||[]).slice(-1)[0]?.from||"";
  document.getElementById("historyStartDate").value=currentStudent.historyStartDate||"";
  document.getElementById("studentGoals").value=currentStudent.goals||"";
@@ -967,11 +974,14 @@ export function initStudents(openPage){
   }
   renderActivePackage();renderStudentGroups();renderPackageMenu();
  });
- document.getElementById("profilePackagePrice").addEventListener("change",event=>{
-  const value=event.target.value;const price=value===""?null:Number(value);
-  if(value!==""&&(!Number.isFinite(price)||price<0)){alert("Укажите корректную стоимость.");event.target.value=currentStudent.packagePrice??"";return;}
+ const profilePriceInput=document.getElementById("profilePackagePrice");
+ profilePriceInput.addEventListener("focus",()=>{profilePriceInput.value=profilePriceInput.value.replace(/\s/g,"");});
+ profilePriceInput.addEventListener("change",event=>{
+  const value=event.target.value.replace(/\s/g,"");const price=value===""?null:Number(value);
+  if(value!==""&&(!Number.isFinite(price)||price<0)){alert("Укажите корректную стоимость.");formatProfilePackagePrice(currentStudent.packagePrice);return;}
   currentStudent.packagePrice=price;const active=getActivePackage();if(active)active.price=price;
-  if(!saveAppData())event.target.value=String(getActivePackage()?.price??currentStudent.packagePrice??"");
+  if(!saveAppData()){formatProfilePackagePrice(getActivePackage()?.price??currentStudent.packagePrice);return;}
+  formatProfilePackagePrice(price);
   renderActivePackage();
  });
  document.getElementById("toggleHistoricalPackageBuilder").addEventListener("click",()=>{
