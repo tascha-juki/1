@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,packageOptions,optionColors,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,packageOptions,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js";
 
@@ -33,16 +33,20 @@ function syncStatusPicker(){
  if(trigger&&select)trigger.textContent=select.value;
 }
 
+function renderColorPalette(group,name){
+ return '<div class="option-palette" role="group" aria-label="Выберите цвет">'+optionColorPalette.map(color=>'<button type="button" class="option-palette-swatch" data-option-color-choice data-color-group="'+group+'" data-color-name="'+name+'" data-color-value="'+color+'" style="background:'+color+'" aria-label="Выбрать цвет '+color+'" aria-pressed="'+(optionColor(group,name)===color)+'">'+(optionColor(group,name)===color?'<span aria-hidden="true">✓</span>':'')+'</button>').join("")+'</div>';
+}
+
 function renderStatusMenu(){
  const menu=document.getElementById("studentStatusMenu");
  if(!menu)return;
- menu.innerHTML=statusOptions.map(name=>'<div class="option-menu-row"><button type="button" class="option-choice" data-status-choice="'+name+'"><span class="option-color-chip" style="background:'+optionColor("status",name)+'">'+name.toLowerCase()+'</span></button><label class="option-color-control" title="Изменить цвет"><input type="color" data-option-color data-color-group="status" data-color-name="'+name+'" value="'+optionColor("status",name)+'" aria-label="Цвет варианта '+name+'"><span>•••</span></label></div>').join("");
+ menu.innerHTML=statusOptions.map(name=>'<div class="option-menu-row"><button type="button" class="option-choice" data-status-choice="'+name+'"><span class="option-color-chip" style="background:'+optionColor("status",name)+'">'+name.toLowerCase()+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+name+'" aria-expanded="false">•••</button>'+renderColorPalette("status",name)+'</div>').join("");
 }
 
 function renderDaysMenu(){
  const menu=document.getElementById("studentDaysMenu");
  if(!menu)return;
- menu.innerHTML=weekdays.map(day=>'<div class="option-menu-row"><label class="option-choice day-option-choice"><input type="checkbox" value="'+day+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></label><label class="option-color-control" title="Изменить цвет"><input type="color" data-option-color data-color-group="weekdays" data-color-name="'+day+'" value="'+optionColor("weekdays",day)+'" aria-label="Цвет дня '+day+'"><span>•••</span></label></div>').join("");
+ menu.innerHTML=weekdays.map(day=>'<div class="option-menu-row"><label class="option-choice day-option-choice"><input type="checkbox" value="'+day+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></label><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет дня '+day+'" aria-expanded="false">•••</button>'+renderColorPalette("weekdays",day)+'</div>').join("");
 }
 
 function renderPackageMenu(){
@@ -51,7 +55,7 @@ function renderPackageMenu(){
  const trigger=document.getElementById("profilePackageTrigger");
  if(!select||!menu)return;
  const values=[...select.options].map(option=>({value:option.value,label:option.textContent}));
- menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'"><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><label class="option-color-control" title="Изменить цвет"><input type="color" data-option-color data-color-group="packages" data-color-name="'+item.value+'" value="'+optionColor("packages",item.value)+'" aria-label="Цвет варианта '+item.label+'"><span>•••</span></label></div>').join("");
+ menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'"><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+item.label+'" aria-expanded="false">•••</button>'+renderColorPalette("packages",item.value)+'</div>').join("");
  if(trigger)trigger.textContent=values.find(item=>item.value===select.value)?.label||"8 занятий";
 }
 
@@ -907,11 +911,19 @@ export function initStudents(openPage){
   document.getElementById("profilePackagePicker").classList.remove("open");
   renderPackageMenu();
  });
- document.getElementById("student-card").addEventListener("change",event=>{
-  const picker=event.target.closest("[data-option-color]");
-  if(!picker)return;
-  const {colorGroup,colorName}=picker.dataset;
-  optionColors[colorGroup][colorName]=picker.value;
+ document.getElementById("student-card").addEventListener("click",event=>{
+  const paletteToggle=event.target.closest("[data-open-color-palette]");
+  if(paletteToggle){
+   const row=paletteToggle.closest(".option-menu-row");
+   const wasOpen=row.classList.contains("palette-open");
+   row.parentElement.querySelectorAll(".option-menu-row.palette-open").forEach(item=>{item.classList.remove("palette-open");item.querySelector("[data-open-color-palette]")?.setAttribute("aria-expanded","false");});
+   if(!wasOpen){row.classList.add("palette-open");paletteToggle.setAttribute("aria-expanded","true");}
+   return;
+  }
+  const swatch=event.target.closest("[data-option-color-choice]");
+  if(!swatch)return;
+  const {colorGroup,colorName,colorValue}=swatch.dataset;
+  optionColors[colorGroup][colorName]=colorValue;
   if(!saveAppData()){renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));return;}
   renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));
  });
