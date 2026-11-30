@@ -301,7 +301,7 @@ function renderPackageStatusPicker(item,selected,statusClass){
   {value:"Перенести на",label:"Перенесено",color:packageStatusColor("Перенесено")}
  ];
  const display=options.find(option=>option.value===selected)||options[1];
- return '<div class="option-select-wrap package-status-picker"><select class="option-native-select package-status-select '+statusClass+'" data-package-status="'+item.id+'" aria-label="Статус занятия '+item.id+'">'+options.map(option=>'<option value="'+option.value+'" '+(selected===option.value?'selected':'')+'>'+option.label+'</option>').join('')+'</select><button type="button" class="option-value-trigger package-status-trigger" data-package-status-trigger style="background:'+display.color+'">'+display.label+'</button><div class="option-menu package-status-menu">'+options.map(option=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-status-choice="'+option.value+'"><span class="option-color-chip" style="background:'+option.color+'">'+option.label+'</span></button></div>').join('')+'</div></div>';
+ return '<div class="option-select-wrap package-status-picker"><select class="option-native-select package-status-select '+statusClass+'" data-package-status="'+item.id+'" aria-label="Статус занятия '+item.id+'">'+options.map(option=>'<option value="'+option.value+'" '+(selected===option.value?'selected':'')+'>'+option.label+'</option>').join('')+'</select><button type="button" class="option-value-trigger package-status-trigger" data-package-status-trigger style="background:'+display.color+' !important">'+display.label+'</button><div class="option-menu package-status-menu">'+options.map(option=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-status-choice="'+option.value+'"><span class="option-color-chip" style="background:'+option.color+'">'+option.label+'</span></button></div>').join('')+'</div></div>';
 }
 
 function renderActivePackage(){
@@ -353,7 +353,7 @@ function renderActivePackage(){
   const trigger=picker.querySelector("[data-package-status-trigger]");
   if(trigger&&selectedOption){
    trigger.textContent=selectedOption.textContent;
-   trigger.style.backgroundColor=selectedOption.style.backgroundColor;
+   trigger.style.setProperty("background-color",selectedOption.style.backgroundColor,"important");
   }
   picker.classList.remove("open");
   select.dispatchEvent(new Event("change",{bubbles:true}));
