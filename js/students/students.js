@@ -360,6 +360,7 @@ function renderActivePackage(){
  }));
  host.querySelectorAll("[data-package-status]").forEach(select=>select.addEventListener("change",()=>{
   const lesson=lessonRecords.find(item=>item.id===select.dataset.packageStatus);
+  console.log("[STATUS_CHANGE_DEBUG]",select.dataset.packageStatus,select.value,!!lesson,lessonRecords.length);
   if(!lesson)return;
   if(select.value==="Перенести на"){
    const lessonList=packageLessons(pkg);
