@@ -93,11 +93,35 @@ function renderProfilePackageOptions(selected){
  renderPackageSelect("profilePackageSize",selected);
 }
 
+function formatProfileDateValue(value){
+ if(!value)return "";
+ const [year,month,day]=String(value).split("-");
+ return year&&month&&day?day+"."+month+"."+year:"";
+}
+function parseProfileDateValue(value){
+ const raw=String(value||"").trim();
+ if(!raw)return "";
+ const match=raw.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);
+ if(!match)return null;
+ const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
+ const date=new Date(year,month-1,day);
+ if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return null;
+ return formatLocalDate(date);
+}
+function setProfileDateField(id,value){
+ const field=document.getElementById(id);
+ if(field)field.value=formatProfileDateValue(value);
+}
+function getProfileDateFieldValue(id){
+ const field=document.getElementById(id);
+ return field?parseProfileDateValue(field.value):"";
+}
+
 function renderScheduleEditor(schedule){
  const host=document.getElementById("studentScheduleEditor");
  host.innerHTML=schedule.map((slot,index)=>{
   const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice day-option-choice" data-schedule-day-choice="'+index+'" data-day="'+day+'" aria-pressed="'+(slot.day===day)+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет дня '+day+'" aria-expanded="false">•••</button>'+renderColorPalette("weekdays",day)+'</div>').join("");
-  return '<div class="student-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-schedule-day-trigger="'+index+'"><span class="selected-day-chip" data-selected-day="'+slot.day+'" style="background:'+optionColor("weekdays",slot.day)+'">'+slot.day+'</span></button><div class="multi-menu student-days-menu schedule-day-menu" data-schedule-day-menu="'+index+'">'+options+'</div></div><input type="time" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="time" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
+  return '<div class="student-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-schedule-day-trigger="'+index+'" data-selected-day="'+slot.day+'"><span class="selected-day-chip" data-selected-day="'+slot.day+'" style="background:'+optionColor("weekdays",slot.day)+'">'+slot.day+'</span></button><div class="multi-menu student-days-menu schedule-day-menu" data-schedule-day-menu="'+index+'">'+options+'</div></div><input type="time" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="time" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
  }).join("");
  host.querySelectorAll("[data-schedule-day-trigger]").forEach(trigger=>trigger.addEventListener("click",()=>{
   const picker=trigger.closest(".schedule-day-picker");
@@ -127,7 +151,7 @@ function readScheduleEditor(validate=true){
   start:row.querySelector("[data-schedule-start]").value,
   end:row.querySelector("[data-schedule-end]").value
  }));
- if(validate&&result.some(item=>!item.start||!item.end||item.start>=item.end))throw new Error("Укажите корректное время начала и окончания для каждого дня.");
+ if(validate&&result.some(item=>!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.end)||item.start>=item.end))throw new Error("Введите время в формате ЧЧ:ММ и проверьте, что окончание позже начала.");
  if(new Set(result.map(item=>item.day)).size!==result.length)throw new Error("Каждый день недели можно выбрать только один раз.");
  return result.sort((a,b)=>weekdays.indexOf(a.day)-weekdays.indexOf(b.day));
 }
@@ -351,14 +375,14 @@ function changeStudentStatus(nextStatus){
    renderScheduleEditor(snapshot);
    syncDayOptions(snapshot);
    document.getElementById("profileFrequency").textContent=String(snapshot.length);
-   document.getElementById("scheduleStartDate").value=firstLesson;
+   setProfileDateField("scheduleStartDate",firstLesson);
    alert("Прежнее расписание подготовлено. При необходимости измените дни и время, затем нажмите «Сохранить расписание».");
   }else{
    currentStudent.pauseScheduleSnapshot=[];
    renderScheduleEditor([]);
    syncDayOptions([]);
    document.getElementById("profileFrequency").textContent="0";
-   document.getElementById("scheduleStartDate").value=today;
+   setProfileDateField("scheduleStartDate",today);
   }
   if(!saveAppData()){showStudent(currentStudent.id);return;}
   document.getElementById("studentStatus").value="Активный";
@@ -385,8 +409,8 @@ function showStudent(id){
  document.getElementById("profileFrequency").textContent=String(schedule.length||currentStudent.frequency||0);
  renderProfilePackageOptions(getActivePackage()?.size||currentStudent.packageSize||8);
  formatProfilePackagePrice(getActivePackage()?.price??currentStudent.packagePrice);
- document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate||(currentStudent.scheduleVersions||[]).slice(-1)[0]?.from||"";
- document.getElementById("historyStartDate").value=currentStudent.historyStartDate||"";
+ setProfileDateField("scheduleStartDate",currentStudent.scheduleStartDate||(currentStudent.scheduleVersions||[]).slice(-1)[0]?.from||"");
+ setProfileDateField("historyStartDate",currentStudent.historyStartDate||"");
  document.getElementById("studentGoals").value=currentStudent.goals||"";
  document.getElementById("studentFeatures").value=currentStudent.features||"";
  document.getElementById("studentDiagnostics").value=currentStudent.diagnostics||"";
@@ -419,7 +443,8 @@ function saveStudentSchedule(){
  const previousSchedule=currentStudent.scheduleRestorePending?(currentStudent.pauseScheduleSnapshot||[]):(currentStudent.schedule||[]);
  const changed=!!currentStudent.scheduleRestorePending||JSON.stringify(schedule)!==JSON.stringify(previousSchedule);
  const today=formatLocalDate(new Date());
- const enteredDate=document.getElementById("scheduleStartDate").value;
+ const enteredDate=getProfileDateFieldValue("scheduleStartDate");
+ if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГГГ.");return}
  let effectiveDate=enteredDate||today;
  if(changed&&effectiveDate<today)effectiveDate=today;
  const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=today&&item.status==="Не отмечено");
@@ -435,7 +460,9 @@ function saveStudentSchedule(){
  if(changed&&effectiveDate<today){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
  const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:version.schedule}));
  if(!versions.length){
-  let firstDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate||currentStudent.scheduleStartDate||effectiveDate;
+  let firstDate=getProfileDateFieldValue("historyStartDate");
+  if(firstDate===null){alert("Введите дату заполнения истории в формате ДД.ММ.ГГГГ.");return}
+  firstDate=firstDate||currentStudent.historyStartDate||currentStudent.scheduleStartDate||effectiveDate;
   if(changed&&firstDate>=effectiveDate){
    const answer=prompt("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
    if(answer===null)return;
@@ -465,20 +492,22 @@ function saveStudentSchedule(){
  currentStudent.scheduleStartDate=versions[versions.length-1].from;
  currentStudent.scheduleRestorePending=false;
  currentStudent.pauseScheduleSnapshot=[];
- currentStudent.historyStartDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate||versions[0].from;
+ currentStudent.historyStartDate=getProfileDateFieldValue("historyStartDate")||currentStudent.historyStartDate||versions[0].from;
  if(!saveAppData()){showStudent(currentStudent.id);return;}
  syncDayOptions(schedule);
  renderScheduleEditor(schedule);
  document.getElementById("profileFrequency").textContent=String(schedule.length);
- document.getElementById("scheduleStartDate").value=currentStudent.scheduleStartDate;
- document.getElementById("historyStartDate").value=currentStudent.historyStartDate;
+ setProfileDateField("scheduleStartDate",currentStudent.scheduleStartDate);
+ setProfileDateField("historyStartDate",currentStudent.historyStartDate);
  renderStudentGroups();
  refreshSchedule();
  alert("Расписание сохранено.");
 }
 
 function fillStudentHistory(){
- const fromDate=document.getElementById("historyStartDate").value||currentStudent.historyStartDate;
+ const enteredFromDate=getProfileDateFieldValue("historyStartDate");
+ if(enteredFromDate===null){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
+ const fromDate=enteredFromDate||currentStudent.historyStartDate;
  if(!(currentStudent.scheduleVersions||[]).length){alert("Сначала сохраните дату начала действия расписания.");return}
  if(!fromDate){alert("Укажите дату, с которой заполнить историю занятий.");return}
  if(fromDate>formatLocalDate(new Date())){alert("Дата начала истории не может быть в будущем.");return}
