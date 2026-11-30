@@ -20,11 +20,25 @@ export const selectedWorkdays=["Пн","Вт","Ср","Чт","Пт"];
 export const lessonRecords=[];
 export const vacationPeriods=[];
 export const packageOptions=[8,12];
+export const optionColorPalette=[
+ "#ECEDEE","#E9E6D8","#F8DEC6","#FFF1C2","#D2EBD5",
+ "#D4E2F8","#DEDCF7","#F7DCE7","#FFD8D8"
+];
 export const optionColors={
- status:{"Активный":"#d4ecd8","На паузе":"#fff0c8","Неактивный":"#f8d8dc"},
- weekdays:{"Пн":"#fff0c8","Вт":"#f8d8e8","Ср":"#d4ecd8","Чт":"#d4ecd8","Пт":"#f8d8e8","Сб":"#dce8fb","Вс":"#e6def8"},
- packages:{"8":"#eee7f5","12":"#eee7f5"}
+ status:{"Активный":"#D2EBD5","На паузе":"#FFF1C2","Неактивный":"#FFD8D8"},
+ weekdays:{"Пн":"#FFF1C2","Вт":"#F7DCE7","Ср":"#D2EBD5","Чт":"#D2EBD5","Пт":"#F7DCE7","Сб":"#D4E2F8","Вс":"#DEDCF7"},
+ packages:{"8":"#DEDCF7","12":"#DEDCF7"}
 };
+
+function closestOptionColor(color){
+ if(optionColorPalette.includes(color))return color;
+ const rgb=value=>[1,3,5].map(index=>parseInt(value.slice(index,index+2),16));
+ const target=rgb(color);
+ return optionColorPalette.reduce((closest,candidate)=>{
+  const distance=rgb(candidate).reduce((sum,value,index)=>sum+(value-target[index])**2,0);
+  return distance<closest.distance?{color:candidate,distance}:closest;
+ },{color:optionColorPalette[0],distance:Infinity}).color;
+}
 export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
 
 const STORAGE_KEY="teacherCabinetDataV1";
@@ -183,7 +197,7 @@ export function loadAppData(){
   if(saved.optionColors&&typeof saved.optionColors==="object"){
    Object.keys(optionColors).forEach(group=>{
     Object.keys(optionColors[group]).forEach(name=>delete optionColors[group][name]);
-    Object.assign(optionColors[group],saved.optionColors[group]||{});
+    Object.entries(saved.optionColors[group]||{}).forEach(([name,color])=>{optionColors[group][name]=closestOptionColor(color);});
    });
   }
   if(saved.account&&typeof saved.account==="object"){
