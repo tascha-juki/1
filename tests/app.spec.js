@@ -9,8 +9,13 @@ function localDate(value) {
 
 async function choosePackageStatus(page, lessonId, value) {
   const picker = page.locator('[data-package-status="' + lessonId + '"]').locator("xpath=..");
+  page.once("dialog", async dialog => {
+    console.log("PACKAGE STATUS DIALOG:", dialog.message());
+    await dialog.dismiss();
+  });
   await picker.locator("[data-package-status-trigger]").click();
   await picker.locator('[data-package-status-choice="' + value + '"]').click();
+  console.log("PACKAGE STATUS VALUE:", await picker.locator("[data-package-status]").inputValue(), "EXPECTED:", value);
 }
 
 function nextMonday() {
