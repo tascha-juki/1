@@ -9,6 +9,7 @@ function localDate(value) {
 
 async function choosePackageStatus(page, lessonId, value) {
   const picker = page.locator('[data-package-status="' + lessonId + '"]').locator("xpath=..");
+  page.on("console", message => console.log("BROWSER:", message.text()));
   page.once("dialog", async dialog => {
     console.log("PACKAGE STATUS DIALOG:", dialog.message());
     await dialog.dismiss();
