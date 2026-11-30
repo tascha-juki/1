@@ -943,3 +943,6 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  line-height:1.2;
 }
 .student-list-day{margin-right:3px}
+
+
+#student-card .option-value-trigger{width:100%}
