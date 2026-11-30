@@ -185,18 +185,20 @@ function renderSchedule(){
  document.dispatchEvent(new CustomEvent("schedule-rendered"));
 }
 
-export function hasScheduleConflict(lesson,date,start,end){
+export function hasScheduleConflict(lesson,date,start,end,options={}){
  const dayDate=parseLocalDate(date);
  if(!dayDate)return true;
  const day=weekdays[(dayDate.getDay()+6)%7];
  for(const student of studentRecords){
+  if(student.id===options.ignoreStudentScheduleId)continue;
   if(student.status!=="Активный"||isStudentPausedOnDate(student,date))continue;
   if(student.id===lesson.studentId&&date===lesson.originalDate)continue;
   const slot=getScheduleForDate(student,date).find(item=>item.day===day);
   if(!slot)continue;
   if(start<slot.end&&end>slot.start)return true;
  }
- return lessonRecords.some(item=>item.id!==lesson.id&&item.date===date&&start<item.end&&end>item.start);
+ const excluded=new Set(options.excludeLessonIds||[]);
+ return lessonRecords.some(item=>item.id!==lesson.id&&!excluded.has(item.id)&&item.date===date&&start<item.end&&end>item.start);
 }
 function openLesson(id){
  const lesson=lessonRecords.find(item=>item.id===id);
