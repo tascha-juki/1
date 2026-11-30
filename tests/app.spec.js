@@ -7,10 +7,10 @@ function localDate(value) {
   return `${year}-${month}-${day}`;
 }
 
-function nextMondayOrThursday() {
+function nextMonday() {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
-  do { date.setDate(date.getDate() + 1); } while (![1, 4].includes(date.getDay()));
+  do { date.setDate(date.getDate() + 1); } while (date.getDay() !== 1);
   return localDate(date);
 }
 
@@ -2302,7 +2302,7 @@ test("перенос из карточки абонемента блокируе
 
 
 test("расчёт нового абонемента блокируется при пересечении с регулярным расписанием другого ученика", async ({ page }) => {
-  const firstDate = nextMondayOrThursday();
+  const firstDate = nextMonday();
   const fixture = {
     version: 1,
     students: [
@@ -2384,7 +2384,7 @@ test("расчёт нового абонемента блокируется пр
 
 
 test("сохранение нового абонемента не допускает отрицательную стоимость", async ({ page }) => {
-  const firstDate = nextMondayOrThursday();
+  const firstDate = nextMonday();
   const schedule = [
     { day: "Пн", start: "10:00", end: "11:00" },
     { day: "Чт", start: "10:00", end: "11:00" }
@@ -2432,7 +2432,7 @@ test("сохранение нового абонемента не допуска
 
 
 test("ошибка записи нового абонемента не должна сопровождаться сообщением об успехе", async ({ page }) => {
-  const firstDate = nextMondayOrThursday();
+  const firstDate = nextMonday();
   const schedule = [
     { day: "Пн", start: "10:00", end: "11:00" },
     { day: "Чт", start: "10:00", end: "11:00" }
