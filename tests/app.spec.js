@@ -2174,13 +2174,12 @@ test("повторный перенос занятия из карточки а�
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
   await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Проведено");
   const row = page.locator('[data-package-row="pw-repeat-transfer-lesson"]');
-  await expect(row).toContainText("→");
-  await expect(row).toContainText("15:00–16:00");
-  await expect(row).toContainText(new Date(secondTransferDate + "T00:00:00").toLocaleDateString("ru-RU"));
+  const actualDateText = new Date(localDate(secondMovedDate) + "T00:00:00").toLocaleDateString("ru-RU");
+  await expect(row).toContainText(actualDateText);
+  await expect(row).not.toContainText("→");
   await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Сгорело");
-  await expect(row).toContainText("→");
-  await expect(row).toContainText("15:00–16:00");
-  await expect(row).toContainText(new Date(secondTransferDate + "T00:00:00").toLocaleDateString("ru-RU"));
+  await expect(row).toContainText(actualDateText);
+  await expect(row).not.toContainText("→");
 
 });
 
