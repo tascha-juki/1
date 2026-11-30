@@ -1169,3 +1169,112 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  padding:5px 7px!important;
  font:400 12px/1.2 Arial,sans-serif!important;
 }
+
+
+/* Active package card — refreshed layout */
+#activePackageCard .package-contents{
+ display:grid;
+ grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);
+ gap:14px;
+ align-items:stretch;
+}
+#activePackageCard .package-lesson-grid{
+ display:grid;
+ grid-template-columns:repeat(4,44px);
+ grid-auto-rows:44px;
+ gap:10px;
+ align-content:space-evenly;
+ justify-content:space-between;
+ min-height:100%;
+}
+#activePackageCard .package-lesson-dot{
+ width:44px;
+ height:44px;
+ font-size:13px;
+}
+#activePackageCard .package-date-list{
+ max-height:none;
+ overflow:visible;
+ background:transparent;
+ border-radius:0;
+ padding:0;
+ font-size:12px;
+ line-height:1.25;
+}
+#activePackageCard .package-lesson-list{
+ display:grid;
+ gap:8px;
+}
+#activePackageCard .package-lesson-row{
+ display:grid;
+ grid-template-columns:minmax(82px,.72fr) minmax(112px,1fr) minmax(76px,.72fr);
+ gap:7px;
+ align-items:center;
+ min-height:34px;
+ padding:0;
+ border:0;
+}
+#activePackageCard .package-lesson-date{
+ display:block;
+ min-width:0;
+ white-space:nowrap;
+}
+#activePackageCard .package-lesson-date strong{
+ font-size:12px;
+ font-weight:500;
+}
+#activePackageCard .package-status-select{
+ width:100%;
+ min-width:0;
+ min-height:34px;
+ padding:6px 25px 6px 10px;
+ border:0;
+ border-radius:10px;
+ color:#5f4b75;
+ font:inherit;
+ font-size:11px;
+ font-weight:500;
+ appearance:none;
+ -webkit-appearance:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23765a91' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;
+ background-position:right 9px center;
+ cursor:pointer;
+}
+#activePackageCard .package-status-select:focus-visible{
+ outline:2px solid #b99bd3;
+ outline-offset:2px;
+}
+#activePackageCard .package-lesson-moved-date{
+ min-width:0;
+ color:#315f91;
+ font-size:10px;
+ white-space:nowrap;
+}
+#activePackageCard .package-transfer-confirm{
+ display:block;
+ margin-top:3px;
+ padding:3px 7px;
+ border:0;
+ border-radius:7px;
+ background:#eee7f5;
+ color:#765a91;
+ font:inherit;
+ font-size:10px;
+ cursor:pointer;
+}
+#activePackageCard .package-stats{margin-top:12px}
+@media(max-width:520px){
+ #activePackageCard .package-contents{grid-template-columns:1fr;gap:12px}
+ #activePackageCard .package-lesson-grid{
+  grid-template-columns:repeat(4,44px);
+  justify-content:start;
+  align-content:start;
+  min-height:0;
+ }
+ #activePackageCard .package-lesson-row{
+  grid-template-columns:minmax(75px,.8fr) minmax(105px,1fr) minmax(70px,.7fr);
+  gap:5px;
+ }
+ #activePackageCard .package-status-select{font-size:10px;padding-left:7px;padding-right:20px}
+}
