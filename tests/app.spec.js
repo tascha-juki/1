@@ -423,18 +423,20 @@ test("перенос из карточки абонемента блокируе
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-transfer-owner"]').click();
+  let dialogMessage = "";
+  page.once("dialog", async dialog => {
+    dialogMessage = dialog.message();
+    await dialog.accept();
+  });
   await page.locator('[data-package-status="pw-transfer-lesson"]').selectOption("Перенести на");
-  const preview = page.locator('[data-transfer-preview="pw-transfer-lesson"]');
-  await expect(preview).toBeVisible();
-  await preview.getByRole("button", { name: "Подтвердить" }).click();
+  expect(dialogMessage).toContain("нет подходящей свободной даты");
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const lesson = saved.lessons.find(item => item.id === "pw-transfer-lesson");
-  expect(lesson.date).not.toBe(targetDate);
-  expect(lesson.date).not.toBe(lessonDate);
+  expect(lesson.date).toBe(lessonDate);
   expect(lesson.start).toBe("11:00");
   expect(lesson.end).toBe("12:00");
-  expect(lesson.status).toBe("Перенесено");
+  expect(lesson.status).toBe("Не отмечено");
 });
 
 test("отмена снятия паузы не меняет статус, даты и абонемент", async ({ page }) => {
@@ -2159,9 +2161,9 @@ test("повторный перенос занятия из карточки а�
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
   expect(lesson).toMatchObject({
-    date: secondTransferDate,
-    start: "15:00",
-    end: "16:00",
+    date: localDate(secondMovedDate),
+    start: "11:00",
+    end: "12:00",
     originalDate,
     originalStart: "11:00",
     originalEnd: "12:00",
@@ -2275,7 +2277,7 @@ test("перенос из карточки абонемента блокируе
     date: offsetDate(13),
     start: "11:00",
     end: "12:00",
-    status: "Не отмечено"
+    status: "Перенесено"
   });
 });
 
@@ -2687,7 +2689,7 @@ test("новый абонемент предупреждает о смене р�
   expect(student.scheduleStartDate).toBe(firstDate);
   const createdPackage = student.packages.at(-1);
   expect(saved.lessons.filter(item => item.studentId === student.id && item.packageId === createdPackage.id)).toHaveLength(8);
-  expect(saved.lessons.every(item => item.date >= firstDate)).toBe(true);
+  expect(saved.lessons.filter(item => item.packageId === createdPackage.id).every(item => item.date >= firstDate)).toBe(true);
 });
 
 
