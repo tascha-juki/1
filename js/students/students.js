@@ -379,9 +379,11 @@ function renderActivePackage(){
    }
    pendingPackageTransfers.set(lesson.id,plan);
    const preview=host.querySelector('[data-transfer-preview="'+lesson.id+'"]');
+   console.log("[PREVIEW_DEBUG]",lesson.id,!!preview,host.querySelectorAll("[data-transfer-preview]").length);
    if(preview){
     preview.innerHTML='→ '+formatDisplayDate(plan[0].date)+' <button type="button" class="package-transfer-confirm" data-confirm-package-transfer="'+lesson.id+'">Подтвердить</button>';
     preview.hidden=false;
+    console.log("[PREVIEW_DEBUG_STATE]",preview.hidden,preview.outerHTML);
     preview.querySelector("[data-confirm-package-transfer]").addEventListener("click",()=>{
      const pending=pendingPackageTransfers.get(lesson.id);
      if(pending)commitPackageTransfer(pkg,lesson,pending);
