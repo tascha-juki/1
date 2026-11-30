@@ -2816,7 +2816,7 @@ test("карточка ученика: подписи и поля выровне
 });
 
 
-test("цвета вариантов статуса, дней и абонемента сохраняются после перезагрузки", async ({ page }) => {
+test("палитра вариантов ограничена девятью цветами и выбор сохраняется после перезагрузки", async ({ page }) => {
   await page.goto("/");
   await page.locator('[data-page="students"]').click();
   await page.locator("#studentsAll [data-student-id]").first().click();
@@ -2824,29 +2824,27 @@ test("цвета вариантов статуса, дней и абонемен
 
   await page.locator("#studentStatusTrigger").click();
   await expect(page.locator("#studentStatusMenu")).toBeVisible();
-  await page.locator('[data-option-color][data-color-group="status"][data-color-name="Активный"]').evaluate(el => {
-    el.value = "#123456";
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  await expect(page.locator("#studentStatusMenu [data-option-color-choice]")).toHaveCount(27);
+  await expect(page.locator("#studentStatusMenu input[type='color']")).toHaveCount(0);
+  await page.locator('[data-open-color-palette][aria-label="Изменить цвет варианта Активный"]').click();
+  await page.locator('[data-option-color-choice][data-color-group="status"][data-color-name="Активный"][data-color-value="#D4E2F8"]').click();
 
   await page.locator("#studentDaysTrigger").click();
   await expect(page.locator("#studentDaysMenu")).toBeVisible();
-  await page.locator('[data-option-color][data-color-group="weekdays"][data-color-name="Пн"]').evaluate(el => {
-    el.value = "#234567";
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  await expect(page.locator("#studentDaysMenu [data-option-color-choice]")).toHaveCount(63);
+  await page.locator('[data-open-color-palette][aria-label="Изменить цвет дня Пн"]').click();
+  await page.locator('[data-option-color-choice][data-color-group="weekdays"][data-color-name="Пн"][data-color-value="#ECEDEE"]').click();
 
   await page.locator("#profilePackageTrigger").click();
   await expect(page.locator("#profilePackageMenu")).toBeVisible();
-  await page.locator('[data-option-color][data-color-group="packages"][data-color-name="8"]').evaluate(el => {
-    el.value = "#345678";
-    el.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  await expect(page.locator("#profilePackageMenu [data-option-color-choice]")).toHaveCount(18);
+  await page.locator('[data-open-color-palette][aria-label="Изменить цвет варианта 8"]').click();
+  await page.locator('[data-option-color-choice][data-color-group="packages"][data-color-name="8"][data-color-value="#F8DEC6"]').click();
 
   await page.reload();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  expect(saved.optionColors.status["Активный"]).toBe("#123456");
-  expect(saved.optionColors.weekdays["Пн"]).toBe("#234567");
-  expect(saved.optionColors.packages["8"]).toBe("#345678");
+  expect(saved.optionColors.status["Активный"]).toBe("#D4E2F8");
+  expect(saved.optionColors.weekdays["Пн"]).toBe("#ECEDEE");
+  expect(saved.optionColors.packages["8"]).toBe("#F8DEC6");
   await expect(page.locator("#studentStatusTrigger")).toHaveText("Активный");
 });
