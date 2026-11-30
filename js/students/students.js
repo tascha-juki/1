@@ -379,7 +379,7 @@ function renderActivePackage(){
    pendingPackageTransfers.set(lesson.id,plan);
    const preview=host.querySelector('[data-transfer-preview="'+lesson.id+'"]');
    if(preview){
-    preview.innerHTML='→ '+formatDisplayDate(plan[0].date)+' <button type="button" class="package-transfer-confirm" data-confirm-package-transfer="'+lesson.id+'">Подтвердить</button>';
+    preview.innerHTML='<span class="package-transfer-date">→ '+formatDisplayDate(plan[0].date)+'</span><button type="button" class="package-transfer-confirm" aria-label="Подтвердить перенос" title="Подтвердить перенос" data-confirm-package-transfer="'+lesson.id+'">✓</button>';
     preview.hidden=false;
     preview.querySelector("[data-confirm-package-transfer]").addEventListener("click",()=>{
      const pending=pendingPackageTransfers.get(lesson.id);
