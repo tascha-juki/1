@@ -2751,16 +2751,16 @@ test("селекты карточки ученика компактные, вы�
   await page.locator("#studentsAll [data-student-id]").first().click();
   await expect(page.locator("#student-card")).toBeVisible();
 
-  await expect(page.locator("#studentStatus")).toBeVisible();
-  await expect(page.locator("#profilePackageSize")).toBeVisible();
+  await expect(page.locator("#studentStatusTrigger")).toBeVisible();
+  await expect(page.locator("#profilePackageTrigger")).toBeVisible();
   await expect(page.locator("#studentDaysLabel .selected-day-chip")).toHaveCount(2);
 
-  const dimensions = await page.locator("#studentStatus").evaluate(element => {
+  const dimensions = await page.locator("#studentStatusTrigger").evaluate(element => {
     const style = getComputedStyle(element);
     return { height: element.getBoundingClientRect().height, radius: style.borderRadius };
   });
   expect(dimensions.height).toBeLessThanOrEqual(34);
-  expect(dimensions.radius).toBe("9px");
+  expect(dimensions.radius).toBe("0px");
 
   await page.locator('#studentDaysLabel [data-remove-day="Пн"]').click();
   await expect(page.locator('#studentDaysLabel [data-selected-day="Пн"]')).toHaveCount(0);
