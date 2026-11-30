@@ -999,3 +999,21 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card .price-input-wrap input{width:105px;max-width:calc(100% - 34px);appearance:textfield;-moz-appearance:textfield}
 #student-card .price-input-wrap input::-webkit-outer-spin-button,
 #student-card .price-input-wrap input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+
+/* Compact colored values in the student profile */
+#student-card .option-value-trigger{
+ display:inline-flex;
+ width:max-content!important;
+ max-width:100%;
+ min-height:0;
+ padding:4px 9px;
+ border:0!important;
+ border-radius:8px;
+ line-height:1.2!important;
+ white-space:nowrap;
+}
+#student-card .price-input-wrap input{
+ width:92px;
+ max-width:calc(100% - 30px);
+}
