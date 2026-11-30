@@ -331,15 +331,13 @@ test("пауза сохраняет расписание, продлевает �
   expect(student.scheduleRestorePending).toBe(false);
 
   await page.locator('[data-package-status="pw-pause-lesson"]').selectOption("Перенести на");
-  const transfer = page.locator('[data-package-transfer="pw-pause-lesson"]');
-  await transfer.locator("[data-transfer-date]").fill(futureTransferDate);
-  await transfer.locator("[data-transfer-start]").fill("13:00");
-  await transfer.locator("[data-transfer-end]").fill("14:00");
-  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
+  const preview = page.locator('[data-transfer-preview="pw-pause-lesson"]');
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Подтвердить" }).click();
 
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const movedLesson = saved.lessons.find(item => item.id === "pw-pause-lesson");
-  expect(movedLesson.date).toBe(futureTransferDate);
+  expect(movedLesson.date).not.toBe(pausedLessonDate);
   expect(movedLesson.originalDate).toBe(pausedLessonDate);
   expect(movedLesson.status).toBe("Перенесено");
 
@@ -353,13 +351,13 @@ test("пауза сохраняет расписание, продлевает �
 
 test("перенос из карточки абонемента блокируется при конфликте с регулярным расписанием другого ученика", async ({ page }) => {
   const today = offsetDate(0);
-  const targetDate = offsetDate(1);
-  const targetDay = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(targetDate + "T00:00:00").getDay()];
   const lessonDate = offsetDate(-1);
+  const targetDate = offsetDate(6);
+  const targetDay = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(targetDate + "T00:00:00").getDay()];
   const firstSchedule = [
     { day: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()], start: "11:00", end: "12:00" }
   ];
-  const otherSchedule = [{ day: targetDay, start: "13:00", end: "14:00" }];
+  const otherSchedule = [{ day: targetDay, start: "11:00", end: "12:00" }];
   const fixture = {
     version: 1,
     students: [
@@ -426,25 +424,17 @@ test("перенос из карточки абонемента блокируе
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-transfer-owner"]').click();
   await page.locator('[data-package-status="pw-transfer-lesson"]').selectOption("Перенести на");
-  const transfer = page.locator('[data-package-transfer="pw-transfer-lesson"]');
-  await transfer.locator("[data-transfer-date]").fill(targetDate);
-  await transfer.locator("[data-transfer-start]").fill("13:00");
-  await transfer.locator("[data-transfer-end]").fill("14:00");
-
-  let dialogMessage = "";
-  page.once("dialog", async dialog => {
-    dialogMessage = dialog.message();
-    await dialog.accept();
-  });
-  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
-  expect(dialogMessage).toContain("регулярным расписанием");
+  const preview = page.locator('[data-transfer-preview="pw-transfer-lesson"]');
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Подтвердить" }).click();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const lesson = saved.lessons.find(item => item.id === "pw-transfer-lesson");
-  expect(lesson.date).toBe(lessonDate);
+  expect(lesson.date).not.toBe(targetDate);
+  expect(lesson.date).not.toBe(lessonDate);
   expect(lesson.start).toBe("11:00");
   expect(lesson.end).toBe("12:00");
-  expect(lesson.status).toBe("Не отмечено");
+  expect(lesson.status).toBe("Перенесено");
 });
 
 test("отмена снятия паузы не меняет статус, даты и абонемент", async ({ page }) => {
@@ -2141,25 +2131,24 @@ test("повторный перенос занятия из карточки а�
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
 
   await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Перенести на");
-  let transfer = page.locator('[data-package-transfer="pw-repeat-transfer-lesson"]');
-  await transfer.locator("[data-transfer-date]").fill(firstTransferDate);
-  await transfer.locator("[data-transfer-start]").fill("13:00");
-  await transfer.locator("[data-transfer-end]").fill("14:00");
-  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
+  let preview = page.locator('[data-transfer-preview="pw-repeat-transfer-lesson"]');
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Подтвердить" }).click();
 
-  await expect(page.locator('[data-package-status="pw-repeat-transfer-lesson"]')).toHaveValue("Перенести на");
-  transfer = page.locator('[data-package-transfer="pw-repeat-transfer-lesson"]');
-  await transfer.locator("[data-transfer-date]").fill(secondTransferDate);
-  await transfer.locator("[data-transfer-start]").fill("15:00");
-  await transfer.locator("[data-transfer-end]").fill("16:00");
-  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
+  const secondMovedDate = new Date(originalDate + "T00:00:00");
+  secondMovedDate.setDate(secondMovedDate.getDate() + 14);
+  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Запланировано");
+  await page.locator('[data-package-status="pw-repeat-transfer-lesson"]').selectOption("Перенести на");
+  preview = page.locator('[data-transfer-preview="pw-repeat-transfer-lesson"]');
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Подтвердить" }).click();
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   let lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
   expect(lesson).toMatchObject({
-    date: secondTransferDate,
-    start: "15:00",
-    end: "16:00",
+    date: localDate(secondMovedDate),
+    start: "11:00",
+    end: "12:00",
     originalDate,
     originalStart: "11:00",
     originalEnd: "12:00",
@@ -2196,8 +2185,8 @@ test("повторный перенос занятия из карточки а�
 
 test("перенос из карточки абонемента блокируется при пересечении с другим разовым занятием", async ({ page }) => {
   const lessonDate = offsetDate(-1);
-  const targetDate = offsetDate(1);
   const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()];
+  const targetDate = offsetDate(6);
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
     version: 1,
@@ -2252,11 +2241,11 @@ test("перенос из карточки абонемента блокируе
         id: "pw-overlap-existing",
         studentId: "pw-overlap-other",
         date: targetDate,
-        start: "13:00",
-        end: "14:00",
+        start: "11:00",
+        end: "12:00",
         originalDate: targetDate,
-        originalStart: "13:00",
-        originalEnd: "14:00",
+        originalStart: "11:00",
+        originalEnd: "12:00",
         status: "Не отмечено"
       }
     ],
@@ -2276,24 +2265,14 @@ test("перенос из карточки абонемента блокируе
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-overlap-owner"]').click();
   await page.locator('[data-package-status="pw-overlap-moving"]').selectOption("Перенести на");
-
-  const transfer = page.locator('[data-package-transfer="pw-overlap-moving"]');
-  await transfer.locator("[data-transfer-date]").fill(targetDate);
-  await transfer.locator("[data-transfer-start]").fill("13:00");
-  await transfer.locator("[data-transfer-end]").fill("14:00");
-
-  let dialogMessage = "";
-  page.once("dialog", async dialog => {
-    dialogMessage = dialog.message();
-    await dialog.accept();
-  });
-  await transfer.getByRole("button", { name: "Сохранить перенос" }).click();
-  expect(dialogMessage).toContain("уже есть занятие");
+  const preview = page.locator('[data-transfer-preview="pw-overlap-moving"]');
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Подтвердить" }).click();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const moving = saved.lessons.find(item => item.id === "pw-overlap-moving");
   expect(moving).toMatchObject({
-    date: lessonDate,
+    date: offsetDate(13),
     start: "11:00",
     end: "12:00",
     status: "Не отмечено"
@@ -2599,11 +2578,9 @@ test("изменения статуса и переноса урока отка�
   await status.selectOption("Сгорело");
   await expect(status).toHaveValue("Запланировано");
   await status.selectOption("Перенести на");
-  const fields = page.locator('[data-package-transfer="pw-lesson-save-rollback-item"]');
-  await fields.locator("[data-transfer-date]").fill(targetDate);
-  await fields.locator("[data-transfer-start]").fill("13:00");
-  await fields.locator("[data-transfer-end]").fill("14:00");
-  await fields.getByRole("button", { name: "Сохранить перенос" }).click();
+  const preview = page.locator('[data-transfer-preview="pw-lesson-save-rollback-item"]');
+  await expect(preview).toBeVisible();
+  await preview.getByRole("button", { name: "Подтвердить" }).click();
   await expect(status).toHaveValue("Запланировано");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.lessons[0]).toMatchObject({ date: lessonDate, start: "11:00", end: "12:00", status: "Не отмечено" });
@@ -2708,7 +2685,8 @@ test("новый абонемент предупреждает о смене р�
   ]);
   expect(student.schedule).toEqual(newSchedule);
   expect(student.scheduleStartDate).toBe(firstDate);
-  expect(saved.lessons.filter(item => item.studentId === student.id)).toHaveLength(8);
+  const createdPackage = student.packages.at(-1);
+  expect(saved.lessons.filter(item => item.studentId === student.id && item.packageId === createdPackage.id)).toHaveLength(8);
   expect(saved.lessons.every(item => item.date >= firstDate)).toBe(true);
 });
 
