@@ -2767,3 +2767,50 @@ test("селекты карточки ученика компактные, вы�
   await expect(page.locator('#studentDayOptions input[value="Пн"]')).not.toBeChecked();
   await expect(page.locator("#profileFrequency")).toHaveText("1");
 });
+
+
+test("карточка ученика: подписи и поля выровнены, разделителей и обводок нет", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-page="students"]').click();
+  await page.locator("#studentsAll [data-student-id]").first().click();
+  await expect(page.locator("#student-card")).toBeVisible();
+
+  const result = await page.evaluate(() => {
+    const root = document.querySelector("#student-card .profile-summary");
+    const labels = [
+      root.querySelector(".compact-field > span"),
+      root.querySelector(".days-field > span"),
+      root.querySelector(".profile-meta > span:nth-of-type(1)"),
+      root.querySelector(".profile-meta > span:nth-of-type(2)"),
+      root.querySelector(".profile-meta > span:nth-of-type(3)")
+    ];
+    const controls = [
+      root.querySelector("#studentStatus"),
+      root.querySelector("#studentDayOptions"),
+      root.querySelector("#profilePackageSize"),
+      root.querySelector("#profilePackagePrice")
+    ];
+    return {
+      labelSizes: labels.map(el => getComputedStyle(el).fontSize),
+      labelFamilies: labels.map(el => getComputedStyle(el).fontFamily),
+      labelWeights: labels.map(el => getComputedStyle(el).fontWeight),
+      controlLefts: controls.map(el => Math.round(el.getBoundingClientRect().left)),
+      controlWidths: controls.map(el => Math.round(el.getBoundingClientRect().width)),
+      dividerBorders: [
+        root.querySelector(".compact-field"),
+        root.querySelector(".profile-meta")
+      ].map(el => getComputedStyle(el).borderBottomWidth),
+      selectBorder: getComputedStyle(root.querySelector("#studentStatus")).borderWidth,
+      dayChipsWrap: getComputedStyle(root.querySelector("#studentDaysLabel")).flexWrap
+    };
+  });
+
+  expect(new Set(result.labelSizes).size).toBe(1);
+  expect(new Set(result.labelFamilies).size).toBe(1);
+  expect(new Set(result.labelWeights).size).toBe(1);
+  expect(new Set(result.controlLefts).size).toBe(1);
+  expect(new Set(result.controlWidths).size).toBe(1);
+  expect(result.dividerBorders.every(value => value === "0px")).toBe(true);
+  expect(result.selectBorder).toBe("0px");
+  expect(result.dayChipsWrap).toBe("nowrap");
+});
