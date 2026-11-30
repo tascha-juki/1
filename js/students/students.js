@@ -101,7 +101,7 @@ function formatProfileDateValue(value){
 function parseProfileDateValue(value){
  const raw=String(value||"").trim();
  if(!raw)return "";
- const match=raw.match(/^(\\d{2})\\.(\\d{2})\\.(\\d{4})$/);
+ const match=raw.match(/^(\d{2})\\.(\d{2})\\.(\d{4})$/);
  if(!match)return null;
  const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
  const date=new Date(year,month-1,day);
@@ -151,7 +151,7 @@ function readScheduleEditor(validate=true){
   start:row.querySelector("[data-schedule-start]").value,
   end:row.querySelector("[data-schedule-end]").value
  }));
- if(validate&&result.some(item=>!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.end)||item.start>=item.end))throw new Error("Введите время в формате ЧЧ:ММ и проверьте, что окончание позже начала.");
+ if(validate&&result.some(item=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.end)||item.start>=item.end))throw new Error("Введите время в формате ЧЧ:ММ и проверьте, что окончание позже начала.");
  if(new Set(result.map(item=>item.day)).size!==result.length)throw new Error("Каждый день недели можно выбрать только один раз.");
  return result.sort((a,b)=>weekdays.indexOf(a.day)-weekdays.indexOf(b.day));
 }
