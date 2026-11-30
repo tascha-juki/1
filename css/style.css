@@ -769,3 +769,165 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  outline:0;
  box-shadow:none !important;
 }
+
+
+
+/* Text-only editable option controls for the student profile */
+#student-card .option-native-select{
+ position:absolute !important;
+ width:1px !important;
+ height:1px !important;
+ min-height:1px !important;
+ padding:0 !important;
+ margin:0 !important;
+ opacity:0 !important;
+ pointer-events:none !important;
+}
+#student-card .option-select-wrap{position:relative;min-width:0;width:100%}
+#student-card .option-value-trigger{
+ display:inline-flex;
+ align-items:center;
+ min-height:28px;
+ max-width:100%;
+ padding:2px 0;
+ border:0 !important;
+ border-radius:0;
+ background:transparent !important;
+ color:var(--text);
+ box-shadow:none !important;
+ outline:0 !important;
+ font:400 12px/1.35 Arial,sans-serif !important;
+ text-align:left;
+ cursor:pointer;
+}
+#student-card .profile-summary .compact-field > .option-select-wrap,
+#student-card .profile-summary .profile-meta > .option-select-wrap{width:100%;justify-self:start}
+#student-card .profile-summary .compact-field > span,
+#student-card .profile-summary .profile-meta > span,
+#student-card .profile-summary .profile-meta > strong,
+#student-card .profile-summary .option-value-trigger,
+#student-card .profile-summary .price-input-wrap input,
+#student-card .profile-summary .price-input-wrap span{
+ font-family:Arial,sans-serif !important;
+ font-size:12px !important;
+ font-weight:400 !important;
+ line-height:1.35 !important;
+}
+#student-card .profile-summary .profile-meta > strong{text-align:left}
+#student-card .profile-summary .price-input-wrap input{
+ background:transparent !important;
+ border:0 !important;
+ outline:0 !important;
+ box-shadow:none !important;
+ padding:5px 0 !important;
+}
+#student-card .profile-summary .student-days-wrap .multi-trigger{
+ min-height:28px;
+ padding:2px 0;
+ border:0 !important;
+ border-radius:0;
+ background:transparent !important;
+ box-shadow:none !important;
+ outline:0 !important;
+ justify-content:flex-start;
+}
+#student-card .profile-summary #studentDaysLabel{
+ flex-wrap:nowrap;
+ overflow-x:auto;
+ scrollbar-width:none;
+}
+#student-card .profile-summary #studentDaysLabel::-webkit-scrollbar{display:none}
+#student-card .profile-summary .selected-day-chip{
+ padding:4px 7px;
+ font:400 12px/1.2 Arial,sans-serif !important;
+ color:#40564a;
+}
+#student-card .profile-summary .selected-day-remove{font:400 13px/1 Arial,sans-serif}
+#student-card .option-menu{
+ display:none;
+ position:absolute;
+ z-index:30;
+ top:calc(100% + 7px);
+ left:0;
+ min-width:190px;
+ max-width:min(290px,calc(100vw - 40px));
+ padding:7px;
+ border:1px solid #eee9f2;
+ border-radius:12px;
+ background:#fff;
+ box-shadow:0 12px 30px rgba(58,43,76,.14);
+}
+#student-card .option-select-wrap.open .option-menu,
+#student-card .student-days-wrap.open .multi-menu{display:grid}
+#student-card .option-menu-row{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ min-width:0;
+ padding:3px;
+ border-radius:8px;
+}
+#student-card .option-menu-row:hover{background:#f8f5fa}
+#student-card .option-choice{
+ display:flex;
+ align-items:center;
+ gap:7px;
+ min-width:0;
+ flex:1 1 auto;
+ padding:3px;
+ border:0;
+ background:transparent;
+ color:var(--text);
+ font:400 12px/1.3 Arial,sans-serif;
+ text-align:left;
+ cursor:pointer;
+}
+#student-card .option-color-chip{
+ display:inline-flex;
+ align-items:center;
+ min-height:27px;
+ padding:4px 9px;
+ border-radius:7px;
+ color:#40564a;
+ white-space:nowrap;
+}
+#student-card .day-option-choice{cursor:pointer}
+#student-card .day-option-choice input[type="checkbox"]{
+ width:13px;
+ height:13px;
+ margin:0 2px 0 0;
+ accent-color:var(--accent);
+}
+#student-card .option-color-control{
+ position:relative;
+ display:inline-grid;
+ place-items:center;
+ flex:0 0 25px;
+ width:25px;
+ height:25px;
+ color:#aaa;
+ font-size:13px;
+ letter-spacing:1px;
+ cursor:pointer;
+}
+#student-card .option-color-control input[type="color"]{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ padding:0;
+ border:0;
+ opacity:0;
+ cursor:pointer;
+}
+#student-card .student-days-menu{
+ min-width:190px;
+ width:210px;
+ grid-template-columns:1fr;
+ gap:2px;
+}
+#student-card .profile-summary .multi-menu label{padding:3px}
+#student-card .profile-summary .student-days-menu .option-menu-row{padding:2px}
+#student-card .profile-summary .student-days-menu .option-choice{padding:3px}
+#student-card .profile-summary .profile-meta{grid-template-columns:112px minmax(0,1fr)}
