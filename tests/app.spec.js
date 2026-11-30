@@ -2814,3 +2814,39 @@ test("карточка ученика: подписи и поля выровне
   expect(result.selectBorder).toBe("0px");
   expect(result.dayChipsWrap).toBe("nowrap");
 });
+
+
+test("цвета вариантов статуса, дней и абонемента сохраняются после перезагрузки", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-page="students"]').click();
+  await page.locator("#studentsAll [data-student-id]").first().click();
+  await expect(page.locator("#student-card")).toBeVisible();
+
+  await page.locator("#studentStatusTrigger").click();
+  await expect(page.locator("#studentStatusMenu")).toBeVisible();
+  await page.locator('[data-option-color][data-color-group="status"][data-color-name="Активный"]').evaluate(el => {
+    el.value = "#123456";
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  await page.locator("#studentDaysTrigger").click();
+  await expect(page.locator("#studentDaysMenu")).toBeVisible();
+  await page.locator('[data-option-color][data-color-group="weekdays"][data-color-name="Пн"]').evaluate(el => {
+    el.value = "#234567";
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  await page.locator("#profilePackageTrigger").click();
+  await expect(page.locator("#profilePackageMenu")).toBeVisible();
+  await page.locator('[data-option-color][data-color-group="packages"][data-color-name="8"]').evaluate(el => {
+    el.value = "#345678";
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  await page.reload();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.optionColors.status["Активный"]).toBe("#123456");
+  expect(saved.optionColors.weekdays["Пн"]).toBe("#234567");
+  expect(saved.optionColors.packages["8"]).toBe("#345678");
+  await expect(page.locator("#studentStatusTrigger")).toHaveText("Активный");
+});
