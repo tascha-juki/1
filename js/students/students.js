@@ -211,7 +211,8 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
   if(date>endDate)return null;
   const day=dayLabels[cursor.getDay()];
   const slot=pkg.schedule.find(item=>item.day===day);
-  if(!slot||!slot.start||!slot.end||isVacationDate(date))continue;
+  const isPaused=(currentStudent.pausePeriods||[]).some(period=>period.from<=date&&date<=period.to);
+  if(!slot||!slot.start||!slot.end||isVacationDate(date)||isPaused)continue;
   const probe={id:"package-transfer-probe",studentId:currentStudent.id,originalDate:date};
   if(hasScheduleConflict(probe,date,slot.start,slot.end,{ignoreStudentScheduleId:currentStudent.id,excludeLessonIds}))continue;
   return {date,start:slot.start,end:slot.end};
@@ -317,8 +318,9 @@ function renderActivePackage(){
  const dateList=lessons.length?'<div class="package-lesson-list">'+lessons.map(item=>{
   const originalDate=item.originalDate||item.date;
   const moved=item.status==="Перенесено";
+  const hasMovedDate=!!item.originalDate&&(item.date!==item.originalDate||item.start!==item.originalStart||item.end!==item.originalEnd);
   const selected=moved?"Перенести на":item.status==="Проведено"?"Проведено":item.status==="Сгорело"?"Сгорело":"Запланировано";
-  const currentDate='<span class="package-lesson-moved-date" data-transfer-preview="'+item.id+'" '+(moved&&item.date!==originalDate?"":'hidden')+'>'+(moved&&item.date!==originalDate?"→ "+formatDisplayDate(item.date):"")+'</span>';
+  const currentDate='<span class="package-lesson-moved-date" data-transfer-preview="'+item.id+'" '+(hasMovedDate?"":'hidden')+'>'+(hasMovedDate?"→ "+formatDisplayDate(item.date):"")+'</span>';
   const statusClass=moved?"moved":selected==="Проведено"?"done":selected==="Сгорело"?"burned":"planned";
   return '<div class="package-lesson-row" data-package-row="'+item.id+'"><div class="package-lesson-date"><strong>'+formatDisplayDate(originalDate)+'</strong></div><select class="package-status-select '+statusClass+'" data-package-status="'+item.id+'" style="background-color:'+packageStatusColor(moved?"Перенесено":selected)+'"><option value="Проведено" '+(selected==="Проведено"?"selected":"")+'>Проведено</option><option value="Запланировано" '+(selected==="Запланировано"?"selected":"")+'>Запланировано</option><option value="Сгорело" '+(selected==="Сгорело"?"selected":"")+'>Сгорело</option><option value="Перенести на" '+(selected==="Перенести на"?"selected":"")+'>Перенесено</option></select>'+currentDate+'</div>';
  }).join("")+'</div>':'<span>Даты занятий пока не рассчитаны.</span>';
