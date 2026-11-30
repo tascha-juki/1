@@ -524,3 +524,109 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  #student-card .schedule-actions .btn{font-size:10px}
  #student-card .student-schedule-row{grid-template-columns:48px minmax(0,1fr) 7px minmax(0,1fr)}
 }
+
+
+/* Compact chip-style selects and multiselects throughout the student card */
+#student-card select:not([multiple]){
+ min-height:29px;
+ width:auto;
+ max-width:100%;
+ padding:4px 23px 4px 9px;
+ border:1px solid #e6dced;
+ border-radius:9px;
+ background-color:#f5eff9;
+ color:#72598b;
+ font-size:12px;
+ line-height:1.2;
+ font-weight:600;
+ box-shadow:none;
+}
+#student-card select:not([multiple]):focus,
+#student-card .multi-trigger:focus-visible{
+ outline:2px solid #c9b3dc;
+ outline-offset:2px;
+}
+#student-card .compact-field select,
+#student-card .profile-meta select{
+ justify-self:start;
+}
+#student-card .student-schedule-row select[data-schedule-day]{
+ min-width:0;
+ width:100%;
+ padding:4px 17px 4px 7px;
+ border-radius:8px;
+ background-color:#fff0ca;
+ border-color:#f0dfb2;
+ color:#8a6935;
+}
+#student-card .package-lesson-row select{
+ width:100%;
+ min-width:0;
+ background-color:#f4eaf5;
+}
+#student-card .student-days-wrap .multi-trigger{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:6px;
+ min-height:32px;
+ width:100%;
+ padding:4px 7px;
+ border:1px solid #e6dced;
+ border-radius:10px;
+ background:#fff;
+ color:#72598b;
+}
+#student-card #studentDaysLabel{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:4px;
+ min-width:0;
+}
+#student-card .selected-day-chip{
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ padding:3px 6px;
+ border-radius:7px;
+ background:#d8edda;
+ color:#456a50;
+ font-size:11px;
+ line-height:1.2;
+ white-space:nowrap;
+}
+#student-card .selected-day-chip:nth-child(3n+1){background:#fff0c9;color:#8a6935}
+#student-card .selected-day-chip:nth-child(3n){background:#f7dce9;color:#985477}
+#student-card .selected-day-remove{
+ display:inline-grid;
+ place-items:center;
+ width:12px;
+ height:12px;
+ border-radius:50%;
+ color:inherit;
+ font-size:13px;
+ line-height:1;
+ cursor:pointer;
+}
+#student-card .selected-day-remove:hover{background:rgba(80,60,90,.12)}
+#student-card .days-placeholder{font-size:11px;color:var(--muted);font-weight:400}
+#student-card .student-days-wrap .multi-arrow{
+ flex:0 0 auto;
+ color:#806a99;
+ font-size:12px;
+}
+#student-card .multi-menu label{
+ border-radius:7px;
+ padding:5px 7px;
+}
+#student-card .multi-menu label:hover{background:#f5eff9}
+#student-card .package-builder-head select,
+#student-card .package-frequency-field select{
+ min-height:29px;
+ padding:4px 22px 4px 8px;
+}
+@media(max-width:520px){
+ #student-card select:not([multiple]){font-size:11px}
+ #student-card .selected-day-chip{font-size:10px;padding:3px 5px}
+}
