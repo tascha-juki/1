@@ -1130,3 +1130,42 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card .schedule-day-picker.open .schedule-day-menu{display:grid}
 #student-card .schedule-day-picker .schedule-day-menu .option-menu-row{padding:2px}
 #student-card .schedule-day-picker .schedule-day-menu .option-choice{padding:3px}
+
+
+/* Compact schedule controls and evenly spaced student profile rows */
+#student-card .profile-summary .compact-field{margin:0 0 12px!important}
+#student-card .profile-summary .profile-meta{row-gap:12px!important}
+#student-card .student-schedule-editor{gap:7px!important}
+#student-card .student-schedule-row{
+ display:grid;
+ grid-template-columns:max-content 76px 7px 76px;
+ justify-content:start;
+ align-items:center;
+ column-gap:5px!important;
+}
+#student-card .student-schedule-row [data-schedule-start],
+#student-card .student-schedule-row [data-schedule-end]{
+ width:76px!important;
+ min-width:0!important;
+ min-height:34px!important;
+ padding:5px 7px!important;
+ border:1px solid var(--line)!important;
+ border-radius:9px!important;
+ background:#fff!important;
+ font:400 12px/1.2 Arial,sans-serif!important;
+ box-shadow:none!important;
+}
+#student-card .schedule-day-picker .schedule-day-trigger{min-width:0!important}
+#student-card .schedule-date-fields{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:8px!important;
+}
+#student-card .schedule-date-fields label{min-width:0}
+#student-card .schedule-date-fields input{
+ width:118px!important;
+ max-width:100%!important;
+ min-height:34px!important;
+ padding:5px 7px!important;
+ font:400 12px/1.2 Arial,sans-serif!important;
+}
