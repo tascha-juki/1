@@ -1017,3 +1017,69 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  width:92px;
  max-width:calc(100% - 30px);
 }
+
+
+/* Consistent spacing and compact price in student profile */
+#student-card .profile-summary .compact-field{
+ margin:0!important;
+ padding:0!important;
+}
+#student-card .profile-summary .profile-meta{
+ row-gap:12px!important;
+}
+#student-card .profile-summary .price-input-wrap{
+ gap:6px!important;
+}
+#student-card .profile-summary .price-input-wrap input{
+ width:68px!important;
+ max-width:68px!important;
+}
+
+/* Weekday selectors in the schedule use the same colored chips */
+#student-card .schedule-day-picker{
+ position:relative;
+ min-width:0;
+}
+#student-card .schedule-day-trigger{
+ display:inline-flex;
+ width:auto!important;
+ min-width:34px;
+ min-height:28px;
+ justify-content:center;
+ padding:4px 9px!important;
+ border:0!important;
+ border-radius:8px!important;
+ font:400 12px/1.2 Arial,sans-serif!important;
+ color:#40564a;
+ box-shadow:none!important;
+}
+#student-card .schedule-day-menu{
+ display:none;
+ position:absolute;
+ z-index:35;
+ top:calc(100% + 5px);
+ left:0;
+ min-width:112px;
+ width:max-content;
+ grid-template-columns:1fr;
+ gap:3px;
+ padding:6px;
+ border:1px solid var(--line);
+ border-radius:10px;
+ background:#fff;
+ box-shadow:0 8px 20px rgba(58,43,76,.12);
+}
+#student-card .schedule-day-picker.open .schedule-day-menu{display:grid}
+#student-card .schedule-day-menu .option-menu-row{padding:0}
+#student-card .schedule-day-menu .option-choice{
+ display:flex;
+ width:100%;
+ justify-content:flex-start;
+ padding:3px;
+ border-radius:7px;
+}
+#student-card .schedule-day-menu .option-color-chip{padding:4px 9px;border-radius:8px}
+#student-card .schedule-day-menu .option-choice[aria-pressed="true"] .option-color-chip{
+ outline:2px solid rgba(112,86,145,.35);
+ outline-offset:1px;
+}
