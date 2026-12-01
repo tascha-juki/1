@@ -2902,7 +2902,9 @@ test("карточка ученика не показывает даты и кн
   await page.locator("#togglePackageBuilder").click();
   await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
   await expect(page.locator("#histFirstDate")).toBeVisible();
-  await expect(page.locator("#histLastDate")).toBeVisible();
+  await expect(page.locator("#histLastDate")).toBeHidden();
+  await expect(page.locator("#newPackageDuration")).toBeVisible();
+  await expect(page.locator("#newPackageDuration")).toHaveValue("");
   await expect(page.locator("#packageScheduleEditor .package-schedule-row")).toHaveCount(2);
 });
 
@@ -2956,4 +2958,90 @@ test("при первом открытии старые данные абоне�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="valeria"]').click();
   await expect(page.locator("#activePackageCard")).toBeEmpty();
+});
+
+
+test("новый ученик создаётся без абонемента и без истории абонементов", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.getByRole("button", { name: /Добавить ученика/ }).click();
+  await page.locator("#newStudentName").fill("Новый ученик без абонемента");
+  await page.locator('#newStudentDays input[value="Пн"]').check();
+  await page.locator('#newStudentDays input[value="Чт"]').check();
+  await page.locator('[data-new-start="Пн"]').fill("11:00");
+  await page.locator('[data-new-end="Пн"]').fill("12:00");
+  await page.locator('[data-new-start="Чт"]').fill("11:00");
+  await page.locator('[data-new-end="Чт"]').fill("12:00");
+  await page.getByRole("button", { name: "Создать ученика" }).click();
+
+  const studentCard = page.locator('[data-student-id]').filter({ hasText: "Новый ученик без абонемента" });
+  await expect(studentCard).toBeVisible();
+  await studentCard.click();
+  await expect(page.locator("#activePackageCard")).toBeEmpty();
+
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator("#packageHistoryList")).toBeEmpty();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const created = saved.students.find(item => item.name === "Новый ученик без абонемента");
+  expect(created.packages).toEqual([]);
+});
+
+test("срок абонемента рассчитывается по введённой длительности, включая первый день", async ({ page }) => {
+  const firstDate = nextMonday();
+  const expectedEnd = new Date(firstDate + "T00:00:00");
+  expectedEnd.setDate(expectedEnd.getDate() + 39);
+  const expectedEndDate = localDate(expectedEnd);
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-duration",
+      name: "Проверка срока",
+      status: "Активный",
+      days: [],
+      frequency: 2,
+      packageSize: 8,
+      schedule: [],
+      scheduleStartDate: "",
+      historyStartDate: "",
+      scheduleVersions: [],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-duration"]').click();
+  await page.locator("#togglePackageBuilder").click();
+
+  await expect(page.locator("#newPackageSizeTrigger")).toBeVisible();
+  await expect(page.locator("#newPackageFrequencyTrigger")).toBeVisible();
+  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#newPackageDuration").fill("40");
+
+  for (const row of await page.locator("#packageScheduleEditor .package-schedule-row").all()) {
+    await row.locator("[data-package-start]").fill("11:00");
+    await row.locator("[data-package-end]").fill("12:00");
+  }
+
+  await page.getByRole("button", { name: "Рассчитать абонемент" }).click();
+  await expect(page.locator("#packagePreview")).toContainText("Последний день действия");
+  await expect(page.locator("#packagePreview")).toContainText(expectedEndDate.split("-").reverse().join("."));
+  await page.getByRole("button", { name: "Сохранить абонемент" }).click();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-duration");
+  expect(student.packages).toHaveLength(1);
+  expect(student.packages[0].firstLessonDate).toBe(firstDate);
+  expect(student.packages[0].baseEndDate).toBe(expectedEndDate);
+  const lessons = saved.lessons.filter(item => item.packageId === student.packages[0].id);
+  expect(lessons).toHaveLength(8);
+  expect(lessons.every(item => item.date >= firstDate && item.date <= expectedEndDate)).toBe(true);
 });
