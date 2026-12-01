@@ -73,37 +73,35 @@
       <section class="profile-tile profile-experience profile-panel" data-profile-panel="experience"><h3 class="profile-panel-heading"><span>🎁 Предыдущий опыт</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentExperience" placeholder="Опишите предыдущий опыт обучения"></textarea></section>
      </div>
      <div class="profile-right-column">
-      <div class="package-builder-wrap">
-       <div class="package-builder-actions"><button class="btn primary add-package-button" type="button" id="togglePackageBuilder">+ Добавить абонемент</button><button class="btn add-package-button" type="button" id="toggleHistoricalPackageBuilder">+ Исторический абонемент</button></div>
+      <div class="package-builder-actions"><button class="btn primary add-package-button" type="button" id="togglePackageBuilder">+ Добавить абонемент</button><button class="btn add-package-button" type="button" id="toggleHistoricalPackageBuilder">+ Исторический абонемент</button></div>
+      <section class="profile-tile active-package-tile" id="activePackageCard"></section>    </div>
+    <div class="package-builder-wrap">
      <section class="package-builder" id="historicalPackageBuilder">
-      <div class="package-builder-head historical-builder-head">
-       <label>Дата первого занятия<input type="date" id="histFirstDate" required></label>
-       <label>Дата последнего занятия<input type="date" id="histLastDate" required></label>
-       <label>Всего занятий<input type="number" id="histSize" min="1" step="1" value="8" required></label>
-       <label>Стоимость<input type="number" id="histPrice" min="0" step="1" required></label>
-       <label>Проведено (включая переносы)<input type="number" id="histCompleted" min="0" step="1" value="0" required></label>
-       <label>Сгорело — количество<input type="number" id="histBurnedCount" min="0" step="1" placeholder="0"></label>
-       <label>Перенесено — количество<input type="number" id="histTransferredCount" min="0" step="1" placeholder="0"></label>
-      </div>
-      <div class="historical-date-section"><strong>Даты сгоревших занятий (необязательно)</strong><div id="histBurnedDates"></div><button class="btn" type="button" id="histAddBurnDate">Добавить дату</button></div>
-      <div class="historical-date-section"><strong>Даты перенесённых занятий (необязательно)</strong><p class="muted">Для каждого переноса укажите первоначальную и фактическую даты. Переносы входят в число проведённых.</p><div id="histTransferDates"></div><button class="btn" type="button" id="histAddTransferDate">Добавить перенос</button></div>
-      <div class="package-builder-actions"><button class="btn primary" type="button" id="saveHistoricalPackage">Сохранить исторический абонемент</button></div>
-     </section>
-     <section class="package-builder" id="packageBuilder">
-      <div class="package-builder-head">
-       <label>Абонемент № <strong id="nextPackageNumber">2</strong></label>
-       <label>Количество занятий<select id="newPackageSize"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></label>
-       <label>Стоимость<input type="number" id="newPackagePrice" min="0" step="1" placeholder="Стоимость"></label>
-       <label>Дата первого занятия<input type="date" id="newPackageFirstDate"></label>
-       <button class="btn" type="button" id="calculatePackageDates">Рассчитать даты</button>
-      </div>
-      <label class="package-frequency-field">Занятий в неделю<select id="newPackageFrequency"><option value="2">2</option><option value="3">3</option></select></label><div class="package-schedule-editor" id="packageScheduleEditor"></div>
-      <div class="package-preview" id="packagePreview"><p class="muted">Выберите дни и время занятий, укажите дату первого занятия и рассчитайте даты абонемента.</p></div>
-      <div class="package-builder-actions"><button class="btn primary" type="button" id="saveNewPackage" disabled>Сохранить абонемент</button></div>
-     </section>
-      </div>
-      <section class="profile-tile active-package-tile" id="activePackageCard"></section>
-     </div>
+           <div class="package-builder-head historical-builder-head">
+            <label>Дата первого занятия<input type="date" id="histFirstDate" required></label>
+            <label>Дата последнего занятия<input type="date" id="histLastDate" required></label>
+            <label>Всего занятий<input type="number" id="histSize" min="1" step="1" value="8" required></label>
+            <label>Стоимость<input type="number" id="histPrice" min="0" step="1" required></label>
+            <label>Проведено (включая переносы)<input type="number" id="histCompleted" min="0" step="1" value="0" required></label>
+            <label>Сгорело — количество<input type="number" id="histBurnedCount" min="0" step="1" placeholder="0"></label>
+            <label>Перенесено — количество<input type="number" id="histTransferredCount" min="0" step="1" placeholder="0"></label>
+           </div>
+           <div class="historical-date-section"><strong>Даты сгоревших занятий (необязательно)</strong><div id="histBurnedDates"></div><button class="btn" type="button" id="histAddBurnDate">Добавить дату</button></div>
+           <div class="historical-date-section"><strong>Даты перенесённых занятий (необязательно)</strong><p class="muted">Для каждого переноса укажите первоначальную и фактическую даты. Переносы входят в число проведённых.</p><div id="histTransferDates"></div><button class="btn" type="button" id="histAddTransferDate">Добавить перенос</button></div>
+           <div class="package-builder-actions"><button class="btn primary" type="button" id="saveHistoricalPackage">Сохранить исторический абонемент</button></div>
+          </section>
+          <section class="package-builder" id="packageBuilder">
+           <div class="package-builder-head">
+            <label>Абонемент № <strong id="nextPackageNumber">2</strong></label>
+            <label>Количество занятий<select id="newPackageSize"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></label>
+            <label>Стоимость<input type="number" id="newPackagePrice" min="0" step="1" placeholder="Стоимость"></label>
+            <label>Дата первого занятия<input type="date" id="newPackageFirstDate"></label>
+            <button class="btn" type="button" id="calculatePackageDates">Рассчитать даты</button>
+           </div>
+           <label class="package-frequency-field">Занятий в неделю<select id="newPackageFrequency"><option value="2">2</option><option value="3">3</option></select></label><div class="package-schedule-editor" id="packageScheduleEditor"></div>
+           <div class="package-preview" id="packagePreview"><p class="muted">Выберите дни и время занятий, укажите дату первого занятия и рассчитайте даты абонемента.</p></div>
+           <div class="package-builder-actions"><button class="btn primary" type="button" id="saveNewPackage" disabled>Сохранить абонемент</button></div>
+          </section>
     </div>
    </div>
    <aside class="right-column student-sidebar">
