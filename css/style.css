@@ -1688,8 +1688,11 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 /* Unified package form: shared period dates and mode-specific fields */
 #student-card .package-period-head{grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px}
 #student-card .package-builder [hidden]{display:none!important}
-#settings .history-mode-setting{display:grid;gap:7px;max-width:520px;color:var(--muted);font-size:13px}
-#settings .history-mode-setting select{width:100%;max-width:520px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text)}
+#settings .history-mode-setting{display:grid;gap:10px;max-width:520px;margin:0;padding:14px;border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:13px}
+#settings .history-mode-setting legend{padding:0 5px;color:var(--text);font-weight:600}
+#settings .history-mode-setting label{display:flex;align-items:flex-start;gap:9px;color:var(--text);line-height:1.45}
+#settings .history-mode-setting input[type="radio"]{width:auto;margin:2px 0 0;accent-color:var(--accent)}
+.historical-lesson-row label{min-width:145px;flex:1}
 @media(max-width:560px){#student-card .package-period-head{grid-template-columns:1fr 1fr}}
 
 
