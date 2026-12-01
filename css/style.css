@@ -1683,3 +1683,11 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card .profile-right-column .package-builder-actions .add-package-button{flex:1 1 0!important;min-width:0!important;white-space:normal!important}
 #student-card .student-main>.package-builder-wrap{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;min-width:0!important}
 #student-card .student-main>.package-builder-wrap .package-builder-actions{justify-content:flex-end!important}
+
+
+/* Unified package form: shared period dates and mode-specific fields */
+#student-card .package-period-head{grid-template-columns:repeat(2,minmax(0,1fr));max-width:520px}
+#student-card .package-builder [hidden]{display:none!important}
+#settings .history-mode-setting{display:grid;gap:7px;max-width:520px;color:var(--muted);font-size:13px}
+#settings .history-mode-setting select{width:100%;max-width:520px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text)}
+@media(max-width:560px){#student-card .package-period-head{grid-template-columns:1fr 1fr}}
