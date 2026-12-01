@@ -905,8 +905,8 @@ function bindHistoricalPackageEvents(){
   const row=host.querySelector('[data-historical-remaining="'+id+'"][data-index="'+index+'"]');
   if(!row)return;
   const date=row.querySelector("[data-hist-remaining-date]").value,start=row.querySelector("[data-hist-remaining-start]").value,end=row.querySelector("[data-hist-remaining-end]").value;
-  const validDate=/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&formatLocalDate(parseLocalDate(date))===date;
-  if(!validDate||!start||!end||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end)||start>=end){alert("Укажите корректные дату и время переноса.");return}
+  const validDate=/^\d{4}-\d{2}-\d{2}$/.test(date)&&formatLocalDate(parseLocalDate(date))===date;
+  if(!validDate||!start||!end||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end){alert("Укажите корректные дату и время переноса.");return}
   updateHistoricalPackage(id,pkg=>{
    const item=pkg.remainingLessons[index];
    item.status="Перенести на";
