@@ -63,7 +63,7 @@
        <div class="profile-title-row"><strong id="studentDetailName">Валерия</strong></div>
        <div class="compact-field"><span>Статус</span><div class="option-select-wrap" id="studentStatusPicker"><select class="select option-native-select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select><button type="button" class="option-value-trigger" id="studentStatusTrigger">Активный</button><div class="option-menu" id="studentStatusMenu"></div></div></div>
        <div class="compact-field days-field"><span>Дни недели</span><div class="multi-wrap student-days-wrap" id="studentDayOptions"><button type="button" class="multi-trigger" id="studentDaysTrigger"><span id="studentDaysLabel">Выбрать дни</span></button><div class="multi-menu student-days-menu" id="studentDaysMenu"></div></div></div>
-       <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><div class="option-select-wrap" id="profilePackagePicker"><select id="profilePackageSize" class="select profile-package-select option-native-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><button type="button" class="option-value-trigger" id="profilePackageTrigger">8 занятий</button><div class="option-menu" id="profilePackageMenu"></div></div><span>Стоимость</span><label class="price-input-wrap"><input type="text" id="profilePackagePrice" inputmode="numeric" autocomplete="off" placeholder="0"><span>руб.</span></label></div>
+       <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><div class="option-select-wrap" id="profilePackagePicker"><select id="profilePackageSize" class="select profile-package-select option-native-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><button type="button" class="option-value-trigger" id="profilePackageTrigger">8 занятий</button><div class="option-menu" id="profilePackageMenu"></div></div></div>
        <div class="schedule-rows-heading">Расписание занятий</div>
        <div id="studentScheduleEditor" class="student-schedule-editor"></div>
       </section>
@@ -79,7 +79,7 @@
        </div>
        <div class="package-builder-wrap">
      
-          <section class="package-builder" id="packageBuilder"><div class="package-builder-head package-period-head"><label>Дата первого занятия<input type="text" id="histFirstDate" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="ДД.ММ.ГГ" aria-label="Дата первого занятия, день месяц год" required></label><div class="package-period-regular-fields" id="regularPackagePeriodFields"><label>Стоимость<input type="number" id="newPackagePrice" min="0" step="1" placeholder="Стоимость"></label><label>Срок действия, дней<input type="number" id="newPackageDuration" min="1" step="1" placeholder="Количество дней"></label></div><label id="historicalEndDateField" hidden>Дата окончания действия<input type="date" id="histLastDate"></label></div><div id="historicalDetailedFields" hidden>
+          <section class="package-builder" id="packageBuilder"><h3 class="package-builder-title" id="regularPackageTitle">Абонемент № <span id="nextPackageNumber">1</span></h3><div class="package-builder-head package-period-head"><label>Старт с<input type="text" id="histFirstDate" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="ДД.ММ.ГГ" aria-label="Старт с, день месяц год" required></label><div class="package-period-regular-fields" id="regularPackagePeriodFields"><label>Стоимость<input type="number" id="newPackagePrice" min="0" step="1" placeholder="Стоимость"></label><label>Действует _ дней<input type="number" id="newPackageDuration" min="1" step="1" placeholder="Количество дней"></label><label>Абонемент на<div class="option-select-wrap package-builder-select" id="newPackageSizePicker"><select id="newPackageSize" class="option-native-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><button type="button" class="option-value-trigger" id="newPackageSizeTrigger">8 занятий</button><div class="option-menu" id="newPackageSizeMenu"></div></div></label><label>Занятий в нед.<div class="option-select-wrap package-builder-select" id="newPackageFrequencyPicker"><select id="newPackageFrequency" class="option-native-select"><option value="2">2</option><option value="3">3</option></select><button type="button" class="option-value-trigger" id="newPackageFrequencyTrigger">2</button><div class="option-menu" id="newPackageFrequencyMenu"></div></div></label></div><label id="historicalEndDateField" hidden>Дата окончания действия<input type="date" id="histLastDate"></label></div><div id="historicalDetailedFields" hidden>
            <div class="package-builder-head historical-builder-head">
             
             
@@ -93,28 +93,10 @@
            <div class="historical-date-section"><strong>Даты перенесённых занятий (необязательно)</strong><p class="muted">Для каждого переноса укажите первоначальную и фактическую даты. Переносы входят в число проведённых.</p><div id="histTransferDates"></div><button class="btn" type="button" id="histAddTransferDate">Добавить перенос</button></div>
            <div class="package-builder-actions"><button class="btn primary" type="button" id="saveHistoricalPackage">Сохранить исторический абонемент</button></div>
           </div><div id="regularPackageFields">
-           <div class="package-builder-head package-builder-main-fields">
-            <label>Абонемент № <strong id="nextPackageNumber">1</strong></label>
-            <label>Количество занятий
-             <div class="option-select-wrap package-builder-select" id="newPackageSizePicker">
-              <select id="newPackageSize" class="option-native-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select>
-              <button type="button" class="option-value-trigger" id="newPackageSizeTrigger">8 занятий</button>
-              <div class="option-menu" id="newPackageSizeMenu"></div>
-             </div>
-            </label>
-            <label>Занятий в неделю
-             <div class="option-select-wrap package-builder-select" id="newPackageFrequencyPicker">
-              <select id="newPackageFrequency" class="option-native-select"><option value="2">2</option><option value="3">3</option></select>
-              <button type="button" class="option-value-trigger" id="newPackageFrequencyTrigger">2</button>
-              <div class="option-menu" id="newPackageFrequencyMenu"></div>
-             </div>
-            </label>
-            
-            <input type="hidden" id="newPackageFirstDate">
-           </div>
+           <input type="hidden" id="newPackageFirstDate">
            <div class="package-schedule-editor" id="packageScheduleEditor"></div>
            <div class="package-preview" id="packagePreview"></div>
-           <div class="package-builder-actions package-builder-bottom-actions"><button class="btn" type="button" id="calculatePackageDates">Рассчитать абонемент</button><button class="btn primary" type="button" id="saveNewPackage" disabled>Сохранить абонемент</button></div>
+           <div class="package-builder-actions package-builder-bottom-actions"><button class="btn primary" type="button" id="calculatePackageDates">Рассчитать абонемент</button><button class="btn primary" type="button" id="saveNewPackage" disabled>Сохранить абонемент</button></div>
           </div><div class="package-builder-actions" id="periodOnlySaveWrap" hidden><button class="btn primary" type="button" id="savePeriodOnlyPackage">Сохранить исторический абонемент</button></div></section>
     </div>
        <section class="profile-tile active-package-tile" id="activePackageCard"></section>
