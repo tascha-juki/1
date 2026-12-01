@@ -637,7 +637,8 @@ test("исторический абонемент сохраняет ручны�
     lessons: [],
     vacations: [],
     workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
-    packageOptions: [8, 12]
+    packageOptions: [8, 12],
+    appSettings: { historyPackageMode: "detailed" }
   };
   await page.addInitScript(data => {
     if (!localStorage.getItem("__pwFixtureLoaded")) {
@@ -650,7 +651,7 @@ test("исторический абонемент сохраняет ручны�
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-historical"]').click();
-  await page.locator("#toggleHistoricalPackageBuilder").click();
+  await page.locator("#togglePackageBuilder").click();
 
   await page.locator("#histFirstDate").fill("2025-01-06");
   await page.locator("#histLastDate").fill("2025-02-01");
@@ -816,7 +817,8 @@ test("исторический абонемент нельзя сохранит�
     lessons: [],
     vacations: [],
     workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
-    packageOptions: [8, 12]
+    packageOptions: [8, 12],
+    appSettings: { historyPackageMode: "detailed" }
   };
   await page.addInitScript(data => {
     if (!localStorage.getItem("__pwFixtureLoaded")) {
@@ -832,7 +834,7 @@ test("исторический абонемент нельзя сохранит�
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-historical-validation"]').click();
-  await page.locator("#toggleHistoricalPackageBuilder").click();
+  await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill("2025-01-06");
   await page.locator("#histLastDate").fill("2025-02-01");
   await page.locator("#histSize").fill("8");
@@ -2355,7 +2357,8 @@ test("расчёт нового абонемента блокируется пр
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-owner"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#newPackageFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histLastDate").fill(offsetDate(60));
   await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("13:00");
   await page.locator("#packageScheduleEditor [data-package-end]").nth(0).fill("14:00");
   await page.locator("#packageScheduleEditor [data-package-start]").nth(1).fill("13:00");
@@ -2405,7 +2408,8 @@ test("сохранение нового абонемента не допуска
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-negative-package-price"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#newPackageFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histLastDate").fill(offsetDate(60));
   await page.locator("#calculatePackageDates").click();
   await page.locator("#newPackagePrice").fill("-1");
   await page.locator("#saveNewPackage").click();
@@ -2471,7 +2475,8 @@ test("ошибка записи нового абонемента не долж�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-save-failure"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#newPackageFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histLastDate").fill(offsetDate(60));
   await page.locator("#calculatePackageDates").click();
   await page.locator("#saveNewPackage").click();
 
@@ -2670,7 +2675,8 @@ test("новый абонемент предупреждает о смене р�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-schedule-version"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#newPackageFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histLastDate").fill(offsetDate(60));
   const dayFields = page.locator("#packageScheduleEditor [data-package-day]");
   await dayFields.nth(0).selectOption(firstDay);
   await dayFields.nth(1).selectOption(secondDay);
@@ -2705,20 +2711,18 @@ test("карточка ученика сохраняет функциональ�
   await expect(page.locator("#student-card")).toBeVisible();
 
   const layout = await page.evaluate(() => {
-    const buttons = [...document.querySelectorAll("#student-card .schedule-actions .btn")];
-    const sidebar = document.querySelector("#student-card .student-sidebar");
-    const back = document.querySelector("#student-card .student-back-button");
-    const calendar = document.querySelector("#student-card .student-sidebar > .panel");
-    const history = document.querySelector("#student-card .package-history-button");
+    const topButtons = [
+      document.querySelector("#student-card .profile-right-top .add-package-button"),
+      document.querySelector("#student-card .profile-right-top .student-back-button")
+    ];
+    const calendar = document.querySelector("#student-card .student-calendar-column > .panel");
+    const history = document.querySelector("#student-card .student-calendar-column > .package-history-button");
     const dot = document.querySelector("#student-card .package-lesson-dot");
-    const calendarBox = calendar.getBoundingClientRect();
     return {
-      actionButtonCount: buttons.length,
-      actionWidths: buttons.map(button => Math.round(button.getBoundingClientRect().width)),
-      sidebarColumns: getComputedStyle(sidebar).gridTemplateColumns,
-      sidebarWidths: [back, calendar, history].map(element => Math.round(element.getBoundingClientRect().width)),
+      actionButtonCount: topButtons.filter(Boolean).length,
+      actionWidths: topButtons.map(button => Math.round(button.getBoundingClientRect().width)),
+      calendarWidths: [calendar, history].map(element => Math.round(element.getBoundingClientRect().width)),
       dotWidth: dot ? Math.round(dot.getBoundingClientRect().width) : null,
-      calendarHeight: Math.round(calendarBox.height),
       statusSelectPresent: !!document.querySelector("#studentStatus"),
       packageHistoryButtonPresent: !!document.querySelector("#showPackageHistory"),
       calendarMonthControls: document.querySelectorAll('#student-card [data-mini-month][data-mini-calendar="student"]').length
@@ -2726,8 +2730,9 @@ test("карточка ученика сохраняет функциональ�
   });
 
   expect(layout.actionButtonCount).toBe(2);
-  expect(Math.abs(layout.actionWidths[0] - layout.actionWidths[1])).toBeLessThanOrEqual(2);
-  expect(layout.sidebarWidths.every(width => width === layout.sidebarWidths[0])).toBe(true);
+  expect(layout.actionWidths[0]).toBeGreaterThan(layout.actionWidths[1]);
+  expect(Math.abs(layout.actionWidths[0] / layout.actionWidths[1] - 7 / 3)).toBeLessThan(0.15);
+  expect(layout.calendarWidths.every(width => width === layout.calendarWidths[0])).toBe(true);
   expect(layout.dotWidth).toBe(44);
   expect(layout.statusSelectPresent).toBe(true);
   expect(layout.packageHistoryButtonPresent).toBe(true);
@@ -2737,7 +2742,7 @@ test("карточка ученика сохраняет функциональ�
   await expect(page.locator("#packageHistoryModal")).toHaveClass(/open/);
   await page.locator("#closePackageHistory").click();
   await expect(page.locator("#packageHistoryModal")).not.toHaveClass(/open/);
-});
+});;
 
 
 test("селекты карточки ученика компактные, выбранные дни отображаются чипами и удаляются", async ({ page }) => {

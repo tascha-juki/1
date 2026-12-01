@@ -66,6 +66,14 @@
        <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><div class="option-select-wrap" id="profilePackagePicker"><select id="profilePackageSize" class="select profile-package-select option-native-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><button type="button" class="option-value-trigger" id="profilePackageTrigger">8 занятий</button><div class="option-menu" id="profilePackageMenu"></div></div><span>Стоимость</span><label class="price-input-wrap"><input type="text" id="profilePackagePrice" inputmode="numeric" autocomplete="off" placeholder="0"><span>руб.</span></label></div>
        <div class="schedule-rows-heading">Расписание занятий</div>
        <div id="studentScheduleEditor" class="student-schedule-editor"></div>
+       <div class="schedule-date-fields">
+        <label>Начало действия расписания<input type="text" id="scheduleStartDate" inputmode="numeric" maxlength="8" placeholder="ДД.ММ.ГГ"></label>
+        <label>Заполнение истории с<input type="text" id="historyStartDate" inputmode="numeric" maxlength="8" placeholder="ДД.ММ.ГГ"></label>
+       </div>
+       <div class="schedule-actions">
+        <button class="btn primary" type="button" id="saveStudentSchedule">Сохранить расписание</button>
+        <button class="btn" type="button" id="generateStudentHistory">Заполнить историю</button>
+       </div>
       </section>
       <section class="profile-tile profile-panel" data-profile-panel="goals"><h3 class="profile-panel-heading"><span>🎯 Цели ученика</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentGoals" placeholder="Добавьте цели ученика"></textarea></section>
       <section class="profile-tile profile-panel" data-profile-panel="features"><h3 class="profile-panel-heading"><span>💡 Особенности</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentFeatures" placeholder="Особенности ученика"></textarea></section>

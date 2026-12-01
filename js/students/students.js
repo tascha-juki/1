@@ -1171,6 +1171,13 @@ export function initStudents(openPage){
  });
  document.getElementById("saveStudentSchedule")?.addEventListener("click",saveStudentSchedule);
  document.getElementById("generateStudentHistory")?.addEventListener("click",fillStudentHistory);
+  ["scheduleStartDate","historyStartDate"].forEach(id=>{
+   const field=document.getElementById(id);
+   field?.addEventListener("input",()=>{
+    const formatted=formatProfileDateInput(field.value);
+    if(field.value!==formatted)field.value=formatted;
+   });
+  });
  document.getElementById("studentStatus").addEventListener("change",event=>{changeStudentStatus(event.target.value);syncStatusPicker();});
 
  document.querySelectorAll(".student-notes").forEach(input=>{
