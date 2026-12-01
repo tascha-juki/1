@@ -1137,8 +1137,8 @@ export function initStudents(openPage){
    if(wrap&&!wrap.contains(event.target))wrap.classList.remove("open");
   });
  });
- document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
- document.getElementById("generateStudentHistory").addEventListener("click",fillStudentHistory);
+ document.getElementById("saveStudentSchedule")?.addEventListener("click",saveStudentSchedule);
+ document.getElementById("generateStudentHistory")?.addEventListener("click",fillStudentHistory);
  document.getElementById("studentStatus").addEventListener("change",event=>{changeStudentStatus(event.target.value);syncStatusPicker();});
 
  document.querySelectorAll(".student-notes").forEach(input=>{
