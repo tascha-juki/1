@@ -727,7 +727,7 @@ function makePackageDates(firstDate,schedule,count,duration){
 
 function renderPackagePreview(){
  const host=document.getElementById("packagePreview");
- if(!calculatedPackageDates.length||!calculatedPackageEndDate){host.innerHTML='<p class="muted">Укажите дату первого занятия и срок действия, выберите расписание и нажмите «Рассчитать абонемент».</p>';return}
+ if(!calculatedPackageDates.length||!calculatedPackageEndDate){host.innerHTML="";return}
  host.innerHTML='<strong>Последний день действия: '+formatDisplayDate(calculatedPackageEndDate)+'</strong><p class="muted">Рассчитанные занятия</p><ol class="package-preview-list">'+calculatedPackageDates.map(item=>'<li>'+formatDisplayDate(item.date)+' · '+item.start+'–'+item.end+'</li>').join("")+'</ol>';
  document.getElementById("saveNewPackage").disabled=false;
 }
@@ -785,7 +785,7 @@ function syncHistoricalCountFields(){
 
 function savePeriodOnlyHistoricalPackage(){
  if(!isHistoricalPackagePeriod()||appSettings.historyPackageMode==="detailed"){alert("Укажите полностью прошедший период и проверьте режим истории в настройках.");return}
- const firstDate=document.getElementById("histFirstDate").value;
+ const firstDate=parsePackageDateInput(document.getElementById("histFirstDate").value);
  const lastDate=document.getElementById("histLastDate").value;
  const pkg={id:"historical-period-"+currentStudent.id+"-"+Date.now(),historical:true,periodOnly:true,status:"Исторический",firstLessonDate:firstDate,endDate:lastDate};
  currentStudent.packages=currentStudent.packages||[];
@@ -955,8 +955,17 @@ function activatePackage(id){
  alert("Абонемент активирован.");
 }
 
+function parsePackageDateInput(value){
+ const match=/^(\d{2})\.(\d{2})\.(\d{2})$/.exec((value||"").trim());
+ if(!match)return "";
+ const day=Number(match[1]),month=Number(match[2]),year=2000+Number(match[3]);
+ const date=new Date(year,month-1,day);
+ if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return "";
+ return formatLocalDate(date);
+}
+
 function isHistoricalPackagePeriod(){
- const first=document.getElementById("histFirstDate").value;
+ const first=parsePackageDateInput(document.getElementById("histFirstDate").value);
  const last=document.getElementById("histLastDate").value;
  const today=formatLocalDate(new Date());
  return /^\d{4}-\d{2}-\d{2}$/.test(first)&&/^\d{4}-\d{2}-\d{2}$/.test(last)&&first<=last&&first<today&&last<today;
@@ -970,8 +979,8 @@ function updatePackageBuilderMode(){
  const dateOnly=document.getElementById("periodOnlySaveWrap");
  const historicalEndField=document.getElementById("historicalEndDateField");
  const historicalEndInput=document.getElementById("histLastDate");
- const firstDate=document.getElementById("histFirstDate")?.value||"";
- const isPastStart=firstDate.length===10&&firstDate<formatLocalDate(new Date());
+ const firstDate=parsePackageDateInput(document.getElementById("histFirstDate")?.value||"");
+ const isPastStart=!!firstDate&&firstDate<formatLocalDate(new Date());
  if(regular)regular.hidden=historical;
  if(details)details.hidden=!detailed;
  if(dateOnly)dateOnly.hidden=!(historical&&appSettings.historyPackageMode!=="detailed");
@@ -1022,7 +1031,7 @@ function scheduleSignature(schedule){
 function calculateNewPackage(){
  try{
   const schedule=readPackageSchedule();
-  const firstDate=document.getElementById("newPackageFirstDate").value;
+  const firstDate=parsePackageDateInput(document.getElementById("histFirstDate").value);
   const count=Number(document.getElementById("newPackageSize").value);
   const durationField=document.getElementById("newPackageDuration");
   const duration=durationField.value.trim()===""?NaN:Number(durationField.value);
@@ -1249,13 +1258,17 @@ export function initStudents(openPage){
  document.getElementById("saveHistoricalPackage").addEventListener("click",saveHistoricalPackage);
  document.getElementById("savePeriodOnlyPackage").addEventListener("click",savePeriodOnlyHistoricalPackage);
  const syncPeriodDates=()=>{
-  document.getElementById("newPackageFirstDate").value=document.getElementById("histFirstDate").value;
+  document.getElementById("newPackageFirstDate").value=parsePackageDateInput(document.getElementById("histFirstDate").value);
   updatePackageBuilderMode();
   calculatedPackageDates=[];calculatedPackageEndDate="";renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;
  };
  ["histFirstDate","histLastDate"].forEach(id=>{
   document.getElementById(id).addEventListener("input",syncPeriodDates);
   document.getElementById(id).addEventListener("change",syncPeriodDates);
+ });
+ document.getElementById("histFirstDate").addEventListener("input",event=>{
+  const value=event.target.value.replace(/[^0-9]/g,"").slice(0,6);
+  event.target.value=value.length>4?value.slice(0,2)+"."+value.slice(2,4)+"."+value.slice(4):value.length>2?value.slice(0,2)+"."+value.slice(2):value;
  });
  document.getElementById("togglePackageBuilder").addEventListener("click",()=>{
   const builder=document.getElementById("packageBuilder");
@@ -1277,7 +1290,16 @@ export function initStudents(openPage){
  });
  document.getElementById("packageScheduleEditor").addEventListener("input",invalidatePackagePreview);
  document.getElementById("packageScheduleEditor").addEventListener("change",invalidatePackagePreview);
- ["newPackageSize","newPackageFirstDate","newPackageDuration"].forEach(id=>document.getElementById(id).addEventListener("change",invalidatePackagePreview));
+ ["newPackageSize","newPackageFirstDate","newPackageDuration","newPackagePrice"].forEach(id=>{
+  const field=document.getElementById(id);
+  field.addEventListener("input",invalidatePackagePreview);
+  field.addEventListener("change",invalidatePackagePreview);
+ });
+ document.getElementById("newPackagePrice").addEventListener("input",()=>{
+  const value=document.getElementById("newPackagePrice").value;
+  if(value!==""&&(!Number.isFinite(Number(value))||Number(value)<0))document.getElementById("newPackagePrice").setCustomValidity("Стоимость не может быть отрицательной.");
+  else document.getElementById("newPackagePrice").setCustomValidity("");
+ });
  document.getElementById("packageScheduleEditor").addEventListener("click",event=>{
   const choice=event.target.closest("[data-package-day-choice]");
   if(choice){
@@ -1312,11 +1334,7 @@ export function initStudents(openPage){
   const trigger=event.target.closest("#newPackageSizeTrigger,#newPackageFrequencyTrigger");
   if(trigger)trigger.closest(".option-select-wrap").classList.toggle("open");
  });
- document.getElementById("newPackagePrice").addEventListener("input",()=>{
-  const value=document.getElementById("newPackagePrice").value;
-  if(value!==""&&(!Number.isFinite(Number(value))||Number(value)<0)){document.getElementById("newPackagePrice").setCustomValidity("Стоимость не может быть отрицательной.");}
-  else document.getElementById("newPackagePrice").setCustomValidity("");
- });
+
  document.getElementById("calculatePackageDates").addEventListener("click",calculateNewPackage);
  document.getElementById("saveNewPackage").addEventListener("click",()=>{
   if(isHistoricalPackagePeriod()){updatePackageBuilderMode();return}
