@@ -40,6 +40,7 @@ export function initSettings(){
    const previous=appSettings.historyPackageMode;
    appSettings.historyPackageMode=historyMode.value;
    if(!saveAppData()){appSettings.historyPackageMode=previous;historyMode.value=previous;}
+   else document.dispatchEvent(new Event("history-package-mode-changed"));
   });
  }
  document.querySelectorAll("[data-workday]").forEach(input=>{
