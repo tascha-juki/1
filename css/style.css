@@ -1675,3 +1675,11 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  #student-card .package-builder-actions .add-package-button{flex:1 1 100%!important}
  #activePackageCard .package-lesson-row{grid-template-columns:20px minmax(76px,auto) minmax(0,1fr)!important;column-gap:7px!important}
 }
+
+
+/* Corrected student-card structure: keep package forms below the profile grid */
+#student-card .profile-right-column{display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-content:start!important;gap:12px!important}
+#student-card .profile-right-column .package-builder-actions{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:8px!important;justify-content:stretch!important;margin:0!important;padding:0!important}
+#student-card .profile-right-column .package-builder-actions .add-package-button{flex:1 1 0!important;min-width:0!important;white-space:normal!important}
+#student-card .student-main>.package-builder-wrap{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;min-width:0!important}
+#student-card .student-main>.package-builder-wrap .package-builder-actions{justify-content:flex-end!important}
