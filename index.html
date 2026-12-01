@@ -88,18 +88,11 @@
      
           <section class="package-builder" id="packageBuilder"><div class="package-builder-head package-period-head"><label>Дата начала действия<input type="date" id="histFirstDate" required></label><label>Дата окончания действия<input type="date" id="histLastDate" required></label></div><div id="historicalDetailedFields" hidden>
            <div class="package-builder-head historical-builder-head">
-            
-            
-            <label>Всего занятий<input type="number" id="histSize" min="1" step="1" value="8" required></label>
-            <label>Стоимость<input type="number" id="histPrice" min="0" step="1" required></label>
-            <label>Проведено (включая переносы)<input type="number" id="histCompleted" min="0" step="1" value="0" required></label>
-            <label>Сгорело — количество<input type="number" id="histBurnedCount" min="0" step="1" placeholder="0"></label>
-            <label>Перенесено — количество<input type="number" id="histTransferredCount" min="0" step="1" placeholder="0"></label>
+            <label>Количество отмен<input type="number" id="histCancellationCount" min="0" step="1" value="0" required></label>
+            <label>Количество переносов<input type="number" id="histTransferCount" min="0" step="1" value="0" required></label>
            </div>
-           <div class="historical-date-section"><strong>Даты сгоревших занятий (необязательно)</strong><div id="histBurnedDates"></div><button class="btn" type="button" id="histAddBurnDate">Добавить дату</button></div>
-           <div class="historical-date-section"><strong>Даты перенесённых занятий (необязательно)</strong><p class="muted">Для каждого переноса укажите первоначальную и фактическую даты. Переносы входят в число проведённых.</p><div id="histTransferDates"></div><button class="btn" type="button" id="histAddTransferDate">Добавить перенос</button></div>
-           <div class="package-builder-actions"><button class="btn primary" type="button" id="saveHistoricalPackage">Сохранить исторический абонемент</button></div>
-          </div><div id="regularPackageFields">
+           <div class="historical-date-section"><strong>Занятия и их статусы</strong><p class="muted">Для каждого занятия укажите дату и статус. Если занятие перенесено, укажите новую дату.</p><div id="historicalLessonsList"></div><button class="btn" type="button" id="addHistoricalLesson">Добавить занятие</button></div>
+          </div><div class="package-builder-actions" id="historicalSaveWrap" hidden><button class="btn primary" type="button" id="saveHistoricalPackage">Сохранить исторический абонемент</button></div><div id="regularPackageFields">
            <div class="package-builder-head">
             <label>Абонемент № <strong id="nextPackageNumber">2</strong></label>
             <label>Количество занятий<select id="newPackageSize"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></label>
@@ -110,7 +103,7 @@
            <label class="package-frequency-field">Занятий в неделю<select id="newPackageFrequency"><option value="2">2</option><option value="3">3</option></select></label><div class="package-schedule-editor" id="packageScheduleEditor"></div>
            <div class="package-preview" id="packagePreview"><p class="muted">Выберите дни и время занятий, укажите дату первого занятия и рассчитайте даты абонемента.</p></div>
            <div class="package-builder-actions"><button class="btn primary" type="button" id="saveNewPackage" disabled>Сохранить абонемент</button></div>
-          </div><div class="package-builder-actions" id="periodOnlySaveWrap" hidden><button class="btn primary" type="button" id="savePeriodOnlyPackage">Сохранить исторический абонемент</button></div></section>
+          </div></section>
     </div>
    </div>
    
@@ -123,7 +116,7 @@
   <div class="settings-wrap">
    <div class="panel"><h2>Рабочие дни недели</h2><p class="muted">Выберите дни, которые должны отображаться в расписании.</p><div class="workday-options"><label><input type="checkbox" data-workday="Пн" checked> Пн</label><label><input type="checkbox" data-workday="Вт" checked> Вт</label><label><input type="checkbox" data-workday="Ср" checked> Ср</label><label><input type="checkbox" data-workday="Чт" checked> Чт</label><label><input type="checkbox" data-workday="Пт" checked> Пт</label><label><input type="checkbox" data-workday="Сб" > Сб</label><label><input type="checkbox" data-workday="Вс" > Вс</label></div></div>
    <div class="panel"><h2>Варианты абонементов</h2><p class="muted">Стандартные варианты: 8 и 12 занятий. Здесь можно добавить дополнительные.</p><div class="package-option-editor"><input type="number" id="newPackageOption" min="1" step="1" placeholder="Количество занятий"><button class="btn primary" type="button" id="addPackageOption">Добавить вариант</button></div><div id="packageOptionsList" class="package-options-list"></div></div>
-   <div class="panel"><h2>История абонементов</h2><p class="muted">Выберите, какие данные можно вносить для абонементов, период действия которых полностью завершился.</p><label class="history-mode-setting">Режим заполнения исторических абонементов<select id="historyPackageMode"><option value="dates">Только даты начала и окончания</option><option value="detailed">Подробное описание: занятия, стоимость, статусы и переносы</option></select></label></div>
+   <div class="panel"><h2>История абонементов</h2><p class="muted">Выберите, какие данные можно вносить для абонементов, период действия которых полностью завершился.</p><fieldset class="history-mode-setting"><legend>Режим заполнения исторических абонементов</legend><label><input type="radio" name="historyPackageMode" value="dates"> Только даты начала и окончания</label><label><input type="radio" name="historyPackageMode" value="detailed"> Подробная история для статистики: отмены, переносы и статусы занятий</label></fieldset></div>
    <div class="panel"><h2>Цвет интерфейса</h2><div class="theme-options"><button class="theme-choice" data-theme="lilac"><i class="swatch" style="--swatch:#8b70ad"></i>Лиловый</button><button class="theme-choice" data-theme="blue"><i class="swatch" style="--swatch:#77a9d8"></i>Голубой</button><button class="theme-choice" data-theme="mint"><i class="swatch" style="--swatch:#58b69f"></i>Мятный</button></div></div>
    <div class="panel"><h2>Правила переносов и отмен</h2><textarea placeholder="Пропишите свои правила"></textarea></div>
    <div class="panel"><h2>Отпуск преподавателя</h2><div class="vacation-row"><label>С<input type="date" id="vacFrom"></label><label>До<input type="date" id="vacTo"></label><button class="btn primary" id="addVacation">Добавить отпуск</button></div><div class="vacation-list" id="vacationList"></div></div>
