@@ -41,7 +41,7 @@ function closestOptionColor(color){
  },{color:optionColorPalette[0],distance:Infinity}).color;
 }
 export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
-export const appSettings={historyPackageMode:"dates",valeriaPackageResetV1:true};
+export const appSettings={historyPackageMode:"dates",valeriaPackageResetV1:true,valeriaPackagesClearedV2:true};
 
 const STORAGE_KEY="teacherCabinetDataV1";
 const BACKUP_KEY="teacherCabinetDataV1.backup";
@@ -209,6 +209,7 @@ export function loadAppData(){
   if(saved.appSettings&&typeof saved.appSettings==="object"){
    appSettings.historyPackageMode=saved.appSettings.historyPackageMode==="detailed"?"detailed":"dates";
    appSettings.valeriaPackageResetV1=saved.appSettings.valeriaPackageResetV1===true;
+   appSettings.valeriaPackagesClearedV2=saved.appSettings.valeriaPackagesClearedV2===true;
   }
   if(saved.account&&typeof saved.account==="object"){
    accountData.firstName=typeof saved.account.firstName==="string"?saved.account.firstName:"Имя";
@@ -234,6 +235,16 @@ export function loadAppData(){
     lessonRecords.splice(0,lessonRecords.length,...lessonRecords.filter(item=>item.studentId!==valeria.id));
    }
    appSettings.valeriaPackageResetV1=true;
+  }
+  if(!appSettings.valeriaPackagesClearedV2){
+   const valeria=studentRecords.find(student=>student.id==="valeria");
+   if(valeria){
+    valeria.packages=[];
+    valeria.packageSize=8;
+    delete valeria.packagePrice;
+    lessonRecords.splice(0,lessonRecords.length,...lessonRecords.filter(item=>item.studentId!==valeria.id));
+   }
+   appSettings.valeriaPackagesClearedV2=true;
   }
   lastSavedSnapshot=currentDataSnapshot();
   applyVacationExtensions();
@@ -280,7 +291,7 @@ export function resetAppData(){
   packages:{"8":"#eee7f5","12":"#eee7f5"}
  });
  Object.assign(accountData,{firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""});
- Object.assign(appSettings,{historyPackageMode:"dates",valeriaPackageResetV1:true});
+ Object.assign(appSettings,{historyPackageMode:"dates",valeriaPackageResetV1:true,valeriaPackagesClearedV2:true});
  return saveAppData();
 }
 
