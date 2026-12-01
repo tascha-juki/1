@@ -42,13 +42,9 @@
  <div class="student-modal" id="studentModal" aria-hidden="true">
   <form class="student-form" id="studentForm">
    <h2>Новый ученик</h2>
-   <div class="student-form-grid">
-    <label>Имя ученика<input type="text" id="newStudentName" required maxlength="60" placeholder="Имя"></label>
-    <label>Эмодзи<input type="text" id="newStudentEmoji" maxlength="8" placeholder="🌸"></label>
-    <label>Статус<select id="newStudentStatus"><option>Активный</option><option>На паузе</option></select></label>
-    <label>Уроков в неделю<select id="newStudentFrequency"><option value="2">2</option><option value="3">3</option></select></label>
-    <label>Абонемент<select id="newStudentPackage"><option value="8">8 занятий</option><option value="12">12 занятий</option></select></label><label>Начало действия расписания<input type="date" id="newStudentScheduleStartDate" required></label>
-    <div class="days-field"><div style="font-size:13px;color:var(--muted);margin-bottom:7px">Дни недели</div><div class="student-days" id="newStudentDays"><label><input type="checkbox" value="Пн">Пн</label><label><input type="checkbox" value="Вт">Вт</label><label><input type="checkbox" value="Ср">Ср</label><label><input type="checkbox" value="Чт">Чт</label><label><input type="checkbox" value="Пт">Пт</label><label><input type="checkbox" value="Сб">Сб</label><label><input type="checkbox" value="Вс">Вс</label></div><div id="newStudentScheduleTimes" class="new-student-schedule-times"></div></div>
+   <div class="student-form-grid student-form-grid-simple">
+    <div class="student-name-field"><label for="newStudentName">Имя</label><div class="student-name-input-row"><input type="text" id="newStudentName" required maxlength="60" placeholder="Имя"><button class="btn emoji-picker-trigger" type="button" id="newStudentEmojiTrigger" aria-label="Выбрать эмодзи">☺</button></div><div class="student-emoji-palette" id="newStudentEmojiPalette" hidden></div></div>
+    <label>Статус<select id="newStudentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select></label>
    </div>
    <div class="student-form-actions"><button class="btn" type="button" id="cancelAddStudent">Отмена</button><button class="btn primary" type="submit">Создать ученика</button></div>
   </form>
@@ -60,7 +56,7 @@
     <div class="student-profile-grid">
      <div class="profile-left-column">
       <section class="profile-tile profile-summary">
-       <div class="profile-title-row"><strong id="studentDetailName">Валерия</strong></div>
+       <div class="profile-title-row student-detail-title"><button type="button" class="student-emoji-trigger" id="studentDetailEmoji" aria-label="Изменить эмодзи" hidden></button><strong id="studentDetailName" title="Нажмите, чтобы изменить имя">Валерия</strong><div class="student-emoji-palette" id="studentDetailEmojiPalette" hidden></div></div>
        <div class="compact-field"><span>Статус</span><div class="option-select-wrap" id="studentStatusPicker"><select class="select option-native-select" id="studentStatus"><option>Активный</option><option>На паузе</option><option>Неактивный</option></select><button type="button" class="option-value-trigger" id="studentStatusTrigger">Активный</button><div class="option-menu" id="studentStatusMenu"></div></div></div>
        <div class="compact-field days-field"><span>Дни недели</span><div class="multi-wrap student-days-wrap" id="studentDayOptions"><button type="button" class="multi-trigger" id="studentDaysTrigger"><span id="studentDaysLabel">Выбрать дни</span></button><div class="multi-menu student-days-menu" id="studentDaysMenu"></div></div></div>
        <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><div class="option-select-wrap" id="profilePackagePicker"><select id="profilePackageSize" class="select profile-package-select option-native-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><button type="button" class="option-value-trigger" id="profilePackageTrigger">8 занятий</button><div class="option-menu" id="profilePackageMenu"></div></div></div>
