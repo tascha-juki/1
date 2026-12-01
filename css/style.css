@@ -2096,7 +2096,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  height:42px!important;
  min-height:42px!important;
  box-sizing:border-box!important;
- font:400 14px/1.2 inherit!important;
+ font-family:inherit!important;font-size:14px!important;font-weight:400!important;line-height:1.2!important;
 }
 #student-card #histFirstDate{
  width:100%!important;
@@ -2133,7 +2133,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  display:flex!important;
  align-items:center!important;
  padding:8px 10px!important;
- font:400 14px/1.2 inherit!important;
+ font-family:inherit!important;font-size:14px!important;font-weight:400!important;line-height:1.2!important;
 }
 #student-card .package-schedule-editor{
  display:flex!important;
@@ -2197,7 +2197,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  border:1px solid var(--line)!important;
  border-radius:10px!important;
  background:#fff!important;
- font:400 14px/1.2 inherit!important;
+ font-family:inherit!important;font-size:14px!important;font-weight:400!important;line-height:1.2!important;
 }
 #student-card .package-schedule-editor .package-schedule-row>span{
  color:var(--muted)!important;
