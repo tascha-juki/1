@@ -1521,3 +1521,72 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  #activePackageCard .package-status-picker .option-value-trigger{padding:4px 5px;font-size:9px}
  #activePackageCard .package-lesson-moved-date{font-size:8px}
 }
+
+
+/* Final compact sizing for the student schedule editor */
+#student-card .student-schedule-editor{
+ max-width:420px!important;
+ gap:8px!important;
+}
+#student-card .student-schedule-row{
+ grid-template-columns:max-content 62px 7px 62px!important;
+ column-gap:5px!important;
+}
+#student-card .student-schedule-row [data-schedule-start],
+#student-card .student-schedule-row [data-schedule-end]{
+ width:62px!important;
+ min-width:62px!important;
+ max-width:62px!important;
+ padding:5px 5px!important;
+ text-align:center;
+}
+#student-card .schedule-date-fields{
+ grid-template-columns:max-content max-content!important;
+ justify-content:start!important;
+ gap:16px!important;
+}
+#student-card .schedule-date-fields input{
+ width:96px!important;
+ min-width:96px!important;
+ max-width:96px!important;
+ padding:5px 7px!important;
+}
+#student-card .schedule-actions{
+ display:flex!important;
+ flex-wrap:nowrap!important;
+ width:max-content;
+ max-width:100%;
+ gap:8px!important;
+ padding:8px 0 12px!important;
+ border-bottom:0!important;
+}
+#student-card .schedule-actions .btn{
+ flex:0 1 auto;
+ width:auto;
+ min-width:0;
+ padding:8px 10px!important;
+ font-size:12px!important;
+ white-space:nowrap;
+}
+@media(max-width:560px){
+ #student-card .student-schedule-row{
+  grid-template-columns:max-content 58px 6px 58px!important;
+  column-gap:4px!important;
+ }
+ #student-card .student-schedule-row [data-schedule-start],
+ #student-card .student-schedule-row [data-schedule-end]{
+  width:58px!important;
+  min-width:58px!important;
+  max-width:58px!important;
+ }
+ #student-card .schedule-date-fields{gap:10px!important}
+ #student-card .schedule-date-fields input{
+  width:90px!important;
+  min-width:90px!important;
+  max-width:90px!important;
+ }
+ #student-card .schedule-actions .btn{
+  padding:7px 8px!important;
+  font-size:11px!important;
+ }
+}
