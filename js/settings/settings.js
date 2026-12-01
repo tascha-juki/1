@@ -1,4 +1,4 @@
-import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js";
+import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js";
 import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
 function formatDate(value){return formatDisplayDate(value);}
@@ -33,6 +33,15 @@ function renderVacations(){
 }
 
 export function initSettings(){
+ const historyMode=document.getElementById("historyPackageMode");
+ if(historyMode){
+  historyMode.value=appSettings.historyPackageMode||"dates";
+  historyMode.addEventListener("change",()=>{
+   const previous=appSettings.historyPackageMode;
+   appSettings.historyPackageMode=historyMode.value;
+   if(!saveAppData()){appSettings.historyPackageMode=previous;historyMode.value=previous;}
+  });
+ }
  document.querySelectorAll("[data-workday]").forEach(input=>{
   input.checked=selectedWorkdays.includes(input.dataset.workday);
   input.addEventListener("change",()=>{
