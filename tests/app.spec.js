@@ -3040,3 +3040,48 @@ test("перенос занятия в карточке абонемента с�
   expect(pkg.endDate).toBe(endDate);
   expect(pkg.transferEvents).toHaveLength(1);
 });
+
+
+test("поля расписания ученика компактные, а даты автоматически форматируются как ДД.ММ.ГГ", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-page="students"]').click();
+  await page.locator("#studentsAll [data-student-id]").first().click();
+  await expect(page.locator("#student-card")).toBeVisible();
+
+  const timeField = page.locator("#studentScheduleEditor [data-schedule-start]").first();
+  const scheduleDate = page.locator("#scheduleStartDate");
+  await expect(timeField).toBeVisible();
+  await expect(scheduleDate).toBeVisible();
+
+  await scheduleDate.fill("091126");
+  await expect(scheduleDate).toHaveValue("09.11.26");
+  await page.locator("#historyStartDate").fill("101126");
+  await expect(page.locator("#historyStartDate")).toHaveValue("10.11.26");
+
+  const dimensions = await page.evaluate(() => ({
+    timeWidth: document.querySelector("#studentScheduleEditor [data-schedule-start]").getBoundingClientRect().width,
+    dateWidth: document.querySelector("#scheduleStartDate").getBoundingClientRect().width,
+    actionWidths: [...document.querySelectorAll("#student-card .schedule-actions .btn")].map(el => el.getBoundingClientRect().width),
+    actionBottoms: [...document.querySelectorAll("#student-card .schedule-actions .btn")].map(el => Math.round(el.getBoundingClientRect().bottom))
+  }));
+  expect(dimensions.timeWidth).toBeLessThanOrEqual(62);
+  expect(dimensions.dateWidth).toBeLessThanOrEqual(96);
+  expect(Math.abs(dimensions.actionBottoms[0] - dimensions.actionBottoms[1])).toBeLessThanOrEqual(1);
+
+  await page.locator("#saveStudentSchedule").click();
+  const saved = await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("teacherCabinetDataV1"));
+    const student = data.students[0];
+    return { scheduleStartDate: student.scheduleStartDate, historyStartDate: student.historyStartDate };
+  });
+  expect(saved).toMatchObject({
+    scheduleStartDate: "2026-11-09",
+    historyStartDate: "2026-11-10"
+  });
+
+  await page.reload();
+  await page.locator('[data-page="students"]').click();
+  await page.locator("#studentsAll [data-student-id]").first().click();
+  await expect(page.locator("#scheduleStartDate")).toHaveValue("09.11.26");
+  await expect(page.locator("#historyStartDate")).toHaveValue("10.11.26");
+});
