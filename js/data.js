@@ -137,6 +137,7 @@ function validateSavedData(saved){
    if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))))return true;
    if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))))return true;
    if(pkg.transferEvents!==undefined&&(!Array.isArray(pkg.transferEvents)||pkg.transferEvents.some(item=>!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!item.id.trim()||typeof item.lessonId!=="string"||!item.lessonId.trim()||(item.createdAt!==undefined&&!isValidDateValue(item.createdAt))||(item.affectedLessonIds!==undefined&&(!Array.isArray(item.affectedLessonIds)||item.affectedLessonIds.some(id=>typeof id!=="string"||!id.trim()))))))return true;
+    if(pkg.historyMode==="detailed"&&(!Number.isInteger(pkg.cancellationCount)||pkg.cancellationCount<0||!Number.isInteger(pkg.transferCount)||pkg.transferCount<0||!Array.isArray(pkg.historyLessons)||pkg.historyLessons.some(lesson=>!lesson||typeof lesson!=="object"||Array.isArray(lesson)||typeof lesson.id!=="string"||!lesson.id.trim()||!isValidDateValue(lesson.date)||!["Проведено","Сгорело","Перенесено"].includes(lesson.status)||(lesson.status==="Перенесено"?!isValidDateValue(lesson.transferDate):lesson.transferDate!==undefined&&lesson.transferDate!==null&&lesson.transferDate!==""))))return true;
    if(pkg.remainingLessons&&new Set(pkg.remainingLessons.filter(item=>item&&typeof item.id==="string").map(item=>item.id)).size!==pkg.remainingLessons.filter(item=>item&&typeof item.id==="string").length)return true;
    if(pkg.remainingLessons!==undefined&&(!Array.isArray(pkg.remainingLessons)||pkg.remainingLessons.some(item=>{
     if(!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!["Осталось","Проведено","Сгорело","Перенести на"].includes(item.status))return true;
@@ -264,6 +265,8 @@ export function resetAppData(){
 export function saveAppData(){
  try{
   const snapshot=currentDataSnapshot();
+  const validationError=validateSavedData({version:1,...snapshot});
+  if(validationError)throw new Error(validationError);
   localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,...snapshot}));
   lastSavedSnapshot=snapshot;
   return true;
