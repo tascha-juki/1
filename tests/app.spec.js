@@ -2878,7 +2878,8 @@ test("карточка ученика не показывает даты и кн
 
   await page.locator("#togglePackageBuilder").click();
   await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
-  await expect(page.locator("#newPackageFirstDate")).toBeVisible();
+  await expect(page.locator("#histFirstDate")).toBeVisible();
+  await expect(page.locator("#histLastDate")).toBeVisible();
   await expect(page.locator("#packageScheduleEditor .package-schedule-row")).toHaveCount(2);
 });
 
@@ -2924,7 +2925,8 @@ test("при первом открытии старые данные абоне�
   expect(valeria.frequency).toBe(2);
   expect(valeria.scheduleVersions).toEqual([]);
   expect(valeria.goals).toBe("Сохранить заметку");
-  expect(saved.lessons.filter(item => item.studentId === "valeria")).toEqual([]);
+  expect(saved.lessons.some(item => item.id === "valeria-old-lesson")).toBe(false);
+  expect(saved.lessons.filter(item => item.studentId === "valeria" && item.packageId)).toEqual([]);
   expect(saved.appSettings.valeriaPackageResetV1).toBe(true);
 
   await page.getByRole("button", { name: "Ученики" }).click();
