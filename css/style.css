@@ -1691,3 +1691,199 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #settings .history-mode-setting{display:grid;gap:7px;max-width:520px;color:var(--muted);font-size:13px}
 #settings .history-mode-setting select{width:100%;max-width:520px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--text)}
 @media(max-width:560px){#student-card .package-period-head{grid-template-columns:1fr 1fr}}
+
+
+/* Student profile: 26% information column + 70/30 subscription/calendar area */
+#student-card .student-layout{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+#student-card .student-main{width:100%;min-width:0}
+#student-card .student-profile-grid{
+ grid-template-columns:minmax(0,26fr) minmax(0,74fr)!important;
+ gap:12px!important;
+ width:100%;
+}
+#student-card .profile-left-column{
+ grid-column:1!important;grid-row:1!important;
+ width:100%;min-width:0;
+}
+#student-card .profile-right-column{
+ grid-column:2!important;grid-row:1!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,7fr) minmax(0,3fr)!important;
+ grid-template-rows:auto 1fr!important;
+ align-items:start!important;
+ gap:12px!important;
+ min-width:0;
+}
+#student-card .profile-right-top{
+ grid-column:1 / -1!important;
+ grid-row:1!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,7fr) minmax(0,3fr)!important;
+ gap:12px!important;
+ align-items:stretch!important;
+}
+#student-card .profile-right-top .package-builder-actions,
+#student-card .profile-right-top .student-back-button{
+ width:100%!important;min-width:0!important;margin:0!important;
+}
+#student-card .profile-right-top .add-package-button{
+ width:100%!important;min-height:44px!important;
+}
+#student-card .profile-right-top .student-back-button{
+ min-height:44px!important;
+ display:flex;align-items:center;
+}
+#student-card .profile-right-column .active-package-tile{
+ grid-column:1!important;grid-row:2!important;
+ width:100%;min-width:0;
+}
+#student-card .student-calendar-column{
+ grid-column:2!important;grid-row:2!important;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ align-content:start!important;gap:10px!important;
+ min-width:0;
+}
+#student-card .student-calendar-column>.panel,
+#student-card .student-calendar-column>.package-history-button{
+ width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;
+}
+#student-card .student-calendar-column>.panel{padding:13px!important}
+#student-card .student-calendar-column .calendar-grid{width:100%}
+#student-card .student-calendar-column .package-history-button{min-height:43px!important}
+#student-card .student-main>.package-builder-wrap{
+ width:calc(74% - 0px)!important;
+ margin-left:calc(26% + 6px)!important;
+}
+@media(max-width:900px){
+ #student-card .student-profile-grid{grid-template-columns:minmax(0,1fr)!important}
+ #student-card .profile-left-column,
+ #student-card .profile-right-column{grid-column:1!important;grid-row:auto!important}
+ #student-card .profile-right-column{grid-template-columns:minmax(0,7fr) minmax(0,3fr)!important}
+ #student-card .student-main>.package-builder-wrap{width:100%!important;margin-left:0!important}
+}
+@media(max-width:620px){
+ #student-card .profile-right-column{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important}
+ #student-card .profile-right-top{grid-template-columns:minmax(0,1fr)!important}
+ #student-card .profile-right-column .active-package-tile,
+ #student-card .student-calendar-column{grid-column:1!important;grid-row:auto!important}
+}
+
+
+/* Final student-card layout: left information column + subscription/calendar */
+#student-card .student-layout{
+ display:block!important;
+ width:100%;
+ margin-top:0!important;
+}
+#student-card .student-main{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ gap:14px!important;
+ width:100%;
+ min-width:0;
+}
+#student-card .student-profile-grid{
+ display:grid!important;
+ grid-template-columns:minmax(0,26fr) minmax(0,74fr)!important;
+ grid-template-rows:auto!important;
+ align-items:start!important;
+ gap:12px!important;
+ width:100%;
+ padding:12px!important;
+ box-sizing:border-box;
+}
+#student-card .profile-left-column{
+ grid-column:1!important;
+ grid-row:1!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ align-content:start!important;
+ gap:12px!important;
+ min-width:0;
+ width:100%;
+}
+#student-card .profile-left-column>.profile-tile{
+ grid-column:1!important;
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box;
+}
+#student-card .profile-right-column{
+ grid-column:2!important;
+ grid-row:1!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,7fr) minmax(0,3fr)!important;
+ grid-template-rows:auto auto!important;
+ align-content:start!important;
+ align-items:start!important;
+ gap:12px!important;
+ min-width:0;
+ width:100%;
+}
+#student-card .profile-right-top{
+ grid-column:1 / -1!important;
+ grid-row:1!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,7fr) minmax(0,3fr)!important;
+ gap:12px!important;
+ width:100%;
+ min-width:0;
+}
+#student-card .profile-right-top>.package-builder-actions,
+#student-card .profile-right-top>.student-back-button{
+ width:100%!important;
+ min-width:0!important;
+ min-height:44px!important;
+ margin:0!important;
+ box-sizing:border-box;
+}
+#student-card .profile-right-top .add-package-button{
+ width:100%!important;
+ min-height:44px!important;
+}
+#student-card .profile-right-column>.active-package-tile{
+ grid-column:1!important;
+ grid-row:2!important;
+ display:flex!important;
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box;
+}
+#student-card .student-calendar-column{
+ grid-column:2!important;
+ grid-row:2!important;
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ align-content:start!important;
+ gap:10px!important;
+ min-width:0;
+ width:100%;
+}
+#student-card .student-calendar-column>.panel,
+#student-card .student-calendar-column>.package-history-button{
+ width:100%!important;
+ max-width:none!important;
+ min-width:0!important;
+ margin:0!important;
+ box-sizing:border-box;
+}
+#student-card .student-calendar-column>.panel{padding:12px!important}
+#student-card .student-calendar-column .calendar-grid{width:100%}
+#student-card .student-calendar-column>.package-history-button{min-height:44px!important}
+#student-card .student-main>.package-builder-wrap{
+ width:100%!important;
+ max-width:none!important;
+ margin:0!important;
+ box-sizing:border-box;
+}
+@media(max-width:900px){
+ #student-card .student-profile-grid{grid-template-columns:minmax(0,1fr)!important}
+ #student-card .profile-left-column,
+ #student-card .profile-right-column{grid-column:1!important;grid-row:auto!important}
+}
+@media(max-width:620px){
+ #student-card .profile-right-column{grid-template-columns:minmax(0,1fr)!important}
+ #student-card .profile-right-top{grid-template-columns:minmax(0,1fr)!important}
+ #student-card .profile-right-column>.active-package-tile,
+ #student-card .student-calendar-column{grid-column:1!important;grid-row:auto!important}
+}
