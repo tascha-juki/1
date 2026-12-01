@@ -1170,10 +1170,6 @@ export function initStudents(openPage){
   formatProfilePackagePrice(price);
   renderActivePackage();
  });
- document.getElementById("toggleHistoricalPackageBuilder").addEventListener("click",()=>{
-  const builder=document.getElementById("historicalPackageBuilder");
-  if(builder.classList.contains("open"))builder.classList.remove("open");else openHistoricalPackageBuilder();
- });
  document.getElementById("histAddBurnDate").addEventListener("click",()=>addHistoricalDateRow("burn"));
  document.getElementById("histAddTransferDate").addEventListener("click",()=>addHistoricalDateRow("transfer"));
  document.getElementById("saveHistoricalPackage").addEventListener("click",saveHistoricalPackage);
