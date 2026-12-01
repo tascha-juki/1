@@ -66,21 +66,15 @@
        <div class="profile-meta"><span>Занятий в неделю</span><strong id="profileFrequency">2</strong><span>Абонемент</span><div class="option-select-wrap" id="profilePackagePicker"><select id="profilePackageSize" class="select profile-package-select option-native-select"><option value="8">8 занятий</option><option value="12">12 занятий</option></select><button type="button" class="option-value-trigger" id="profilePackageTrigger">8 занятий</button><div class="option-menu" id="profilePackageMenu"></div></div><span>Стоимость</span><label class="price-input-wrap"><input type="text" id="profilePackagePrice" inputmode="numeric" autocomplete="off" placeholder="0"><span>руб.</span></label></div>
        <div class="schedule-rows-heading">Расписание занятий</div>
        <div id="studentScheduleEditor" class="student-schedule-editor"></div>
-       <div class="schedule-date-fields"><label>Начало действия расписания<input type="text" id="scheduleStartDate" inputmode="numeric" maxlength="8" placeholder="ДД.ММ.ГГ" autocomplete="off"></label><label>Заполнить историю с<input type="text" id="historyStartDate" inputmode="numeric" maxlength="8" placeholder="ДД.ММ.ГГ" autocomplete="off"></label></div>
       </section>
+      <section class="profile-tile profile-panel" data-profile-panel="goals"><h3 class="profile-panel-heading"><span>🎯 Цели ученика</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentGoals" placeholder="Добавьте цели ученика"></textarea></section>
+      <section class="profile-tile profile-panel" data-profile-panel="features"><h3 class="profile-panel-heading"><span>💡 Особенности</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentFeatures" placeholder="Особенности ученика"></textarea></section>
       <section class="profile-tile profile-diagnostics profile-panel" data-profile-panel="diagnostics"><h3 class="profile-panel-heading"><span>📊 Результаты диагностики</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentDiagnostics" placeholder="Чтение, аудирование, говорение..."></textarea></section>
       <section class="profile-tile profile-experience profile-panel" data-profile-panel="experience"><h3 class="profile-panel-heading"><span>🎁 Предыдущий опыт</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentExperience" placeholder="Опишите предыдущий опыт обучения"></textarea></section>
      </div>
      <div class="profile-right-column">
-      <div class="profile-notes-top">
-       <section class="profile-tile profile-panel" data-profile-panel="goals"><h3 class="profile-panel-heading"><span>🎯 Цели ученика</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentGoals" placeholder="Добавьте цели ученика"></textarea></section>
-       <section class="profile-tile profile-panel" data-profile-panel="features"><h3 class="profile-panel-heading"><span>💡 Особенности</span><button class="profile-panel-toggle" type="button" aria-label="Свернуть блок" aria-expanded="true">⌄</button></h3><textarea class="student-notes" id="studentFeatures" placeholder="Особенности ученика"></textarea></section>
-      </div>
-      <section class="profile-tile active-package-tile" id="activePackageCard"></section>
-     </div>
-    </div>
-    <div class="package-builder-wrap">
-     <div class="package-builder-actions"><button class="btn primary add-package-button" type="button" id="togglePackageBuilder">+ Добавить абонемент</button><button class="btn add-package-button" type="button" id="toggleHistoricalPackageBuilder">+ Исторический абонемент</button></div>
+      <div class="package-builder-wrap">
+       <div class="package-builder-actions"><button class="btn primary add-package-button" type="button" id="togglePackageBuilder">+ Добавить абонемент</button><button class="btn add-package-button" type="button" id="toggleHistoricalPackageBuilder">+ Исторический абонемент</button></div>
      <section class="package-builder" id="historicalPackageBuilder">
       <div class="package-builder-head historical-builder-head">
        <label>Дата первого занятия<input type="date" id="histFirstDate" required></label>
@@ -107,6 +101,9 @@
       <div class="package-preview" id="packagePreview"><p class="muted">Выберите дни и время занятий, укажите дату первого занятия и рассчитайте даты абонемента.</p></div>
       <div class="package-builder-actions"><button class="btn primary" type="button" id="saveNewPackage" disabled>Сохранить абонемент</button></div>
      </section>
+      </div>
+      <section class="profile-tile active-package-tile" id="activePackageCard"></section>
+     </div>
     </div>
    </div>
    <aside class="right-column student-sidebar">
