@@ -2329,7 +2329,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 /* Simplified student creation and editable student identity */
 .student-form-grid-simple{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;align-items:end!important}
 .student-name-field{position:relative;min-width:0}
-.student-name-field>label{display:block;margin-bottom:7px}
+.student-name-field>span{display:block;margin-bottom:7px}
 .student-name-input-row{display:flex;gap:8px;align-items:center}
 .student-name-input-row input{flex:1;min-width:0}
 .emoji-picker-trigger{width:44px;min-width:44px;height:42px;padding:0;font-size:21px}
