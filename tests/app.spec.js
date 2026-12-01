@@ -2917,8 +2917,8 @@ test("при первом открытии старые данные абоне�
     students: [{
       id: "valeria", name: "Валерия", status: "Активный",
       days: ["Пн", "Чт"], frequency: 2, packageSize: 12, packagePrice: 12000,
-      schedule, scheduleStartDate: "2026-10-01", historyStartDate: "2026-10-01",
-      scheduleVersions: [{ from: "2026-10-01", schedule }],
+      schedule, scheduleStartDate: "", historyStartDate: "",
+      scheduleVersions: [],
       goals: "Сохранить заметку",
       packages: [{
         id: "valeria-old-package", number: 1, size: 12, price: 12000,
