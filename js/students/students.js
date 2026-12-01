@@ -1065,7 +1065,8 @@ function saveNewPackage(){
  if(!calculatedPackageDates.length){alert("Сначала рассчитайте даты абонемента.");return}
  const priceField=document.getElementById("newPackagePrice");
  if(!priceField.checkValidity()){priceField.reportValidity();return}
- const price=priceField.value===""?null:Number(priceField.value);
+ const normalizedPrice=priceField.value.replace(/\s/g,"");
+ const price=normalizedPrice===""?null:Number(normalizedPrice);
  if(price!==null&&(!Number.isFinite(price)||price<0)){alert("Стоимость не может быть отрицательной.");return}
  const previousStudents=JSON.parse(JSON.stringify(studentRecords));
  const previousLessons=JSON.parse(JSON.stringify(lessonRecords));
@@ -1296,10 +1297,19 @@ export function initStudents(openPage){
   field.addEventListener("input",invalidatePackagePreview);
   field.addEventListener("change",invalidatePackagePreview);
  });
- document.getElementById("newPackagePrice").addEventListener("input",()=>{
-  const value=document.getElementById("newPackagePrice").value;
-  if(value!==""&&(!Number.isFinite(Number(value))||Number(value)<0))document.getElementById("newPackagePrice").setCustomValidity("Стоимость не может быть отрицательной.");
-  else document.getElementById("newPackagePrice").setCustomValidity("");
+ document.getElementById("newPackagePrice").addEventListener("input",event=>{
+  const input=event.target;
+  const caret=input.selectionStart??input.value.length;
+  const digitsBeforeCaret=input.value.slice(0,caret).replace(/\D/g,"").length;
+  const digits=input.value.replace(/\D/g,"");
+  const formatted=digits.replace(/\B(?=(\d{3})+(?!\d))/g," ");
+  input.value=formatted;
+  let nextCaret=0,count=0;
+  while(nextCaret<formatted.length&&count<digitsBeforeCaret){
+   if(/\d/.test(formatted[nextCaret]))count++;
+   nextCaret++;
+  }
+  input.setSelectionRange(nextCaret,nextCaret);
  });
  document.getElementById("packageScheduleEditor").addEventListener("click",event=>{
   const choice=event.target.closest("[data-package-day-choice]");
