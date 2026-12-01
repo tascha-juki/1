@@ -120,7 +120,7 @@ function validateSavedData(saved){
   const hasEmptyActiveSchedule=student.status==="Активный"&&Array.isArray(student.days)&&student.days.length===0&&Array.isArray(student.schedule)&&student.schedule.length===0;
   if(student.frequency!==undefined&&(!Number.isInteger(Number(student.frequency))||Number(student.frequency)<((student.status==="На паузе"||student.scheduleRestorePending||hasEmptyActiveSchedule)?0:1)||Number(student.frequency)>7))return true;
   if(student.days!==undefined&&student.frequency!==undefined&&student.days.length!==Number(student.frequency))return true;
-  if(student.packageSize!==undefined&&(!Number.isInteger(Number(student.packageSize))||Number(student.packageSize)<1))return true;
+  if(student.packageSize!==undefined&&student.packageSize!==null&&student.packageSize!==""&&(!Number.isInteger(Number(student.packageSize))||Number(student.packageSize)<1))return true;
   if(student.packagePrice!==undefined&&!isValidOptionalPrice(student.packagePrice))return true;
   if(student.schedule!==undefined&&!isValidSchedule(student.schedule))return true;
   if(["scheduleStartDate","historyStartDate","pauseStartDate"].some(key=>student[key]!==undefined&&student[key]!==null&&student[key]!==""&&!isValidDateValue(student[key])))return true;
