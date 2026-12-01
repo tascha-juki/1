@@ -1911,3 +1911,52 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  #student-card .profile-right-column>.active-package-tile,
  #student-card .student-calendar-column{grid-column:1!important;grid-row:auto!important}
 }
+
+
+/* Compact regular-package form layout */
+#student-card .package-period-head{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ max-width:100%!important;
+}
+#student-card .package-period-head>label:first-child{
+ width:min(100%,220px)!important;
+}
+#student-card #histFirstDate{
+ width:100%!important;
+}
+#student-card .package-builder-main-fields{
+ display:grid!important;
+ grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:10px!important;
+ align-items:end!important;
+}
+#student-card .package-builder-main-fields>label{
+ min-width:0!important;
+}
+#student-card .package-builder-main-fields input{
+ width:100%!important;
+ min-width:0!important;
+}
+#student-card .package-builder-main-fields .option-value-trigger{
+ width:100%!important;
+}
+#student-card .package-builder-bottom-actions{
+ display:flex!important;
+ justify-content:space-between!important;
+ align-items:center!important;
+ width:100%!important;
+ gap:12px!important;
+}
+#student-card .package-builder-bottom-actions #calculatePackageDates{margin-right:auto!important}
+#student-card .package-builder-bottom-actions #saveNewPackage{margin-left:auto!important}
+#student-card #saveNewPackage:disabled{opacity:.45!important;cursor:not-allowed!important}
+#student-card .package-preview:empty{display:none!important}
+@media(max-width:900px){
+ #student-card .package-builder-main-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:560px){
+ #student-card .package-builder-main-fields{grid-template-columns:1fr 1fr!important}
+ #student-card .package-builder-bottom-actions{flex-wrap:nowrap!important}
+ #student-card .package-builder-bottom-actions .btn{font-size:12px!important;padding:9px 10px!important}
+}
