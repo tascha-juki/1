@@ -40,6 +40,7 @@ function closestOptionColor(color){
  },{color:optionColorPalette[0],distance:Infinity}).color;
 }
 export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
+export const appSettings={historyPackageMode:"dates"};
 
 const STORAGE_KEY="teacherCabinetDataV1";
 const BACKUP_KEY="teacherCabinetDataV1.backup";
@@ -67,10 +68,11 @@ function restoreLastSavedSnapshot(){
  packageOptions.splice(0,packageOptions.length,...lastSavedSnapshot.packageOptions);
  Object.keys(optionColors).forEach(key=>{Object.keys(optionColors[key]).forEach(name=>delete optionColors[key][name]);Object.assign(optionColors[key],cloneData(lastSavedSnapshot.optionColors?.[key]||{}));});
  Object.assign(accountData,cloneData(lastSavedSnapshot.account));
+ Object.assign(appSettings,cloneData(lastSavedSnapshot.appSettings||{historyPackageMode:"dates"}));
 }
 
 function currentDataSnapshot(){
- return cloneData({students:studentRecords,lessons:lessonRecords,vacations:vacationPeriods,workdays:selectedWorkdays,packageOptions,optionColors,account:accountData});
+ return cloneData({students:studentRecords,lessons:lessonRecords,vacations:vacationPeriods,workdays:selectedWorkdays,packageOptions,optionColors,account:accountData,appSettings});
 }
 
 function isValidDateValue(value){
@@ -126,7 +128,7 @@ function validateSavedData(saved){
    (index>0&&versions[index-1].from>=version.from)
   )))return true;
   if(student.packages!==undefined&&(!Array.isArray(student.packages)||student.packages.some(pkg=>{
-   if(!pkg||typeof pkg!=="object"||Array.isArray(pkg)||typeof pkg.id!=="string"||![ "Активный","Ожидает активации","Завершён","Исторический" ].includes(pkg.status)||!Number.isInteger(Number(pkg.size))||Number(pkg.size)<1)return true;
+   if(!pkg||typeof pkg!=="object"||Array.isArray(pkg)||typeof pkg.id!=="string"||![ "Активный","Ожидает активации","Завершён","Исторический" ].includes(pkg.status)||(!pkg.periodOnly&&(!Number.isInteger(Number(pkg.size))||Number(pkg.size)<1)))return true;
    if(["completedCount","burnedCount","transferredCount","pauseExtensionDays","number"].some(key=>!isValidOptionalCount(pkg[key])))return true;
    if(!isValidOptionalPrice(pkg.price))return true;
    if(["firstLessonDate","baseEndDate","endDate"].some(key=>pkg[key]!==undefined&&pkg[key]!==null&&!isValidDateValue(pkg[key])))return true;
@@ -178,6 +180,7 @@ function validateSavedData(saved){
  if(saved.packageOptions?.some(value=>!Number.isInteger(Number(value))||Number(value)<=0)||new Set((saved.packageOptions||[]).map(Number)).size!==(saved.packageOptions||[]).length)return "В вариантах абонементов обнаружено некорректное или повторяющееся значение.";
  if(saved.optionColors!==undefined&&(!saved.optionColors||typeof saved.optionColors!=="object"||Array.isArray(saved.optionColors)||["status","weekdays","packages"].some(group=>saved.optionColors[group]!==undefined&&(!saved.optionColors[group]||typeof saved.optionColors[group]!=="object"||Array.isArray(saved.optionColors[group])||Object.values(saved.optionColors[group]).some(color=>typeof color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(color))))))return "Цвета вариантов имеют неверный формат.";
  if(saved.account!==undefined&&(!saved.account||typeof saved.account!=="object"||Array.isArray(saved.account)||["firstName","lastName","avatarEmoji","photoDataUrl"].some(key=>saved.account[key]!==undefined&&typeof saved.account[key]!=="string")))return "Настройки аккаунта имеют неверный формат.";
+ if(saved.appSettings!==undefined&&(!saved.appSettings||typeof saved.appSettings!=="object"||Array.isArray(saved.appSettings)||!["dates","detailed"].includes(saved.appSettings.historyPackageMode)))return "Общие настройки приложения имеют неверный формат.";
  return "";
 }
 
@@ -202,6 +205,7 @@ export function loadAppData(){
     Object.entries(saved.optionColors[group]||{}).forEach(([name,color])=>{optionColors[group][name]=closestOptionColor(color);});
    });
   }
+  if(saved.appSettings&&typeof saved.appSettings==="object")appSettings.historyPackageMode=saved.appSettings.historyPackageMode==="detailed"?"detailed":"dates";
   if(saved.account&&typeof saved.account==="object"){
    accountData.firstName=typeof saved.account.firstName==="string"?saved.account.firstName:"Имя";
    accountData.lastName=typeof saved.account.lastName==="string"?saved.account.lastName:"Фамилия";
@@ -253,6 +257,7 @@ export function resetAppData(){
   packages:{"8":"#eee7f5","12":"#eee7f5"}
  });
  Object.assign(accountData,{firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""});
+ Object.assign(appSettings,{historyPackageMode:"dates"});
  return saveAppData();
 }
 
