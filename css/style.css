@@ -1683,3 +1683,70 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card .profile-right-column .package-builder-actions .add-package-button{flex:1 1 0!important;min-width:0!important;white-space:normal!important}
 #student-card .student-main>.package-builder-wrap{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;min-width:0!important}
 #student-card .student-main>.package-builder-wrap .package-builder-actions{justify-content:flex-end!important}
+
+
+/* Requested refinements from the annotated student-card screenshot */
+@media(min-width:1101px){
+ #student-card .student-layout{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 260px!important;
+  gap:16px!important;
+  align-items:start!important;
+ }
+ #student-card .student-main{grid-column:1!important;grid-row:1!important;min-width:0!important}
+ #student-card .student-sidebar{
+  display:grid!important;
+  grid-column:2!important;
+  grid-row:1!important;
+  align-self:start!important;
+  visibility:visible!important;
+  width:260px!important;
+  min-width:260px!important;
+  max-width:260px!important;
+  margin:0!important;
+  padding-top:13px!important;
+  position:relative!important;
+  z-index:1!important;
+ }
+}
+#student-card .student-profile-grid{
+ grid-template-columns:minmax(260px,.32fr) minmax(0,.68fr)!important;
+}
+#student-card .profile-summary{
+ padding:10px 12px!important;
+}
+#student-card .profile-summary .profile-title-row{margin-bottom:5px!important}
+#student-card .profile-summary .compact-field{
+ padding:3px 0!important;
+ margin:0 0 3px!important;
+}
+#student-card .profile-summary .profile-meta{
+ gap:3px 7px!important;
+ padding:4px 0 5px!important;
+}
+#student-card .profile-summary .schedule-rows-heading{margin:4px 0 3px!important}
+#student-card .profile-summary .student-schedule-editor{gap:4px!important}
+#student-card .profile-left-column{gap:8px!important}
+#student-card .profile-left-column .profile-panel{
+ padding:9px 12px!important;
+ min-height:0!important;
+}
+#student-card .profile-left-column .profile-panel-heading{
+ margin:0!important;
+ min-height:24px!important;
+}
+#student-card .profile-left-column .profile-panel .student-notes{
+ height:32px!important;
+ min-height:32px!important;
+}
+@media(max-width:1100px){
+ #student-card .student-layout{grid-template-columns:minmax(0,1fr)!important}
+ #student-card .student-sidebar{
+  grid-column:1!important;
+  grid-row:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+ }
+ #student-card .student-profile-grid{grid-template-columns:minmax(0,1fr)!important}
+}
