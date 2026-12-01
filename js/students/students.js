@@ -899,7 +899,7 @@ function bindHistoricalPackageEvents(){
    delete item.start;
    delete item.end;
   });
-})));
+}));
  host.querySelectorAll("[data-hist-save-transfer]").forEach(button=>button.addEventListener("click",()=>{
   const id=button.dataset.histSaveTransfer,index=Number(button.dataset.index);
   const row=host.querySelector('[data-historical-remaining="'+id+'"][data-index="'+index+'"]');
