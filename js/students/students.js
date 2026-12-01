@@ -962,6 +962,14 @@ function openPackageBuilder(){
  document.getElementById("newPackageFirstDate").value="";
  document.getElementById("histFirstDate").value="";
  document.getElementById("histLastDate").value="";
+ document.getElementById("histSize").value="8";
+ document.getElementById("histPrice").value="";
+ document.getElementById("histCompleted").value="0";
+ document.getElementById("histBurnedCount").value="";
+ document.getElementById("histTransferredCount").value="";
+ document.getElementById("histBurnedDates").innerHTML="";
+ document.getElementById("histTransferDates").innerHTML="";
+ syncHistoricalCountFields();
  renderPackageSelect("newPackageSize",8);
  document.getElementById("newPackageSize").value="8";
  const schedule=currentStudent.schedule||[];
@@ -1200,6 +1208,9 @@ export function initStudents(openPage){
  });
  document.getElementById("histAddBurnDate").addEventListener("click",()=>addHistoricalDateRow("burn"));
  document.getElementById("histAddTransferDate").addEventListener("click",()=>addHistoricalDateRow("transfer"));
+ document.addEventListener("history-package-mode-changed",()=>{
+  if(document.getElementById("packageBuilder").classList.contains("open"))updatePackageBuilderMode();
+ });
  document.getElementById("saveHistoricalPackage").addEventListener("click",saveHistoricalPackage);
  document.getElementById("savePeriodOnlyPackage").addEventListener("click",savePeriodOnlyHistoricalPackage);
  const syncPeriodDates=()=>{
