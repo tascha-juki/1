@@ -971,7 +971,7 @@ function updatePackageBuilderMode(){
  const historicalEndField=document.getElementById("historicalEndDateField");
  const historicalEndInput=document.getElementById("histLastDate");
  const firstDate=document.getElementById("histFirstDate")?.value||"";
- const isPastStart=/^\\d{4}-\\d{2}-\\d{2}$/.test(firstDate)&&firstDate<formatLocalDate(new Date());
+ const isPastStart=firstDate.length===10&&firstDate<formatLocalDate(new Date());
  if(regular)regular.hidden=historical;
  if(details)details.hidden=!detailed;
  if(dateOnly)dateOnly.hidden=!(historical&&appSettings.historyPackageMode!=="detailed");
