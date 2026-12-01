@@ -97,17 +97,24 @@ function renderProfilePackageOptions(selected){
 function formatProfileDateValue(value){
  if(!value)return "";
  const [year,month,day]=String(value).split("-");
- return year&&month&&day?day+"."+month+"."+year:"";
+ return year&&month&&day?day+"."+month+"."+year.slice(-2):"";
 }
 function parseProfileDateValue(value){
  const raw=String(value||"").trim();
  if(!raw)return "";
- const match=raw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+ const match=raw.match(/^(\d{2})\.(\d{2})\.(\d{2})$/);
  if(!match)return null;
- const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
+ const day=Number(match[1]),month=Number(match[2]),shortYear=Number(match[3]);
+ const year=shortYear<=49?2000+shortYear:1900+shortYear;
  const date=new Date(year,month-1,day);
  if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return null;
  return formatLocalDate(date);
+}
+function formatProfileDateInput(value){
+ const digits=String(value||"").replace(/\D/g,"").slice(0,6);
+ if(digits.length<=2)return digits;
+ if(digits.length<=4)return digits.slice(0,2)+"."+digits.slice(2);
+ return digits.slice(0,2)+"."+digits.slice(2,4)+"."+digits.slice(4);
 }
 function setProfileDateField(id,value){
  const field=document.getElementById(id);
@@ -646,7 +653,7 @@ function saveStudentSchedule(){
 
 function fillStudentHistory(){
  const enteredFromDate=getProfileDateFieldValue("historyStartDate");
- if(enteredFromDate===null){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
+ if(enteredFromDate===null){alert("Введите дату в формате ДД.ММ.ГГ.");return}
  const fromDate=enteredFromDate||currentStudent.historyStartDate;
  if(!(currentStudent.scheduleVersions||[]).length){alert("Сначала сохраните дату начала действия расписания.");return}
  if(!fromDate){alert("Укажите дату, с которой заполнить историю занятий.");return}
@@ -1037,6 +1044,10 @@ function renderNewStudentTimes(){
 
 export function initStudents(openPage){
  navigateToPage=openPage;
+ ["scheduleStartDate","historyStartDate"].forEach(id=>{
+  const field=document.getElementById(id);
+  field.addEventListener("input",()=>{field.value=formatProfileDateInput(field.value);});
+ });
  document.getElementById("addStudentButton").addEventListener("click",()=>{
   document.getElementById("studentForm").reset();
   renderPackageSelect("newStudentPackage",8);
