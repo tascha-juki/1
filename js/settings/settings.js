@@ -33,16 +33,19 @@ function renderVacations(){
 }
 
 export function initSettings(){
- const historyMode=document.getElementById("historyPackageMode");
- if(historyMode){
-  historyMode.value=appSettings.historyPackageMode||"dates";
-  historyMode.addEventListener("change",()=>{
+ const historyModes=[...document.querySelectorAll('input[name="historyPackageMode"]')];
+ historyModes.forEach(input=>{
+  input.checked=input.value===(appSettings.historyPackageMode||"dates");
+  input.addEventListener("change",()=>{
+   if(!input.checked)return;
    const previous=appSettings.historyPackageMode;
-   appSettings.historyPackageMode=historyMode.value;
-   if(!saveAppData()){appSettings.historyPackageMode=previous;historyMode.value=previous;}
-   else document.dispatchEvent(new Event("history-package-mode-changed"));
+   appSettings.historyPackageMode=input.value;
+   if(!saveAppData()){
+    appSettings.historyPackageMode=previous;
+    historyModes.forEach(item=>item.checked=item.value===previous);
+   }else document.dispatchEvent(new Event("history-package-mode-changed"));
   });
- }
+ });
  document.querySelectorAll("[data-workday]").forEach(input=>{
   input.checked=selectedWorkdays.includes(input.dataset.workday);
   input.addEventListener("change",()=>{
