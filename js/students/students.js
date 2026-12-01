@@ -65,7 +65,7 @@ function renderPackageMenu(){
  if(!select||!menu)return;
  const values=[...select.options].map(option=>({value:option.value,label:option.textContent}));
  menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'"><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+item.label+'" aria-expanded="false">•••</button>'+renderColorPalette("packages",item.value)+'</div>').join("");
- if(trigger){const selected=values.find(item=>item.value===select.value);trigger.textContent=selected?.label||"8 занятий";trigger.style.setProperty("background",optionColor("packages",select.value),"important");}
+ if(trigger){const selected=values.find(item=>item.value===select.value);trigger.textContent=selected?.label||"";trigger.style.setProperty("background",selected?optionColor("packages",select.value):"transparent","important");}
 }
 
 function syncDayOptions(schedule){
@@ -86,8 +86,9 @@ function renderPackageSelect(id,selected){
  const select=document.getElementById(id);
  if(!select)return;
  const values=[...new Set([...packageOptions,Number(selected)].filter(value=>Number.isInteger(value)&&value>0))].sort((a,b)=>a-b);
- select.innerHTML=values.map(value=>'<option value="'+value+'">'+value+' занятий</option>').join("");
- select.value=String(selected||8);
+ const hasSelection=selected!==null&&selected!==undefined&&selected!=="";
+ select.innerHTML=(id==="profilePackageSize"&&!hasSelection?'<option value="" disabled> </option>':"")+values.map(value=>'<option value="'+value+'">'+value+' занятий</option>').join("");
+ select.value=hasSelection?String(selected):"";
  if(id==="profilePackageSize")renderPackageMenu();
 }
 
@@ -319,7 +320,8 @@ function renderActivePackage(){
  const pkg=getActivePackage();
  if(!pkg){
   host.innerHTML="";
-  document.getElementById("profilePackageSize").value=String(currentStudent.packageSize||8);
+  document.getElementById("profilePackageSize").value=currentStudent.packageSize==null?"":String(currentStudent.packageSize);
+  renderPackageMenu();
   formatProfilePackagePrice(currentStudent.packagePrice);
   return;
  }
@@ -555,7 +557,7 @@ function showStudent(id){
  syncDayOptions(schedule);
  renderScheduleEditor(schedule);
  document.getElementById("profileFrequency").textContent=String(schedule.length||currentStudent.frequency||0);
- renderProfilePackageOptions(getActivePackage()?.size||currentStudent.packageSize||8);
+ renderProfilePackageOptions(getActivePackage()?.size??currentStudent.packageSize);
  formatProfilePackagePrice(getActivePackage()?.price??currentStudent.packagePrice);
  setProfileDateField("scheduleStartDate",currentStudent.scheduleStartDate||(currentStudent.scheduleVersions||[]).slice(-1)[0]?.from||"");
  setProfileDateField("historyStartDate",currentStudent.historyStartDate||"");
@@ -1147,30 +1149,19 @@ export function initStudents(openPage){
  navigateToPage=openPage;
  document.getElementById("addStudentButton").addEventListener("click",()=>{
   document.getElementById("studentForm").reset();
-  const emojiTrigger=document.getElementById("newStudentEmojiTrigger");
-  emojiTrigger.textContent="☺";emojiTrigger.dataset.emoji="";
-  document.getElementById("newStudentEmojiPalette").hidden=true;
   document.getElementById("studentModal").classList.add("open");
   document.getElementById("studentModal").setAttribute("aria-hidden","false");
  });
  document.getElementById("cancelAddStudent").addEventListener("click",closeStudentModal);
  document.getElementById("studentModal").addEventListener("click",event=>{if(event.target.id==="studentModal")closeStudentModal()});
- renderStudentEmojiPalette(document.getElementById("newStudentEmojiPalette"),"",emoji=>{
-  document.getElementById("newStudentEmojiTrigger").textContent=emoji||"☺";
-  document.getElementById("newStudentEmojiTrigger").dataset.emoji=emoji;
- });
- document.getElementById("newStudentEmojiTrigger").addEventListener("click",()=>{
-  const palette=document.getElementById("newStudentEmojiPalette");
-  palette.hidden=!palette.hidden;
- });
  document.getElementById("studentForm").addEventListener("submit",event=>{
   event.preventDefault();
   const name=document.getElementById("newStudentName").value.trim();
   if(!name)return;
   studentRecords.push({
-   id:"student-"+Date.now(),name,emoji:document.getElementById("newStudentEmojiTrigger").dataset.emoji||"",
-   status:document.getElementById("newStudentStatus").value,
-   days:[],frequency:0,packageSize:8,packages:[],schedule:[],
+   id:"student-"+Date.now(),name,emoji:"",
+   status:"Активный",
+   days:[],frequency:0,packageSize:null,packages:[],schedule:[],
    scheduleStartDate:"",historyStartDate:"",scheduleVersions:[]
   });
   if(!saveAppData())return;
@@ -1277,6 +1268,7 @@ export function initStudents(openPage){
   if(!saveAppData())applyProfilePanelStates();
  });
  document.getElementById("profilePackageSize").addEventListener("change",event=>{
+  if(!event.target.value)return;
   const size=Number(event.target.value);currentStudent.packageSize=size;
   const active=getActivePackage();if(active){active.size=size;}
   if(!saveAppData()){
