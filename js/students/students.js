@@ -978,10 +978,12 @@ function updatePackageBuilderMode(){
  const details=document.getElementById("historicalDetailedFields");
  const dateOnly=document.getElementById("periodOnlySaveWrap");
  const historicalEndField=document.getElementById("historicalEndDateField");
+ const regularPeriodFields=document.getElementById("regularPackagePeriodFields");
  const historicalEndInput=document.getElementById("histLastDate");
  const firstDate=parsePackageDateInput(document.getElementById("histFirstDate")?.value||"");
  const isPastStart=!!firstDate&&firstDate<formatLocalDate(new Date());
  if(regular)regular.hidden=historical;
+ if(regularPeriodFields)regularPeriodFields.hidden=historical;
  if(details)details.hidden=!detailed;
  if(dateOnly)dateOnly.hidden=!(historical&&appSettings.historyPackageMode!=="detailed");
  if(historicalEndField)historicalEndField.hidden=!(historical||isPastStart);
@@ -1257,6 +1259,10 @@ export function initStudents(openPage){
  });
  document.getElementById("saveHistoricalPackage").addEventListener("click",saveHistoricalPackage);
  document.getElementById("savePeriodOnlyPackage").addEventListener("click",savePeriodOnlyHistoricalPackage);
+ document.getElementById("histFirstDate").addEventListener("input",event=>{
+  const value=event.target.value.replace(/[^0-9]/g,"").slice(0,6);
+  event.target.value=value.length>4?value.slice(0,2)+"."+value.slice(2,4)+"."+value.slice(4):value.length>2?value.slice(0,2)+"."+value.slice(2):value;
+ });
  const syncPeriodDates=()=>{
   document.getElementById("newPackageFirstDate").value=parsePackageDateInput(document.getElementById("histFirstDate").value);
   updatePackageBuilderMode();
@@ -1266,10 +1272,7 @@ export function initStudents(openPage){
   document.getElementById(id).addEventListener("input",syncPeriodDates);
   document.getElementById(id).addEventListener("change",syncPeriodDates);
  });
- document.getElementById("histFirstDate").addEventListener("input",event=>{
-  const value=event.target.value.replace(/[^0-9]/g,"").slice(0,6);
-  event.target.value=value.length>4?value.slice(0,2)+"."+value.slice(2,4)+"."+value.slice(4):value.length>2?value.slice(0,2)+"."+value.slice(2):value;
- });
+
  document.getElementById("togglePackageBuilder").addEventListener("click",()=>{
   const builder=document.getElementById("packageBuilder");
   if(builder.classList.contains("open"))builder.classList.remove("open");else openPackageBuilder();
