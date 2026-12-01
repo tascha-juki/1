@@ -1260,8 +1260,13 @@ export function initStudents(openPage){
  document.getElementById("saveHistoricalPackage").addEventListener("click",saveHistoricalPackage);
  document.getElementById("savePeriodOnlyPackage").addEventListener("click",savePeriodOnlyHistoricalPackage);
  document.getElementById("histFirstDate").addEventListener("input",event=>{
-  const value=event.target.value.replace(/[^0-9]/g,"").slice(0,6);
-  event.target.value=value.length>4?value.slice(0,2)+"."+value.slice(2,4)+"."+value.slice(4):value.length>2?value.slice(0,2)+"."+value.slice(2):value;
+  const raw=event.target.value.trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){
+   event.target.value=raw.slice(8,10)+"."+raw.slice(5,7)+"."+raw.slice(2,4);
+  }else{
+   const value=raw.replace(/[^0-9]/g,"").slice(0,6);
+   event.target.value=value.length>4?value.slice(0,2)+"."+value.slice(2,4)+"."+value.slice(4):value.length>2?value.slice(0,2)+"."+value.slice(2):value;
+  }
  });
  const syncPeriodDates=()=>{
   document.getElementById("newPackageFirstDate").value=parsePackageDateInput(document.getElementById("histFirstDate").value);
