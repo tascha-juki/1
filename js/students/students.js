@@ -547,7 +547,7 @@ function changeStudentStatus(nextStatus){
 function showStudent(id){
  currentStudent=studentRecords.find(student=>student.id===id)||studentRecords[0];
  if(!currentStudent)return;
- document.getElementById("studentDetailName").textContent=(currentStudent.emoji?currentStudent.emoji+" ":"")+currentStudent.name;
+ renderStudentName();
  document.getElementById("studentStatus").value=currentStudent.status;
  syncStatusPicker();
  renderStatusMenu();
@@ -1117,50 +1117,87 @@ function closeStudentModal(){
  document.getElementById("studentModal").setAttribute("aria-hidden","true");
 }
 
-function renderNewStudentTimes(){
- const selected=[...document.querySelectorAll("#newStudentDays input:checked")].map(input=>input.value);
- const host=document.getElementById("newStudentScheduleTimes");
- const previous=new Map([...host.querySelectorAll("[data-new-start]")].map(input=>[input.dataset.newStart,{
-  start:input.value,end:host.querySelector('[data-new-end="'+input.dataset.newStart+'"]').value
- }]));
- host.innerHTML=selected.map(day=>{
-  const time=previous.get(day)||{start:"",end:""};
-  return '<div class="new-student-time-row"><strong>'+day+'</strong><label>С<input type="time" data-new-start="'+day+'" value="'+time.start+'" required></label><label>До<input type="time" data-new-end="'+day+'" value="'+time.end+'" required></label></div>';
- }).join("");
+const studentEmojiChoices=["🐻","🐼","🐱","🐶","🐰","🦊","🐸","🐵","🐧","🦉","🦋","🐢","🐬","🦄","🌸","🌿","🌻","🍀","⭐","🌙","☀️","🍓","🍒","🍉","🎨","📚","🎵","⚽","🚀","❤️","💜","✨"];
+function renderStudentEmojiPalette(host,selected,onChoose){
+ if(!host)return;
+ host.innerHTML='<button type="button" class="student-emoji-clear" data-student-emoji-clear>Без эмодзи</button><div class="student-emoji-grid">'+studentEmojiChoices.map(emoji=>'<button type="button" data-student-emoji-choice="'+emoji+'" aria-label="'+emoji+'" aria-pressed="'+(emoji===selected)+'">'+emoji+'</button>').join("")+'</div>';
+ host.onclick=event=>{
+  const clear=event.target.closest("[data-student-emoji-clear]");
+  const choice=event.target.closest("[data-student-emoji-choice]");
+  if(!clear&&!choice)return;
+  onChoose(clear?"":choice.dataset.studentEmojiChoice);
+  host.hidden=true;
+ };
+}
+function renderStudentName(){
+ const emojiButton=document.getElementById("studentDetailEmoji");
+ emojiButton.textContent=currentStudent.emoji||"☺";
+ emojiButton.hidden=false;
+ emojiButton.classList.toggle("is-empty",!currentStudent.emoji);
+ document.getElementById("studentDetailName").textContent=currentStudent.name;
+}
+function saveStudentIdentity(field,value){
+ const previous=currentStudent[field]||"";
+ currentStudent[field]=value;
+ if(!saveAppData()){currentStudent[field]=previous;renderStudentName();return false;}
+ renderStudentName();renderStudentGroups();return true;
 }
 
 export function initStudents(openPage){
  navigateToPage=openPage;
  document.getElementById("addStudentButton").addEventListener("click",()=>{
   document.getElementById("studentForm").reset();
-  renderPackageSelect("newStudentPackage",8);
-  document.getElementById("newStudentScheduleStartDate").value=formatLocalDate(new Date());
-  renderNewStudentTimes();
+  document.getElementById("newStudentEmojiPalette").hidden=true;
   document.getElementById("studentModal").classList.add("open");
   document.getElementById("studentModal").setAttribute("aria-hidden","false");
  });
  document.getElementById("cancelAddStudent").addEventListener("click",closeStudentModal);
  document.getElementById("studentModal").addEventListener("click",event=>{if(event.target.id==="studentModal")closeStudentModal()});
- document.getElementById("newStudentDays").addEventListener("change",renderNewStudentTimes);
+ renderStudentEmojiPalette(document.getElementById("newStudentEmojiPalette"),"",emoji=>{
+  document.getElementById("newStudentEmojiTrigger").textContent=emoji||"☺";
+  document.getElementById("newStudentEmojiTrigger").dataset.emoji=emoji;
+ });
+ document.getElementById("newStudentEmojiTrigger").addEventListener("click",()=>{
+  const palette=document.getElementById("newStudentEmojiPalette");
+  palette.hidden=!palette.hidden;
+ });
  document.getElementById("studentForm").addEventListener("submit",event=>{
   event.preventDefault();
   const name=document.getElementById("newStudentName").value.trim();
-  const days=[...document.querySelectorAll("#newStudentDays input:checked")].map(input=>input.value);
-  const frequency=Number(document.getElementById("newStudentFrequency").value);
   if(!name)return;
-  if(days.length!==frequency){alert("Выберите ровно "+frequency+" дня недели.");return}
-  const schedule=days.map(day=>({day,start:document.querySelector('[data-new-start="'+day+'"]').value,end:document.querySelector('[data-new-end="'+day+'"]').value}));
-  if(schedule.some(item=>!item.start||!item.end||item.start>=item.end)){alert("Укажите корректное время начала и окончания для каждого дня.");return}
   studentRecords.push({
-   id:"student-"+Date.now(),name,emoji:document.getElementById("newStudentEmoji").value.trim(),
-   status:document.getElementById("newStudentStatus").value,days,frequency,
-   packageSize:Number(document.getElementById("newStudentPackage").value),packages:[],schedule,
-   scheduleStartDate:document.getElementById("newStudentScheduleStartDate").value,
-   historyStartDate:document.getElementById("newStudentScheduleStartDate").value,
-   scheduleVersions:[{from:document.getElementById("newStudentScheduleStartDate").value,schedule}]
+   id:"student-"+Date.now(),name,emoji:document.getElementById("newStudentEmojiTrigger").dataset.emoji||"",
+   status:document.getElementById("newStudentStatus").value,
+   days:[],frequency:0,packageSize:8,packages:[],schedule:[],
+   scheduleStartDate:"",historyStartDate:"",scheduleVersions:[]
   });
-  if(!saveAppData())return;
+  if(!saveAppData()){studentRecords.pop();return;}
   renderStudentGroups();closeStudentModal();refreshSchedule();
+ });
+ document.getElementById("studentDetailEmoji").addEventListener("click",()=>{
+  const palette=document.getElementById("studentDetailEmojiPalette");
+  renderStudentEmojiPalette(palette,currentStudent.emoji||"",emoji=>saveStudentIdentity("emoji",emoji));
+  palette.hidden=!palette.hidden;
+ });
+ document.getElementById("studentDetailName").addEventListener("click",event=>{
+  const nameField=event.currentTarget;
+  if(nameField.isContentEditable)return;
+  nameField.contentEditable="true";nameField.focus();
+  const range=document.createRange();range.selectNodeContents(nameField);range.collapse(false);
+  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+ });
+ const finishStudentNameEdit=()=>{
+  const nameField=document.getElementById("studentDetailName");
+  if(!nameField.isContentEditable)return;
+  nameField.contentEditable="false";
+  const value=nameField.textContent.trim();
+  if(!value){nameField.textContent=currentStudent.name;return;}
+  if(value!==currentStudent.name)saveStudentIdentity("name",value);
+ };
+ document.getElementById("studentDetailName").addEventListener("blur",finishStudentNameEdit);
+ document.getElementById("studentDetailName").addEventListener("keydown",event=>{
+  if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur();}
+  if(event.key==="Escape"){event.preventDefault();event.currentTarget.textContent=currentStudent.name;event.currentTarget.blur();}
  });
  document.getElementById("backStudents").addEventListener("click",()=>openPage("students"));
  document.getElementById("studentStatusTrigger").addEventListener("click",()=>document.getElementById("studentStatusPicker").classList.toggle("open"));
