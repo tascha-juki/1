@@ -757,7 +757,7 @@ function addHistoricalLessonRow(values={}){
 function saveHistoricalPackage(){
  if(!isHistoricalPackagePeriod()){alert("Укажите корректный полностью прошедший период.");return}
  const firstDate=document.getElementById("histFirstDate").value,lastDate=document.getElementById("histLastDate").value;
- const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
+ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
  if(!validDate(firstDate)||!validDate(lastDate)||firstDate>lastDate){alert("Укажите корректные даты начала и окончания исторического абонемента.");return}
  currentStudent.packages=currentStudent.packages||[];
  const id="historical-"+currentStudent.id+"-"+Date.now();
