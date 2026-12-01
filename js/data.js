@@ -262,8 +262,15 @@ export function resetAppData(){
 }
 
 export function saveAppData(){
+ const snapshot=currentDataSnapshot();
+ const validationError=validateSavedData({version:1,...snapshot});
+ if(validationError){
+  restoreLastSavedSnapshot();
+  console.warn("Сохранение отклонено: данные не прошли проверку.",validationError);
+  alert("Не удалось сохранить данные: "+validationError+" Изменения отменены.");
+  return false;
+ }
  try{
-  const snapshot=currentDataSnapshot();
   localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,...snapshot}));
   lastSavedSnapshot=snapshot;
   return true;
