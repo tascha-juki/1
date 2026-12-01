@@ -1147,6 +1147,8 @@ export function initStudents(openPage){
  navigateToPage=openPage;
  document.getElementById("addStudentButton").addEventListener("click",()=>{
   document.getElementById("studentForm").reset();
+  const emojiTrigger=document.getElementById("newStudentEmojiTrigger");
+  emojiTrigger.textContent="☺";emojiTrigger.dataset.emoji="";
   document.getElementById("newStudentEmojiPalette").hidden=true;
   document.getElementById("studentModal").classList.add("open");
   document.getElementById("studentModal").setAttribute("aria-hidden","false");
@@ -1171,7 +1173,7 @@ export function initStudents(openPage){
    days:[],frequency:0,packageSize:8,packages:[],schedule:[],
    scheduleStartDate:"",historyStartDate:"",scheduleVersions:[]
   });
-  if(!saveAppData()){studentRecords.pop();return;}
+  if(!saveAppData())return;
   renderStudentGroups();closeStudentModal();refreshSchedule();
  });
  document.getElementById("studentDetailEmoji").addEventListener("click",()=>{
