@@ -999,10 +999,10 @@ function openPackageBuilder(){
  syncHistoricalCountFields();
  renderPackageSelect("newPackageSize",8);
  document.getElementById("newPackageSize").value="8";
- renderPackageBuilderSelects();
  const schedule=currentStudent.schedule||[];
  const frequency=schedule.length===3?3:2;
  document.getElementById("newPackageFrequency").value=String(frequency);
+ renderPackageBuilderSelects();
  const draft=schedule.slice(0,frequency);
  renderPackageScheduleEditor(draft.length===frequency?draft:Array.from({length:frequency},(_,i)=>({day:weekdays[i],start:"",end:""})));
  calculatedPackageDates=[];
@@ -1298,11 +1298,12 @@ export function initStudents(openPage){
   const choice=event.target.closest("[data-builder-select-choice]");
   if(choice){
    const select=document.getElementById(choice.dataset.builderSelectChoice);
-   if(!select)return;
+   const wrapper=choice.closest(".option-select-wrap");
+   if(!select||!wrapper)return;
    select.value=choice.dataset.value;
+   wrapper.classList.remove("open");
    select.dispatchEvent(new Event("change",{bubbles:true}));
    renderPackageBuilderSelects();
-   choice.closest(".option-select-wrap").classList.remove("open");
    invalidatePackagePreview();
    return;
   }
