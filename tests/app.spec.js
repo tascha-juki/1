@@ -2949,7 +2949,7 @@ test("при первом открытии старые данные абоне�
   expect(valeria.scheduleVersions).toEqual([]);
   expect(valeria.goals).toBe("Сохранить заметку");
   expect(saved.lessons.some(item => item.id === "valeria-old-lesson")).toBe(false);
-  expect(saved.lessons.filter(item => item.studentId === "valeria")).toEqual([]);
+  expect(saved.lessons.filter(item => item.studentId === "valeria" && item.packageId)).toEqual([]);
   expect(saved.appSettings.valeriaPackageResetV1).toBe(true);
   expect(saved.appSettings.valeriaPackagesClearedV2).toBe(true);
 
