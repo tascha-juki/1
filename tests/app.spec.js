@@ -2175,7 +2175,7 @@ test("расчёт нового абонемента блокируется пр
   await page.locator('[data-student-id="pw-package-owner"]').click();
   await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill(firstDate);
-  await page.locator("#histLastDate").fill(offsetDate(60));
+  await page.locator("#newPackageDuration").fill("60");
   await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("13:00");
   await page.locator("#packageScheduleEditor [data-package-end]").nth(0).fill("14:00");
   await page.locator("#packageScheduleEditor [data-package-start]").nth(1).fill("13:00");
@@ -2226,7 +2226,7 @@ test("сохранение нового абонемента не допуска
   await page.locator('[data-student-id="pw-negative-package-price"]').click();
   await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill(firstDate);
-  await page.locator("#histLastDate").fill(offsetDate(60));
+  await page.locator("#newPackageDuration").fill("60");
   await page.locator("#calculatePackageDates").click();
   await page.locator("#newPackagePrice").fill("-1");
   await page.locator("#saveNewPackage").click();
@@ -2293,7 +2293,7 @@ test("ошибка записи нового абонемента не долж�
   await page.locator('[data-student-id="pw-package-save-failure"]').click();
   await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill(firstDate);
-  await page.locator("#histLastDate").fill(offsetDate(60));
+  await page.locator("#newPackageDuration").fill("60");
   await page.locator("#calculatePackageDates").click();
   await page.locator("#saveNewPackage").click();
 
@@ -2493,10 +2493,12 @@ test("новый абонемент предупреждает о смене р�
   await page.locator('[data-student-id="pw-package-schedule-version"]').click();
   await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill(firstDate);
-  await page.locator("#histLastDate").fill(offsetDate(60));
-  const dayFields = page.locator("#packageScheduleEditor [data-package-day]");
-  await dayFields.nth(0).selectOption(firstDay);
-  await dayFields.nth(1).selectOption(secondDay);
+  await page.locator("#newPackageDuration").fill("60");
+  const dayRows = page.locator("#packageScheduleEditor .package-schedule-row");
+  await dayRows.nth(0).locator("[data-package-day]").click();
+  await dayRows.nth(0).locator('[data-package-day-choice="' + firstDay + '"]').click();
+  await dayRows.nth(1).locator("[data-package-day]").click();
+  await dayRows.nth(1).locator('[data-package-day-choice="' + secondDay + '"]').click();
   await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("12:00");
   await page.locator("#packageScheduleEditor [data-package-start]").nth(1).fill("12:00");
   await page.locator("#packageScheduleEditor [data-package-end]").nth(0).fill("13:00");
