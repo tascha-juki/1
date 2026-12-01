@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,packageOptions,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js";
 
@@ -714,6 +714,9 @@ function renderPackageHistory(){
  const host=document.getElementById("packageHistoryList");
  const packages=getPackages(currentStudent);
  host.innerHTML=packages.slice().sort((a,b)=>(b.number||0)-(a.number||0)).map(pkg=>{
+  if(pkg.periodOnly){
+   return '<div class="package-history-row historical-package-row"><div><strong>Исторический абонемент</strong><p>'+formatDisplayDate(pkg.firstLessonDate)+' — '+formatDisplayDate(pkg.endDate)+'</p></div></div>';
+  }
   const counts=packageCounts(pkg);
   if(pkg.historical){
    const burnedDates=(pkg.burnedDates||[]).map((date,index)=>'<div class="historical-date-row"><input type="date" data-hist-burn-date="'+pkg.id+'" data-index="'+index+'" value="'+date+'"><button class="btn" type="button" data-hist-delete-burn="'+pkg.id+'" data-index="'+index+'">Удалить</button></div>').join("");
@@ -731,20 +734,6 @@ function renderPackageHistory(){
  }).join("");
  bindHistoricalPackageEvents();
  host.querySelectorAll("[data-activate-package]").forEach(button=>button.addEventListener("click",()=>activatePackage(button.dataset.activatePackage)));
-}
-
-function openHistoricalPackageBuilder(){
- const builder=document.getElementById("historicalPackageBuilder");
- builder.classList.add("open");
- document.getElementById("histFirstDate").value="";
- document.getElementById("histLastDate").value="";
- document.getElementById("histSize").value="8";
- document.getElementById("histPrice").value="";
- document.getElementById("histCompleted").value="0";
- document.getElementById("histBurnedCount").value="";
- document.getElementById("histTransferredCount").value="";
- document.getElementById("histBurnedDates").innerHTML="";
- document.getElementById("histTransferDates").innerHTML="";
 }
 
 function addHistoricalDateRow(kind,values={}){
@@ -772,7 +761,21 @@ function syncHistoricalCountFields(){
  if(transferDates.length)transferredCount.value="";
 }
 
+function savePeriodOnlyHistoricalPackage(){
+ if(!isHistoricalPackagePeriod()||appSettings.historyPackageMode==="detailed"){alert("Укажите полностью прошедший период и проверьте режим истории в настройках.");return}
+ const firstDate=document.getElementById("histFirstDate").value;
+ const lastDate=document.getElementById("histLastDate").value;
+ const pkg={id:"historical-period-"+currentStudent.id+"-"+Date.now(),historical:true,periodOnly:true,status:"Исторический",firstLessonDate:firstDate,endDate:lastDate};
+ currentStudent.packages=currentStudent.packages||[];
+ currentStudent.packages.push(pkg);
+ if(!saveAppData())return;
+ document.getElementById("packageBuilder").classList.remove("open");
+ renderPackageHistory();
+ alert("Исторический абонемент добавлен.");
+}
+
 function saveHistoricalPackage(){
+ if(!isHistoricalPackagePeriod()||appSettings.historyPackageMode!=="detailed"){alert("Подробное заполнение доступно только для исторического периода при выбранном подробном режиме.");return}
  const firstDate=document.getElementById("histFirstDate").value;
  const lastDate=document.getElementById("histLastDate").value;
  const size=Number(document.getElementById("histSize").value);
@@ -805,7 +808,7 @@ function saveHistoricalPackage(){
  currentStudent.packages=currentStudent.packages||[];
  currentStudent.packages.push(pkg);
  if(!saveAppData())return;
- document.getElementById("historicalPackageBuilder").classList.remove("open");
+ document.getElementById("packageBuilder").classList.remove("open");
  renderPackageHistory();
  alert("Исторический абонемент добавлен.");
 }
@@ -930,11 +933,35 @@ function activatePackage(id){
  alert("Абонемент активирован.");
 }
 
+function isHistoricalPackagePeriod(){
+ const first=document.getElementById("histFirstDate").value;
+ const last=document.getElementById("histLastDate").value;
+ const today=formatLocalDate(new Date());
+ return /^\d{4}-\d{2}-\d{2}$/.test(first)&&/^\d{4}-\d{2}-\d{2}$/.test(last)&&first<=last&&first<today&&last<today;
+}
+
+function updatePackageBuilderMode(){
+ const historical=isHistoricalPackagePeriod();
+ const detailed=historical&&appSettings.historyPackageMode==="detailed";
+ const regular=document.getElementById("regularPackageFields");
+ const details=document.getElementById("historicalDetailedFields");
+ const dateOnly=document.getElementById("periodOnlySaveWrap");
+ if(regular)regular.hidden=historical;
+ if(details)details.hidden=!detailed;
+ if(dateOnly)dateOnly.hidden=!(historical&&appSettings.historyPackageMode!=="detailed");
+ const detailButton=document.getElementById("saveHistoricalPackage");
+ if(detailButton)detailButton.hidden=!detailed;
+ document.querySelectorAll("#historicalDetailedFields input,#historicalDetailedFields button").forEach(field=>{field.disabled=!detailed;});
+ return historical;
+}
+
 function openPackageBuilder(){
  const packages=getPackages(currentStudent);
  document.getElementById("nextPackageNumber").textContent=String(Math.max(0,...packages.map(item=>Number(item.number)||0))+1);
  document.getElementById("newPackagePrice").value="";
  document.getElementById("newPackageFirstDate").value="";
+ document.getElementById("histFirstDate").value="";
+ document.getElementById("histLastDate").value="";
  renderPackageSelect("newPackageSize",8);
  document.getElementById("newPackageSize").value="8";
  const schedule=currentStudent.schedule||[];
@@ -945,6 +972,7 @@ function openPackageBuilder(){
  calculatedPackageDates=[];
  renderPackagePreview();
  document.getElementById("saveNewPackage").disabled=true;
+ updatePackageBuilderMode();
  document.getElementById("packageBuilder").classList.add("open");
 }
 
@@ -1173,6 +1201,16 @@ export function initStudents(openPage){
  document.getElementById("histAddBurnDate").addEventListener("click",()=>addHistoricalDateRow("burn"));
  document.getElementById("histAddTransferDate").addEventListener("click",()=>addHistoricalDateRow("transfer"));
  document.getElementById("saveHistoricalPackage").addEventListener("click",saveHistoricalPackage);
+ document.getElementById("savePeriodOnlyPackage").addEventListener("click",savePeriodOnlyHistoricalPackage);
+ const syncPeriodDates=()=>{
+  document.getElementById("newPackageFirstDate").value=document.getElementById("histFirstDate").value;
+  updatePackageBuilderMode();
+  calculatedPackageDates=[];renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;
+ };
+ ["histFirstDate","histLastDate"].forEach(id=>{
+  document.getElementById(id).addEventListener("input",syncPeriodDates);
+  document.getElementById(id).addEventListener("change",syncPeriodDates);
+ });
  document.getElementById("togglePackageBuilder").addEventListener("click",()=>{
   const builder=document.getElementById("packageBuilder");
   if(builder.classList.contains("open"))builder.classList.remove("open");else openPackageBuilder();
@@ -1197,7 +1235,14 @@ export function initStudents(openPage){
   else document.getElementById("newPackagePrice").setCustomValidity("");
  });
  document.getElementById("calculatePackageDates").addEventListener("click",calculateNewPackage);
- document.getElementById("saveNewPackage").addEventListener("click",saveNewPackage);
+ document.getElementById("saveNewPackage").addEventListener("click",()=>{
+  const first=document.getElementById("histFirstDate").value;
+  const last=document.getElementById("histLastDate").value;
+  if(!first||!last){alert("Укажите даты начала и окончания действия абонемента.");return}
+  if(first>last){alert("Дата окончания не может быть раньше даты начала.");return}
+  if(isHistoricalPackagePeriod()){updatePackageBuilderMode();return}
+  saveNewPackage();
+ });
  document.getElementById("showPackageHistory").addEventListener("click",()=>{
   renderPackageHistory();document.getElementById("packageHistoryModal").classList.add("open");document.getElementById("packageHistoryModal").setAttribute("aria-hidden","false");
  });
