@@ -317,7 +317,7 @@ function renderActivePackage(){
  pendingPackageTransfers.clear();
  const pkg=getActivePackage();
  if(!pkg){
-  host.innerHTML='<div class="active-package-heading"><div><h3>Действующего абонемента нет</h3></div></div><p class="package-empty">Добавьте абонемент и активируйте его, когда он будет готов к использованию.</p>';
+  host.innerHTML="";
   document.getElementById("profilePackageSize").value=String(currentStudent.packageSize||8);
   formatProfilePackagePrice(currentStudent.packagePrice);
   return;
