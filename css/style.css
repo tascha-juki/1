@@ -2218,3 +2218,47 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  #student-card .package-schedule-editor .package-schedule-row [data-package-start],
  #student-card .package-schedule-editor .package-schedule-row [data-package-end]{width:70px!important;min-width:70px!important;max-width:70px!important}
 }
+
+
+/* Student card: narrower profile column, wider package workspace, fixed calendar rail */
+@media(min-width:901px){
+ #student-card .student-profile-grid{
+  grid-template-columns:minmax(0,20fr) minmax(0,80fr)!important;
+ }
+ #student-card .profile-right-column{
+  grid-template-columns:minmax(0,1fr) clamp(260px,19.25vw,320px)!important;
+ }
+ #student-card .profile-right-top{
+  grid-template-columns:minmax(0,1fr) clamp(260px,19.25vw,320px)!important;
+ }
+}
+
+/* Package form typography follows the student profile controls */
+#student-card .package-period-head>label,
+#student-card .package-period-regular-fields>label{
+ font-size:13px!important;
+ line-height:1.25!important;
+}
+#student-card .package-period-head input,
+#student-card .package-period-head .option-value-trigger{
+ font-size:13px!important;
+}
+#student-card .package-schedule-editor .package-schedule-day-picker .selected-day-chip{
+ font-size:12px!important;
+}
+#student-card .package-schedule-editor .package-schedule-row [data-package-start],
+#student-card .package-schedule-editor .package-schedule-row [data-package-end]{
+ font-size:12px!important;
+}
+#student-card .package-schedule-editor .package-schedule-row>span{
+ font-size:13px!important;
+}
+
+/* Active package lesson numbering: inset from the edge and closer to the date */
+#activePackageCard .package-lesson-list{
+ padding-left:12px!important;
+}
+#activePackageCard .package-lesson-row{
+ grid-template-columns:16px minmax(0,76px) minmax(0,1fr)!important;
+ column-gap:4px!important;
+}
