@@ -798,7 +798,7 @@ function savePeriodOnlyHistoricalPackage(){
 
 function saveHistoricalPackage(){
  if(!isHistoricalPackagePeriod()||appSettings.historyPackageMode!=="detailed"){alert("Подробное заполнение доступно только для исторического периода при выбранном подробном режиме.");return}
- const firstDate=document.getElementById("histFirstDate").value;
+ const firstDate=parsePackageDateInput(document.getElementById("histFirstDate").value);
  const lastDate=document.getElementById("histLastDate").value;
  const size=Number(document.getElementById("histSize").value);
  const priceValue=document.getElementById("histPrice").value;
