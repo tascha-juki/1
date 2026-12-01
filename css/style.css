@@ -2325,3 +2325,24 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card #activePackageCard:empty{
  display:none!important;
 }
+
+/* Simplified student creation and editable student identity */
+.student-form-grid-simple{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(150px,1fr)!important;gap:16px!important;align-items:end!important}
+.student-name-field{position:relative;min-width:0}
+.student-name-field>label{display:block;margin-bottom:7px}
+.student-name-input-row{display:flex;gap:8px;align-items:center}
+.student-name-input-row input{flex:1;min-width:0}
+.emoji-picker-trigger{width:44px;min-width:44px;height:42px;padding:0;font-size:21px}
+.student-emoji-palette{position:absolute;z-index:30;top:calc(100% + 6px);left:0;padding:10px;background:var(--panel,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(30,20,40,.14);width:min(300px,85vw)}
+.student-emoji-palette[hidden]{display:none!important}
+.student-emoji-clear{border:0;background:transparent;color:var(--muted);padding:5px 8px;cursor:pointer}
+.student-emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px}
+.student-emoji-grid button{border:0;background:transparent;border-radius:8px;font-size:23px;padding:5px;cursor:pointer}
+.student-emoji-grid button:hover,.student-emoji-grid button[aria-pressed=true]{background:var(--surface,#f2eef6)}
+.student-detail-title{position:relative;display:flex;align-items:center;gap:8px}
+.student-detail-title #studentDetailName{cursor:text;outline-offset:3px}
+.student-detail-title #studentDetailName[contenteditable=true]{cursor:text;min-width:60px;outline:1px solid var(--accent);border-radius:4px}
+.student-emoji-trigger{border:0;background:transparent;border-radius:8px;padding:2px 4px;font-size:22px;cursor:pointer}
+.student-emoji-trigger.is-empty{font-size:17px;color:var(--muted);border:1px dashed var(--line)}
+.student-detail-title .student-emoji-palette{top:calc(100% + 8px);left:0}
+@media(max-width:620px){.student-form-grid-simple{grid-template-columns:1fr!important}}
