@@ -165,7 +165,7 @@ function readScheduleEditor(validate=true){
 }
 
 function getPackages(student){
- if(Array.isArray(student.packages)&&student.packages.length)return student.packages;
+ if(Array.isArray(student.packages))return student.packages;
  const records=lessonRecords.filter(item=>item.studentId===student.id&&!item.packageId);
  const first=records.map(item=>item.originalDate||item.date).filter(Boolean).sort()[0]||"";
  return [{
@@ -892,7 +892,7 @@ function bindHistoricalPackageEvents(){
 }
 
 function materializeLegacyPackage(){
- if(Array.isArray(currentStudent.packages)&&currentStudent.packages.length)return;
+ if(Array.isArray(currentStudent.packages))return;
  const legacy=getPackages(currentStudent)[0];
  currentStudent.packages=[{...legacy,legacy:false}];
  lessonRecords.filter(item=>item.studentId===currentStudent.id&&!item.packageId).forEach(item=>item.packageId=legacy.id);
@@ -1169,15 +1169,6 @@ export function initStudents(openPage){
    if(wrap&&!wrap.contains(event.target))wrap.classList.remove("open");
   });
  });
- document.getElementById("saveStudentSchedule")?.addEventListener("click",saveStudentSchedule);
- document.getElementById("generateStudentHistory")?.addEventListener("click",fillStudentHistory);
-  ["scheduleStartDate","historyStartDate"].forEach(id=>{
-   const field=document.getElementById(id);
-   field?.addEventListener("input",()=>{
-    const formatted=formatProfileDateInput(field.value);
-    if(field.value!==formatted)field.value=formatted;
-   });
-  });
  document.getElementById("studentStatus").addEventListener("change",event=>{changeStudentStatus(event.target.value);syncStatusPicker();});
 
  document.querySelectorAll(".student-notes").forEach(input=>{
