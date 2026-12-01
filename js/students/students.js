@@ -63,7 +63,7 @@ function renderPackageMenu(){
  const menu=document.getElementById("profilePackageMenu");
  const trigger=document.getElementById("profilePackageTrigger");
  if(!select||!menu)return;
- const values=[...select.options].map(option=>({value:option.value,label:option.textContent}));
+ const values=[...select.options].filter(option=>option.value!=="").map(option=>({value:option.value,label:option.textContent}));
  menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'"><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+item.label+'" aria-expanded="false">•••</button>'+renderColorPalette("packages",item.value)+'</div>').join("");
  if(trigger){const selected=values.find(item=>item.value===select.value);trigger.textContent=selected?.label||"";trigger.style.setProperty("background",selected?optionColor("packages",select.value):"transparent","important");}
 }
