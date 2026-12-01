@@ -1044,10 +1044,6 @@ function renderNewStudentTimes(){
 
 export function initStudents(openPage){
  navigateToPage=openPage;
- ["scheduleStartDate","historyStartDate"].forEach(id=>{
-  const field=document.getElementById(id);
-  field.addEventListener("input",()=>{field.value=formatProfileDateInput(field.value);});
- });
  document.getElementById("addStudentButton").addEventListener("click",()=>{
   document.getElementById("studentForm").reset();
   renderPackageSelect("newStudentPackage",8);
