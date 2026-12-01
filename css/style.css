@@ -319,6 +319,25 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .package-builder{display:none;background:#8bcbed;border:1px solid #8bcbed;border-radius:14px;padding:14px;gap:12px}
 .package-builder.open{display:grid}
 .package-builder-head{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end}
+.package-builder .option-native-select{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.package-builder .option-select-wrap{position:relative;min-width:0;width:100%}
+.package-builder .option-value-trigger{display:inline-flex;align-items:center;min-height:28px;max-width:100%;padding:2px 8px;border:0;border-radius:8px;background:var(--soft);color:var(--text);font:400 11px/1.35 Arial,sans-serif;text-align:left;cursor:pointer}
+.package-builder .option-menu{display:none;position:absolute;z-index:40;top:calc(100% + 5px);left:0;min-width:140px;max-width:min(240px,calc(100vw - 40px));padding:6px;border:1px solid #eee9f2;border-radius:10px;background:#fff;box-shadow:0 8px 20px rgba(58,43,76,.12)}
+.package-builder .option-select-wrap.open .option-menu,.package-builder .package-schedule-day-picker.open .schedule-day-menu{display:grid}
+.package-builder .option-menu-row{display:flex;align-items:center;gap:6px;min-width:0;padding:2px;border-radius:8px}
+.package-builder .option-choice{display:flex;align-items:center;gap:7px;min-width:0;width:100%;padding:3px;border:0;background:transparent;color:var(--text);font:400 11px/1.3 Arial,sans-serif;text-align:left;cursor:pointer}
+.package-builder .option-color-chip{display:inline-flex;align-items:center;min-height:25px;padding:4px 9px;border-radius:7px;color:#40564a;white-space:nowrap}
+.package-builder .package-schedule-day-picker{position:relative;min-width:0}
+.package-builder .schedule-day-trigger{display:flex;align-items:center;min-height:28px;width:100%;padding:2px 5px;border:0;border-radius:8px;background:#fff;text-align:left}
+.package-builder .schedule-day-menu{display:none;position:absolute;z-index:40;top:calc(100% + 5px);left:0;min-width:112px;width:max-content;grid-template-columns:1fr;gap:3px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 8px 20px rgba(58,43,76,.12)}
+.package-builder .schedule-day-menu .option-menu-row{padding:0}
+.package-builder .schedule-day-menu .option-choice{padding:3px;border-radius:7px}
+.package-builder .schedule-day-menu .option-color-chip{padding:4px 9px;border-radius:8px}
+.package-builder .package-builder-head .package-builder-select{width:100%}
+.package-builder .package-builder-head .option-value-trigger{width:100%;justify-content:space-between}
+.package-builder .package-frequency-field .option-value-trigger{width:100%;justify-content:space-between}
+.package-builder .package-preview>p{margin:5px 0}
+
 .package-builder-head label,.package-frequency-field{display:grid;gap:4px;font-size:11px;color:#23475b}
 .package-builder-head input,.package-builder-head select,.package-frequency-field select{width:100%;min-width:0;padding:7px 6px;border:0;border-radius:18px;background:#fff;font-size:11px}
 .package-builder-head .btn{border:0;border-radius:18px;padding:8px 10px;font-size:11px}
