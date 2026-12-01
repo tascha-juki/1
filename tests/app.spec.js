@@ -3000,13 +3000,22 @@ test("срок абонемента рассчитывается по введё
       id: "pw-duration",
       name: "Проверка срока",
       status: "Активный",
-      days: [],
+      days: ["Пн", "Вт"],
       frequency: 2,
       packageSize: 8,
-      schedule: [],
-      scheduleStartDate: "",
-      historyStartDate: "",
-      scheduleVersions: [],
+      schedule: [
+        { day: "Пн", start: "11:00", end: "12:00" },
+        { day: "Вт", start: "11:00", end: "12:00" }
+      ],
+      scheduleStartDate: offsetDate(100),
+      historyStartDate: offsetDate(100),
+      scheduleVersions: [{
+        from: offsetDate(100),
+        schedule: [
+          { day: "Пн", start: "11:00", end: "12:00" },
+          { day: "Вт", start: "11:00", end: "12:00" }
+        ]
+      }],
       packages: []
     }],
     lessons: [],
