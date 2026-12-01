@@ -740,31 +740,6 @@ function renderPackageHistory(){
  host.querySelectorAll("[data-activate-package]").forEach(button=>button.addEventListener("click",()=>activatePackage(button.dataset.activatePackage)));
 }
 
-function addHistoricalDateRow(kind,values={}){
- const host=document.getElementById(kind==="burn"?"histBurnedDates":"histTransferDates");
- const row=document.createElement("div");
- row.className="historical-date-row";
- if(kind==="burn"){
-  row.innerHTML='<label>Дата сгорания<input type="date" data-hist-new-burn value="'+(values.date||"")+'"></label><button class="btn" type="button" data-hist-remove-new>Удалить</button>';
- }else{
-  row.innerHTML='<label>Первоначальная дата<input type="date" data-hist-new-original value="'+(values.originalDate||"")+'"></label><label>Фактическая дата<input type="date" data-hist-new-actual value="'+(values.actualDate||"")+'"></label><button class="btn" type="button" data-hist-remove-new>Удалить</button>';
- }
- row.querySelector("[data-hist-remove-new]").addEventListener("click",()=>{row.remove();syncHistoricalCountFields()});
- host.appendChild(row);
- syncHistoricalCountFields();
-}
-
-function syncHistoricalCountFields(){
- const burnedDates=document.querySelectorAll("#histBurnedDates [data-hist-new-burn]");
- const transferDates=document.querySelectorAll("#histTransferDates [data-hist-new-original]");
- const burnedCount=document.getElementById("histBurnedCount");
- const transferredCount=document.getElementById("histTransferredCount");
- burnedCount.disabled=burnedDates.length>0;
- transferredCount.disabled=transferDates.length>0;
- if(burnedDates.length)burnedCount.value="";
- if(transferDates.length)transferredCount.value="";
-}
-
 function addHistoricalLessonRow(values={}){
  const host=document.getElementById("historicalLessonsList");
  if(!host)return;
