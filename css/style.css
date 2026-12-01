@@ -1986,3 +1986,61 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  #student-card .package-period-regular-fields{grid-template-columns:1fr 1fr}
  #student-card .package-builder-main-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Package builder: compact five-field header and consistent student time controls */
+#student-card .package-builder-title{
+ margin:0 0 12px!important;
+ padding:0!important;
+ color:var(--text)!important;
+ font-size:19px!important;
+ font-weight:700!important;
+}
+#student-card .package-builder-title[hidden]{display:none!important}
+#student-card .package-period-head{
+ display:grid!important;
+ grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:10px!important;
+ align-items:end!important;
+ max-width:none!important;
+ width:100%!important;
+}
+#student-card .package-period-head>label:first-child{width:auto!important;max-width:none!important;min-width:0!important}
+#student-card .package-period-regular-fields{display:contents!important}
+#student-card .package-period-regular-fields[hidden]{display:none!important}
+#student-card .package-period-head label{min-width:0!important}
+#student-card .package-period-head input{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#student-card .package-period-head .option-select-wrap{width:100%!important;min-width:0!important}
+#student-card .package-period-head .option-value-trigger{width:100%!important;min-width:0!important;white-space:nowrap!important}
+#student-card .package-schedule-editor{margin-top:16px!important;display:grid;gap:8px}
+#student-card .package-schedule-editor .package-schedule-row{
+ display:grid!important;
+ grid-template-columns:max-content 76px 10px 76px!important;
+ align-items:center!important;
+ justify-content:start!important;
+ gap:7px!important;
+ margin:0!important;
+ padding:8px 10px!important;
+ border-radius:12px!important;
+ background:rgba(255,255,255,.55)!important;
+}
+#student-card .package-schedule-editor .package-schedule-row [data-package-start],
+#student-card .package-schedule-editor .package-schedule-row [data-package-end]{
+ width:76px!important;min-width:76px!important;max-width:76px!important;
+ padding:6px 7px!important;text-align:center!important;
+ border:1px solid var(--line)!important;border-radius:8px!important;
+ background:#fff!important;font:inherit!important;
+}
+#student-card .package-schedule-editor .package-schedule-row>span{color:var(--muted);text-align:center}
+#student-card #calculatePackageDates{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important;box-shadow:none!important}
+#student-card #calculatePackageDates:hover{filter:brightness(.96)}
+#student-card .package-preview{margin-top:14px!important}
+@media(max-width:900px){
+ #student-card .package-period-head{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:620px){
+ #student-card .package-period-head{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #student-card .package-schedule-editor .package-schedule-row{grid-template-columns:max-content 64px 8px 64px!important;gap:5px!important}
+ #student-card .package-schedule-editor .package-schedule-row [data-package-start],
+ #student-card .package-schedule-editor .package-schedule-row [data-package-end]{width:64px!important;min-width:64px!important;max-width:64px!important}
+}
