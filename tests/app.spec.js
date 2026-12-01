@@ -2550,7 +2550,7 @@ test("карточка ученика сохраняет функциональ�
   expect(layout.actionWidths[0]).toBeGreaterThan(layout.actionWidths[1]);
   expect(Math.abs(layout.actionWidths[0] / layout.actionWidths[1] - 7 / 3)).toBeLessThan(0.15);
   expect(layout.calendarWidths.every(width => width === layout.calendarWidths[0])).toBe(true);
-  expect(layout.dotWidth).toBe(44);
+  expect(layout.dotWidth).toBe(null);
   expect(layout.statusSelectPresent).toBe(true);
   expect(layout.packageHistoryButtonPresent).toBe(true);
   expect(layout.calendarMonthControls).toBe(2);
