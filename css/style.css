@@ -1960,3 +1960,29 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  #student-card .package-builder-bottom-actions{flex-wrap:nowrap!important}
  #student-card .package-builder-bottom-actions .btn{font-size:12px!important;padding:9px 10px!important}
 }
+
+/* Align first lesson date, price and duration in one row */
+#student-card .package-period-head{
+ display:grid!important;
+ grid-template-columns:minmax(150px,1fr) minmax(0,2fr)!important;
+ align-items:end!important;
+ gap:12px!important;
+ max-width:100%!important;
+}
+#student-card .package-period-head>label:first-child{width:100%!important;max-width:230px!important}
+#student-card .package-period-regular-fields{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+ min-width:0;
+}
+#student-card .package-period-regular-fields[hidden]{display:none!important}
+#student-card .package-period-regular-fields label{min-width:0}
+#student-card .package-period-regular-fields input{width:100%;min-width:0}
+#student-card .package-builder-main-fields{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media(max-width:700px){
+ #student-card .package-period-head{grid-template-columns:minmax(0,1fr)!important}
+ #student-card .package-period-head>label:first-child{max-width:100%!important}
+ #student-card .package-period-regular-fields{grid-template-columns:1fr 1fr}
+ #student-card .package-builder-main-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
