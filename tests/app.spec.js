@@ -2864,6 +2864,29 @@ test("перенос занятия в карточке абонемента с�
 });
 
 
+test("форма добавления абонемента находится над пустой карточкой действующего абонемента", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="valeria"]').click();
+
+  await expect(page.locator("#activePackageCard")).toBeEmpty();
+  const positions = await page.evaluate(() => {
+    const builder = document.querySelector("#student-card .profile-right-column > .package-builder-wrap");
+    const active = document.querySelector("#activePackageCard");
+    const a = builder.getBoundingClientRect();
+    const b = active.getBoundingClientRect();
+    return { builderTop:a.top, activeTop:b.top, builderLeft:a.left, activeLeft:b.left, builderWidth:a.width, activeWidth:b.width };
+  });
+  expect(positions.builderTop).toBeLessThan(positions.activeTop);
+  expect(Math.abs(positions.builderLeft - positions.activeLeft)).toBeLessThan(2);
+  expect(Math.abs(positions.builderWidth - positions.activeWidth)).toBeLessThan(2);
+
+  await page.locator("#togglePackageBuilder").click();
+  await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
+  const openedTop = await page.locator("#packageBuilder").evaluate(el => el.getBoundingClientRect().top);
+  expect(openedTop).toBeLessThan(positions.activeTop);
+});
+
 test("карточка ученика не показывает даты и кнопки управления расписанием или историей", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
@@ -2910,7 +2933,7 @@ test("при первом открытии старые данные абоне�
       status: "Проведено"
     }],
     vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
-    packageOptions: [8, 12], appSettings: { historyPackageMode: "dates" }
+    packageOptions: [8, 12], appSettings: { historyPackageMode: "dates", valeriaPackageResetV1: true }
   };
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
   await page.goto("/");
@@ -2926,10 +2949,11 @@ test("при первом открытии старые данные абоне�
   expect(valeria.scheduleVersions).toEqual([]);
   expect(valeria.goals).toBe("Сохранить заметку");
   expect(saved.lessons.some(item => item.id === "valeria-old-lesson")).toBe(false);
-  expect(saved.lessons.filter(item => item.studentId === "valeria" && item.packageId)).toEqual([]);
+  expect(saved.lessons.filter(item => item.studentId === "valeria")).toEqual([]);
   expect(saved.appSettings.valeriaPackageResetV1).toBe(true);
+  expect(saved.appSettings.valeriaPackagesClearedV2).toBe(true);
 
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="valeria"]').click();
-  await expect(page.locator("#activePackageCard")).toContainText("Действующего абонемента нет");
+  await expect(page.locator("#activePackageCard")).toBeEmpty();
 });
