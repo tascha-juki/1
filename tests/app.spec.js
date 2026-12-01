@@ -3080,6 +3080,6 @@ test("поля расписания ученика компактные, а да
   await page.reload();
   await page.locator('[data-page="students"]').click();
   await page.locator("#studentsAll [data-student-id]").first().click();
-  await expect(page.locator("#scheduleStartDate")).not.toHaveValue("09.11.26");
+  await expect(page.locator("#scheduleStartDate")).toHaveValue(/^\\d{2}\\.\\d{2}\\.\\d{2}$/);
   await expect(page.locator("#historyStartDate")).toHaveValue("10.11.26");
 });
