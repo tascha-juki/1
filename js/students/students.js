@@ -970,10 +970,12 @@ function updatePackageBuilderMode(){
  const dateOnly=document.getElementById("periodOnlySaveWrap");
  const historicalEndField=document.getElementById("historicalEndDateField");
  const historicalEndInput=document.getElementById("histLastDate");
+ const firstDate=document.getElementById("histFirstDate")?.value||"";
+ const isPastStart=/^\\d{4}-\\d{2}-\\d{2}$/.test(firstDate)&&firstDate<formatLocalDate(new Date());
  if(regular)regular.hidden=historical;
  if(details)details.hidden=!detailed;
  if(dateOnly)dateOnly.hidden=!(historical&&appSettings.historyPackageMode!=="detailed");
- if(historicalEndField)historicalEndField.hidden=!historical;
+ if(historicalEndField)historicalEndField.hidden=!(historical||isPastStart);
  if(historicalEndInput)historicalEndInput.required=historical;
  const detailButton=document.getElementById("saveHistoricalPackage");
  if(detailButton)detailButton.hidden=!detailed;
