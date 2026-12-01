@@ -591,7 +591,7 @@ function saveStudentSchedule(){
  const changed=!!currentStudent.scheduleRestorePending||JSON.stringify(schedule)!==JSON.stringify(previousSchedule);
  const today=formatLocalDate(new Date());
  const enteredDate=getProfileDateFieldValue("scheduleStartDate");
- if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГГГ.");return}
+ if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГ.");return}
  let effectiveDate=enteredDate||today;
  if(changed&&effectiveDate<today)effectiveDate=today;
  const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=today&&item.status==="Не отмечено");
@@ -608,7 +608,7 @@ function saveStudentSchedule(){
  const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:version.schedule}));
  if(!versions.length){
   let firstDate=getProfileDateFieldValue("historyStartDate");
-  if(firstDate===null){alert("Введите дату заполнения истории в формате ДД.ММ.ГГГГ.");return}
+  if(firstDate===null){alert("Введите дату заполнения истории в формате ДД.ММ.ГГ.");return}
   firstDate=firstDate||currentStudent.historyStartDate||currentStudent.scheduleStartDate||effectiveDate;
   if(changed&&firstDate>=effectiveDate){
    const answer=prompt("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
