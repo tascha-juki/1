@@ -1841,9 +1841,17 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
  width:100%!important;
  min-height:44px!important;
 }
-#student-card .profile-right-column>.active-package-tile{
+#student-card .profile-right-column>.package-builder-wrap{
  grid-column:1!important;
  grid-row:2!important;
+ width:100%!important;
+ min-width:0!important;
+ margin:0!important;
+ box-sizing:border-box;
+}
+#student-card .profile-right-column>.active-package-tile{
+ grid-column:1!important;
+ grid-row:3!important;
  display:flex!important;
  width:100%!important;
  min-width:0!important;
@@ -1851,7 +1859,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 }
 #student-card .student-calendar-column{
  grid-column:2!important;
- grid-row:2!important;
+ grid-row:2 / 4!important;
  display:grid!important;
  grid-template-columns:minmax(0,1fr)!important;
  align-content:start!important;
@@ -1870,12 +1878,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card .student-calendar-column>.panel{padding:12px!important}
 #student-card .student-calendar-column .calendar-grid{width:100%}
 #student-card .student-calendar-column>.package-history-button{min-height:44px!important}
-#student-card .student-main>.package-builder-wrap{
- width:100%!important;
- max-width:none!important;
- margin:0!important;
- box-sizing:border-box;
-}
+#student-card .profile-right-column>.package-builder-wrap .package-builder{width:100%;min-width:0;}
 @media(max-width:900px){
  #student-card .student-profile-grid{grid-template-columns:minmax(0,1fr)!important}
  #student-card .profile-left-column,
@@ -1884,6 +1887,7 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 @media(max-width:620px){
  #student-card .profile-right-column{grid-template-columns:minmax(0,1fr)!important}
  #student-card .profile-right-top{grid-template-columns:minmax(0,1fr)!important}
+ #student-card .profile-right-column>.package-builder-wrap,
  #student-card .profile-right-column>.active-package-tile,
  #student-card .student-calendar-column{grid-column:1!important;grid-row:auto!important}
 }
