@@ -168,10 +168,12 @@ function getPackages(student){
  if(Array.isArray(student.packages)&&student.packages.length)return student.packages;
  const records=lessonRecords.filter(item=>item.studentId===student.id&&!item.packageId);
  const first=records.map(item=>item.originalDate||item.date).filter(Boolean).sort()[0]||"";
- return [{
+ const legacy={
   id:"legacy-"+student.id,number:null,size:student.packageSize||8,price:student.packagePrice??null,
-  status:"Активный",firstLessonDate:first,endDate:"",schedule:student.schedule||[],legacy:true
- }];
+  status:"Активный",schedule:student.schedule||[],legacy:true
+ };
+ if(first)legacy.firstLessonDate=first;
+ return [legacy];
 }
 
 function packageLessons(pkg){
@@ -837,6 +839,7 @@ function updateHistoricalPackage(pkgId,mutate){
  if(!syncHistoricalRemainingLessons(pkg)){
   Object.assign(pkg,JSON.parse(before));
   alert("Нельзя уменьшить остаток: сначала измените статус одного из оставшихся занятий обратно на «Осталось».");
+  renderPackageHistory();
   return false;
  }
  const counts=packageCounts(pkg);
@@ -849,9 +852,10 @@ function updateHistoricalPackage(pkgId,mutate){
  if(counts.done+counts.burned>Number(pkg.size)||transfers.length>counts.done||!datesValid||!uniqueBurned||!uniqueTransfers){
   Object.assign(pkg,JSON.parse(before));
   alert(counts.done+counts.burned>Number(pkg.size)?"Проведённые и сгоревшие занятия не могут превышать общее количество занятий.":transfers.length>counts.done?"Количество перенесённых занятий не может превышать количество проведённых: переносы входят в проведённые.":"Проверьте даты: они должны быть заполнены, корректны и не повторяться.");
+  renderPackageHistory();
   return false;
  }
- if(!saveAppData())return false;
+ if(!saveAppData()){renderPackageHistory();return false;}
  renderPackageHistory();
  return true;
 }
@@ -880,14 +884,36 @@ function bindHistoricalPackageEvents(){
  host.querySelectorAll("[data-hist-delete-transfer]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteTransfer,pkg=>{pkg.transferRecords.splice(Number(button.dataset.index),1);})));
  host.querySelectorAll("[data-hist-burn-date]").forEach(input=>input.addEventListener("change",()=>updateHistoricalPackage(input.dataset.histBurnDate,pkg=>{pkg.burnedDates[Number(input.dataset.index)]=input.value;})));
  host.querySelectorAll("[data-hist-transfer-original],[data-hist-transfer-actual]").forEach(input=>input.addEventListener("change",()=>updateHistoricalPackage(input.dataset.histTransferOriginal||input.dataset.histTransferActual,pkg=>{const row=pkg.transferRecords[Number(input.dataset.index)];if(input.dataset.histTransferOriginal)row.originalDate=input.value;else row.actualDate=input.value;})));
- host.querySelectorAll("[data-hist-remaining-status]").forEach(select=>select.addEventListener("change",()=>updateHistoricalPackage(select.dataset.histRemainingStatus,pkg=>{pkg.remainingLessons[Number(select.dataset.index)].status=select.value;})));
+ host.querySelectorAll("[data-hist-remaining-status]").forEach(select=>select.addEventListener("change",()=>{
+  const row=select.closest("[data-historical-remaining]");
+  const fields=row?.querySelector(".historical-transfer-fields");
+  if(select.value==="Перенести на"){
+   if(fields)fields.hidden=false;
+   return;
+  }
+  if(fields)fields.hidden=true;
+  updateHistoricalPackage(select.dataset.histRemainingStatus,pkg=>{
+   const item=pkg.remainingLessons[Number(select.dataset.index)];
+   item.status=select.value;
+   delete item.date;
+   delete item.start;
+   delete item.end;
+  });
+})));
  host.querySelectorAll("[data-hist-save-transfer]").forEach(button=>button.addEventListener("click",()=>{
   const id=button.dataset.histSaveTransfer,index=Number(button.dataset.index);
   const row=host.querySelector('[data-historical-remaining="'+id+'"][data-index="'+index+'"]');
   if(!row)return;
   const date=row.querySelector("[data-hist-remaining-date]").value,start=row.querySelector("[data-hist-remaining-start]").value,end=row.querySelector("[data-hist-remaining-end]").value;
-  if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
-  updateHistoricalPackage(id,pkg=>{const item=pkg.remainingLessons[index];item.date=date;item.start=start;item.end=end;});
+  const validDate=/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&formatLocalDate(parseLocalDate(date))===date;
+  if(!validDate||!start||!end||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end)||start>=end){alert("Укажите корректные дату и время переноса.");return}
+  updateHistoricalPackage(id,pkg=>{
+   const item=pkg.remainingLessons[index];
+   item.status="Перенести на";
+   item.date=date;
+   item.start=start;
+   item.end=end;
+  });
  }));
 }
 
