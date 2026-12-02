@@ -1152,6 +1152,10 @@ function saveNewPackage(){
   return;
  }
  document.getElementById("packageBuilder").classList.remove("open");
+ renderScheduleEditor(currentStudent.schedule||[]);
+ syncDayOptions(currentStudent.schedule||[]);
+ const frequencyLabel=document.getElementById("profileFrequency");
+ if(frequencyLabel)frequencyLabel.textContent=String(currentStudent.frequency||0);
  renderActivePackage();
  renderStudentGroups();
  renderPackageHistory();
