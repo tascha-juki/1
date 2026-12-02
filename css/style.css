@@ -2511,3 +2511,28 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
   width:100%!important;
  }
 }
+
+
+/* Match lesson-duration dropdown to the standard compact student-card selects */
+#student-card #studentLessonDurationPicker .option-value-trigger{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ width:max-content!important;
+ max-width:100%!important;
+ min-height:0!important;
+ padding:4px 9px!important;
+ border:0!important;
+ border-radius:8px!important;
+ background:transparent!important;
+ color:var(--text)!important;
+ box-shadow:none!important;
+ outline:0!important;
+ font:400 12px/1.2 Arial,sans-serif!important;
+ text-align:left!important;
+ white-space:nowrap!important;
+ cursor:pointer!important;
+}
+#student-card #studentLessonDurationPicker .option-menu{
+ min-width:140px!important;
+}
