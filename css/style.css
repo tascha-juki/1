@@ -2398,3 +2398,26 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card .package-period-row .option-value-trigger{min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:12px}
 #student-card .package-schedule-editor .package-schedule-row [data-package-end]{background:rgba(255,255,255,.65)!important;color:var(--muted)!important}
 @media(max-width:700px){#student-card .package-period-row-first{grid-template-columns:repeat(2,minmax(0,1fr))!important}#student-card .package-period-row-second{grid-template-columns:1fr!important}}
+
+
+/* Student card: compact calendar rail and align it with the active subscription */
+@media(min-width:901px){
+ #student-card .student-profile-grid{
+  grid-template-columns:minmax(0,30fr) minmax(0,70fr)!important;
+ }
+ #student-card .profile-right-column{
+  grid-template-columns:minmax(0,1fr) clamp(220px,15vw,260px)!important;
+ }
+ #student-card .profile-right-top{
+  grid-template-columns:minmax(0,1fr) clamp(220px,15vw,260px)!important;
+ }
+ #student-card .student-calendar-column{
+  grid-row:3 / 4!important;
+  align-self:start!important;
+ }
+ #student-card .profile-right-column>.active-package-tile{
+  grid-row:3!important;
+  align-self:start!important;
+  margin-top:0!important;
+ }
+}
