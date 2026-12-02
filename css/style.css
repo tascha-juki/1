@@ -398,6 +398,11 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .package-option-editor{display:flex;gap:8px;align-items:center;max-width:420px}
 .package-option-editor input{width:150px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px}
 .package-options-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.lesson-duration-editor{display:flex;gap:8px;align-items:center;max-width:420px}
+.lesson-duration-editor input{width:180px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.lesson-duration-options-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.lesson-duration-option{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font-size:13px;cursor:pointer}
+.lesson-duration-option input{margin:0;accent-color:var(--accent)}
 .package-option-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 9px;border-radius:8px;background:var(--soft);font-size:12px}
 .package-option-chip small{color:var(--muted)}
 .package-option-chip button{border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1;padding:0 2px}
