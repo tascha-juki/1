@@ -1,4 +1,5 @@
 import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js";
+import {parseDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
 function formatDate(value){return formatDisplayDate(value);}
@@ -68,8 +69,8 @@ export function initSettings(){
   document.querySelectorAll("[data-theme]").forEach(x=>x.style.outline=x===b?"2px solid var(--accent)":"none");
  }));
  document.getElementById("addVacation").addEventListener("click",()=>{
-  const from=document.getElementById("vacFrom").value,to=document.getElementById("vacTo").value;
-  if(!from||!to){alert("Укажите обе даты отпуска.");return}
+  const from=parseDateInput(document.getElementById("vacFrom").value),to=parseDateInput(document.getElementById("vacTo").value);
+  if(!from||!to){alert("Укажите обе корректные даты отпуска в формате ДД.ММ.ГГГГ.");return}
   if(from>to){alert("Дата окончания отпуска не может быть раньше даты начала.");return}
   if(vacationPeriods.some(v=>from<=v.to&&to>=v.from)){
    alert("Этот период пересекается с уже добавленным отпуском.");
