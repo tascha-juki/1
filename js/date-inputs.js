@@ -40,7 +40,7 @@ export function initDateInputs(){
   const count=input.value.slice(0,start).replace(/\D/g,"").length;
   const formatted=formatDateInput(input.value);
   input.value=formatted;
-  const caret=caretForDigitCount(formatted,count)+(count>=2?1:0);
+  const caret=caretForDigitCount(formatted,count)+((count===2||count===4)?1:0);
   input.setSelectionRange(caret,caret);
  });
  document.addEventListener("blur",event=>{
