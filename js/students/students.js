@@ -1281,7 +1281,7 @@ export function initStudents(openPage){
   renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));renderScheduleEditor(readScheduleEditor(false));
  });
  document.addEventListener("click",event=>{
-  ["studentStatusPicker","studentDayOptions","profilePackagePicker"].forEach(id=>{
+  ["studentStatusPicker","studentLessonDurationPicker","studentDayOptions","profilePackagePicker"].forEach(id=>{
    const wrap=document.getElementById(id);
    if(wrap&&!wrap.contains(event.target))wrap.classList.remove("open");
   });
