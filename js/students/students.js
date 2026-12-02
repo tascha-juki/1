@@ -121,7 +121,7 @@ function renderScheduleEditor(schedule){
  const host=document.getElementById("studentScheduleEditor");
  host.innerHTML=schedule.map((slot,index)=>{
   const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice day-option-choice" data-schedule-day-choice="'+index+'" data-day="'+day+'" aria-pressed="'+(slot.day===day)+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет дня '+day+'" aria-expanded="false">•••</button>'+renderColorPalette("weekdays",day)+'</div>').join("");
-  return '<div class="student-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-schedule-day-trigger="'+index+'" data-selected-day="'+slot.day+'"><span class="selected-day-chip" data-selected-day="'+slot.day+'" style="background:'+optionColor("weekdays",slot.day)+'">'+slot.day+'</span></button><div class="multi-menu student-days-menu schedule-day-menu" data-schedule-day-menu="'+index+'">'+options+'</div></div><input type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
+  return '<div class="student-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-schedule-day-trigger="'+index+'" data-selected-day="'+slot.day+'"><span class="selected-day-chip" data-selected-day="'+slot.day+'" style="background:'+optionColor("weekdays",slot.day)+'">'+slot.day+'</span></button><div class="multi-menu student-days-menu schedule-day-menu" data-schedule-day-menu="'+index+'">'+options+'</div></div><input type="text" inputmode="numeric" maxlength="5" data-time-input placeholder="ЧЧ:ММ" data-schedule-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="text" inputmode="numeric" maxlength="5" data-time-input placeholder="ЧЧ:ММ" data-schedule-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
  }).join("");
  host.querySelectorAll("[data-schedule-day-trigger]").forEach(trigger=>trigger.addEventListener("click",()=>{
   const picker=trigger.closest(".schedule-day-picker");
@@ -544,14 +544,13 @@ function renderStudentVacations(){
 }
 
 function renderStudentLessonDurations(){
- const select=document.getElementById("studentLessonDuration");
- if(!select||!currentStudent)return;
- const enabled=(appSettings.enabledLessonDurations||[]).map(Number);
- const selected=currentStudent.lessonDuration==null?"":String(currentStudent.lessonDuration);
- const values=[...enabled];
- if(selected&&!values.includes(Number(selected)))values.push(Number(selected));
- values.sort((a,b)=>a-b);
- select.innerHTML='<option value="">Выбрать</option>'+values.map(value=>'<option value="'+value+'"'+(String(value)===selected?' selected':'')+(!enabled.includes(value)?' disabled':'')+'>'+value+' минут'+(!enabled.includes(value)?' (отключено)':'')+'</option>').join("");
+ const select=document.getElementById("studentLessonDuration"),menu=document.getElementById("studentLessonDurationMenu"),trigger=document.getElementById("studentLessonDurationTrigger");
+ if(!select||!menu||!trigger||!currentStudent)return;
+ const enabled=(appSettings.enabledLessonDurations||[]).map(Number),selected=currentStudent.lessonDuration==null?"":String(currentStudent.lessonDuration);
+ const values=[...new Set([...enabled,...(selected?[Number(selected)]:[])])].sort((a,b)=>a-b);
+ select.innerHTML='<option value="">Выбрать</option>'+values.map(value=>'<option value="'+value+'"'+(String(value)===selected?' selected':'')+(!enabled.includes(value)?' disabled':'')+'>'+value+' минут</option>').join("");
+ menu.innerHTML=values.map(value=>'<div class="option-menu-row"><button type="button" class="option-choice" data-student-duration-choice="'+value+'" '+(!enabled.includes(value)?'disabled':'')+'><span class="option-color-chip">'+value+' минут'+(!enabled.includes(value)?' (отключено)':'')+'</span></button></div>').join("");
+ trigger.textContent=selected?selected+" минут":"Выбрать";
 }
 
 function showStudent(id){
@@ -681,14 +680,24 @@ function fillStudentHistory(){
  alert(created.length?"Добавлено занятий в историю: "+created.length+". Все они отмечены как «Проведено». Вы можете изменить статус каждого занятия в расписании.":"Новых занятий для истории не найдено.");
 }
 
+function addMinutesToTime(value,minutes){
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)||!Number.isInteger(minutes)||minutes<=0)return "";
+ const [hours,mins]=value.split(":").map(Number),total=hours*60+mins+minutes;
+ if(total>=1440)return "";
+ return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");
+}
+function updatePackageEndTime(row){
+ const start=row?.querySelector("[data-package-start]"),end=row?.querySelector("[data-package-end]");
+ if(!start||!end)return;
+ const duration=Number(currentStudent?.lessonDuration)||0;
+ end.value=duration?addMinutesToTime(start.value,duration):"";
+}
 function renderPackageScheduleEditor(schedule){
- const host=document.getElementById("packageScheduleEditor");
- host.innerHTML=schedule.map((slot,index)=>{
+ const host=document.getElementById("packageScheduleEditor"),duration=Number(currentStudent?.lessonDuration)||0;
+ host.innerHTML=schedule.map(slot=>{
   const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-day-choice="'+day+'" aria-pressed="'+(slot.day===day)+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button></div>').join("");
-  const day=slot.day||"";
-  const label=day||"Выбрать день";
-  const background=day?optionColor("weekdays",day):"var(--soft)";
-  return '<div class="student-schedule-row package-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker package-schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-package-day data-day="'+day+'" data-selected-day="'+day+'"><span class="selected-day-chip option-color-chip" style="background:'+background+'">'+label+'</span></button><div class="multi-menu student-days-menu schedule-day-menu">'+options+'</div></div><input type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" data-package-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" data-package-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
+  const day=slot.day||"",label=day||"Выбрать день",background=day?optionColor("weekdays",day):"var(--soft)",end=duration?addMinutesToTime(slot.start||"",duration):"";
+  return '<div class="student-schedule-row package-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker package-schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-package-day data-day="'+day+'" data-selected-day="'+day+'"><span class="selected-day-chip option-color-chip" style="background:'+background+'">'+label+'</span></button><div class="multi-menu student-days-menu schedule-day-menu">'+options+'</div></div><input type="text" inputmode="numeric" maxlength="5" data-time-input placeholder="ЧЧ:ММ" data-package-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="text" maxlength="5" data-time-input data-package-end value="'+end+'" aria-label="Окончание занятия" readonly></div>';
  }).join("");
  packageScheduleDraft=schedule.map(item=>({...item}));
 }
@@ -711,12 +720,12 @@ function renderPackageBuilderSelects(){
 }
 
 function readPackageSchedule(){
- const rows=[...document.querySelectorAll("#packageScheduleEditor .package-schedule-row")];
- const schedule=rows.map(row=>({day:row.querySelector("[data-package-day]").dataset.day,start:row.querySelector("[data-package-start]").value,end:row.querySelector("[data-package-end]").value}));
-  if(schedule.length!==2&&schedule.length!==3)throw new Error("Выберите 2 или 3 дня занятий в неделю.");
-  if(schedule.some(item=>!item.day))throw new Error("Выберите день недели для каждой строки расписания.");
+ const rows=[...document.querySelectorAll("#packageScheduleEditor .package-schedule-row")],duration=Number(currentStudent?.lessonDuration)||0;
+ const schedule=rows.map(row=>{const start=row.querySelector("[data-package-start]").value;return {day:row.querySelector("[data-package-day]").dataset.day,start,end:duration?addMinutesToTime(start,duration):""};});
+ if(schedule.length!==2&&schedule.length!==3)throw new Error("Выберите 2 или 3 дня занятий в неделю.");
+ if(schedule.some(item=>!item.day))throw new Error("Выберите день недели для каждой строки расписания.");
  if(new Set(schedule.map(item=>item.day)).size!==schedule.length)throw new Error("Дни недели не должны повторяться.");
- if(schedule.some(item=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.end)||item.start>=item.end))throw new Error("Введите время в формате ЧЧ:ММ и проверьте, что окончание позже начала.");
+ if(schedule.some(item=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.start)||(duration&&!item.end)||(item.end&&item.start>=item.end)))throw new Error("Введите корректное время начала занятия.");
  return schedule.sort((a,b)=>weekdays.indexOf(a.day)-weekdays.indexOf(b.day));
 }
 
@@ -1038,6 +1047,7 @@ function openPackageBuilder(){
  syncHistoricalCountFields();
  renderPackageSelect("newPackageSize",8);
  document.getElementById("newPackageSize").value="8";
+ document.getElementById("packageLessonDuration").value=currentStudent.lessonDuration?currentStudent.lessonDuration+" минут":"";
  const schedule=(currentStudent.schedule||[]).map(item=>({...item}));
  const savedFrequency=Number(currentStudent.frequency);
  const frequency=schedule.length===3||(!schedule.length&&savedFrequency===3)?3:2;
@@ -1076,7 +1086,7 @@ function calculateNewPackage(){
    }
   }
   for(const candidate of dates){
-   if(hasScheduleConflict({studentId:currentStudent.id,originalDate:candidate.date},candidate.date,candidate.start,candidate.end)){
+   if(candidate.end&&hasScheduleConflict({studentId:currentStudent.id,originalDate:candidate.date},candidate.date,candidate.start,candidate.end)){
     throw new Error("На "+formatDisplayDate(candidate.date)+" есть пересечение с регулярным расписанием или другим занятием. Выберите другую дату или время.");
    }
   }
@@ -1108,7 +1118,7 @@ function saveNewPackage(){
  const pkg={
   id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),
   price,paymentDate,
-  firstLessonDate:firstDate,baseEndDate:calculatedPackageEndDate,endDate:calculatedPackageEndDate,schedule:schedule.map(item=>({...item})),
+  firstLessonDate:firstDate,baseEndDate:calculatedPackageEndDate,endDate:calculatedPackageEndDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),
   status:active?"Ожидает активации":"Активный"
  };
  currentStudent.packages.push(pkg);
@@ -1277,9 +1287,13 @@ export function initStudents(openPage){
   });
  });
  document.getElementById("studentStatus").addEventListener("change",event=>{changeStudentStatus(event.target.value);syncStatusPicker();});
+ document.getElementById("studentLessonDurationTrigger").addEventListener("click",()=>document.getElementById("studentLessonDurationPicker").classList.toggle("open"));
+ document.getElementById("studentLessonDurationMenu").addEventListener("click",event=>{const choice=event.target.closest("[data-student-duration-choice]");if(!choice)return;const select=document.getElementById("studentLessonDuration");select.value=choice.dataset.studentDurationChoice;select.dispatchEvent(new Event("change",{bubbles:true}));document.getElementById("studentLessonDurationPicker").classList.remove("open");});
  document.getElementById("studentLessonDuration").addEventListener("change",event=>{
   const previous=currentStudent.lessonDuration??null;
   currentStudent.lessonDuration=event.target.value?Number(event.target.value):null;
+  const durationDisplay=document.getElementById("packageLessonDuration");if(durationDisplay)durationDisplay.value=currentStudent.lessonDuration?currentStudent.lessonDuration+" минут":"";
+  if(document.getElementById("packageBuilder").classList.contains("open")){const rows=[...document.querySelectorAll("#packageScheduleEditor .package-schedule-row")].map(row=>({day:row.querySelector("[data-package-day]").dataset.day,start:row.querySelector("[data-package-start]").value}));renderPackageScheduleEditor(rows);calculatedPackageDates=[];calculatedPackageEndDate="";renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;}
   if(!saveAppData()){
    currentStudent.lessonDuration=previous;
    renderStudentLessonDurations();
@@ -1349,7 +1363,7 @@ export function initStudents(openPage){
  document.addEventListener("click",event=>{
   if(!event.target.closest("#packageBuilder"))document.querySelectorAll("#packageBuilder .option-select-wrap.open,#packageBuilder .package-schedule-day-picker.open").forEach(item=>item.classList.remove("open"));
  });
- document.getElementById("packageScheduleEditor").addEventListener("input",invalidatePackagePreview);
+ document.getElementById("packageScheduleEditor").addEventListener("input",event=>{const row=event.target.closest(".package-schedule-row");if(event.target.matches("[data-package-start]"))updatePackageEndTime(row);invalidatePackagePreview();});
  document.getElementById("packageScheduleEditor").addEventListener("change",invalidatePackagePreview);
  ["newPackageSize","newPackageFirstDate","newPackageDuration","newPackagePrice"].forEach(id=>{
   const field=document.getElementById(id);
