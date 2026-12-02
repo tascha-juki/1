@@ -7,6 +7,10 @@ function localDate(value) {
   return `${year}-${month}-${day}`;
 }
 
+function displayDate(isoDate) {
+  return isoDate.split("-").reverse().join(".");
+}
+
 async function choosePackageStatus(page, lessonId, value) {
   const picker = page.locator('[data-package-status="' + lessonId + '"]').locator("xpath=..");
   await picker.locator("[data-package-status-trigger]").click();
@@ -290,9 +294,9 @@ test("пауза сохраняет расписание, продлевает �
     console.log("PAUSE TEST DIALOG:",dialog.message());
     if (dialog.type() === "prompt") {
       const message = dialog.message();
-      if (message.includes("начала паузы")) await dialog.accept(pauseStart);
-      else if (message.includes("окончания паузы")) await dialog.accept(pauseEnd);
-      else if (message.includes("первого занятия после паузы")) await dialog.accept(firstLessonAfterPause);
+      if (message.includes("начала паузы")) await dialog.accept(displayDate(pauseStart));
+      else if (message.includes("окончания паузы")) await dialog.accept(displayDate(pauseEnd));
+      else if (message.includes("первого занятия после паузы")) await dialog.accept(displayDate(firstLessonAfterPause));
       else await dialog.dismiss();
     } else if (dialog.type() === "confirm") {
       await dialog.accept();
@@ -643,17 +647,17 @@ test("исторический абонемент сохраняет ручны�
   await page.locator('[data-student-id="pw-historical"]').click();
   await page.locator("#togglePackageBuilder").click();
 
-  await page.locator("#histFirstDate").fill("2025-01-06");
-  await page.locator("#histLastDate").fill("2025-02-01");
+  await page.locator("#histFirstDate").fill("06.01.2025");
+  await page.locator("#histLastDate").fill("01.02.2025");
   await page.locator("#histSize").fill("8");
   await page.locator("#histPrice").fill("8000");
   await page.locator("#histCompleted").fill("4");
 
   await page.locator("#histAddBurnDate").click();
-  await page.locator("#histBurnedDates [data-hist-new-burn]").fill("2025-01-10");
+  await page.locator("#histBurnedDates [data-hist-new-burn]").fill("10.01.2025");
   await page.locator("#histAddTransferDate").click();
-  await page.locator("#histTransferDates [data-hist-new-original]").fill("2025-01-13");
-  await page.locator("#histTransferDates [data-hist-new-actual]").fill("2025-01-15");
+  await page.locator("#histTransferDates [data-hist-new-original]").fill("13.01.2025");
+  await page.locator("#histTransferDates [data-hist-new-actual]").fill("15.01.2025");
   await page.locator("#saveHistoricalPackage").click();
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -679,7 +683,7 @@ test("исторический абонемент сохраняет ручны�
   await remainingStatus.selectOption("Перенести на");
   await page.locator("#packageHistoryList summary").click();
   const transferFields = page.locator("#packageHistoryList .historical-remaining-row").first();
-  await transferFields.locator("[data-hist-remaining-date]").fill("2025-02-03");
+  await transferFields.locator("[data-hist-remaining-date]").fill("03.02.2025");
   await transferFields.locator("[data-hist-remaining-start]").fill("13:00");
   await transferFields.locator("[data-hist-remaining-end]").fill("14:00");
   await transferFields.getByRole("button", { name: "Сохранить" }).click();
@@ -696,7 +700,7 @@ test("исторический абонемент сохраняет ручны�
   expect(pkg.remainingLessons[0].status).toBe("Проведено");
 
   await page.locator("#packageHistoryList summary").click();
-  await page.locator("#packageHistoryList [data-hist-burn-date]").fill("2025-01-11");
+  await page.locator("#packageHistoryList [data-hist-burn-date]").fill("11.01.2025");
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.students[0].packages[0].burnedDates).toEqual(["2025-01-11"]);
 
@@ -825,8 +829,8 @@ test("исторический абонемент нельзя сохранит�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-historical-validation"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#histFirstDate").fill("2025-01-06");
-  await page.locator("#histLastDate").fill("2025-02-01");
+  await page.locator("#histFirstDate").fill("06.01.2025");
+  await page.locator("#histLastDate").fill("01.02.2025");
   await page.locator("#histSize").fill("8");
   await page.locator("#histPrice").fill("8000");
   await page.locator("#histCompleted").fill("8");
@@ -1723,9 +1727,9 @@ test("активный ученик без расписания после па�
   }, fixture);
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt" && dialog.message().includes("начала паузы")) {
-      await dialog.accept(today);
+      await dialog.accept(displayDate(today));
     } else if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
-      await dialog.accept(today);
+      await dialog.accept(displayDate(today));
     } else if (dialog.type() === "confirm" && dialog.message().includes("Восстановить прежнее расписание")) {
       await dialog.dismiss();
     } else {
@@ -1810,7 +1814,7 @@ test("пауза с началом и окончанием в один день 
 
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
-      await dialog.accept(today);
+      await dialog.accept(displayDate(today));
     } else if (dialog.type() === "confirm" && dialog.message().includes("Восстановить прежнее расписание")) {
       await dialog.dismiss();
     } else {
@@ -1876,11 +1880,11 @@ test("при начале паузы восстанавливается расп
 
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt" && dialog.message().includes("начала паузы")) {
-      await dialog.accept(today);
+      await dialog.accept(displayDate(today));
     } else if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
-      await dialog.accept(today);
+      await dialog.accept(displayDate(today));
     } else if (dialog.type() === "prompt" && dialog.message().includes("первого занятия после паузы")) {
-      await dialog.accept(today);
+      await dialog.accept(displayDate(today));
     } else if (dialog.type() === "confirm") {
       await dialog.accept();
     } else {
@@ -2174,7 +2178,7 @@ test("расчёт нового абонемента блокируется пр
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-owner"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(displayDate(firstDate));
   await page.locator("#newPackageDuration").fill("60");
   await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("13:00");
   await page.locator("#packageScheduleEditor [data-package-end]").nth(0).fill("14:00");
@@ -2225,7 +2229,7 @@ test("сохранение нового абонемента не допуска
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-negative-package-price"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(displayDate(firstDate));
   await page.locator("#newPackageDuration").fill("60");
   await page.locator("#calculatePackageDates").click();
   await page.locator("#newPackagePrice").fill("-1");
@@ -2292,7 +2296,7 @@ test("ошибка записи нового абонемента не долж�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-save-failure"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(displayDate(firstDate));
   await page.locator("#newPackageDuration").fill("60");
   await page.locator("#calculatePackageDates").click();
   await page.locator("#saveNewPackage").click();
@@ -2340,8 +2344,8 @@ test("настройки откатываются, если браузер не 
 
   const from = offsetDate(30);
   const to = offsetDate(31);
-  await page.locator("#vacFrom").fill(from);
-  await page.locator("#vacTo").fill(to);
+  await page.locator("#vacFrom").fill(displayDate(from));
+  await page.locator("#vacTo").fill(displayDate(to));
   await page.locator("#addVacation").click();
   await expect(page.locator("#vacFrom")).toHaveValue(from);
   await expect(page.locator("#vacTo")).toHaveValue(to);
@@ -2492,7 +2496,7 @@ test("новый абонемент предупреждает о смене р�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-schedule-version"]').click();
   await page.locator("#togglePackageBuilder").click();
-  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(displayDate(firstDate));
   await page.locator("#newPackageDuration").fill("60");
   const dayRows = page.locator("#packageScheduleEditor .package-schedule-row");
   await dayRows.nth(0).locator("[data-package-day]").click();
@@ -3034,7 +3038,7 @@ test("срок абонемента рассчитывается по введё
 
   await expect(page.locator("#newPackageSizeTrigger")).toBeVisible();
   await expect(page.locator("#newPackageFrequencyTrigger")).toBeVisible();
-  await page.locator("#histFirstDate").fill(firstDate);
+  await page.locator("#histFirstDate").fill(displayDate(firstDate));
   await page.locator("#newPackageDuration").fill("40");
 
   for (const row of await page.locator("#packageScheduleEditor .package-schedule-row").all()) {
