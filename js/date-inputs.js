@@ -1,0 +1,59 @@
+export function formatDateInput(value){
+ if(!value)return "";
+ const match=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ if(match)return match[3]+"."+match[2]+"."+match[1];
+ const digits=String(value).replace(/\D/g,"").slice(0,8);
+ if(digits.length<=2)return digits;
+ if(digits.length<=4)return digits.slice(0,2)+"."+digits.slice(2);
+ return digits.slice(0,2)+"."+digits.slice(2,4)+"."+digits.slice(4);
+}
+export function parseDateInput(value){
+ const match=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(String(value||"").trim());
+ if(!match)return "";
+ const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
+ const date=new Date(year,month-1,day);
+ if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return "";
+ return year+"-"+match[2]+"-"+match[1];
+}
+export function setDateInput(input,value){
+ if(input)input.value=formatDateInput(value);
+}
+export function getDateInput(input){
+ return input?parseDateInput(input.value):"";
+}
+function caretForDigitCount(value,count){
+ if(count<=0)return 0;
+ let digits=0;
+ for(let i=0;i<value.length;i++){
+  if(/\d/.test(value[i]))digits++;
+  if(digits===count)return i+1;
+ }
+ return value.length;
+}
+export function initDateInputs(){
+ document.addEventListener("input",event=>{
+  const input=event.target.closest("[data-date-input]");
+  if(!input)return;
+  const start=input.selectionStart??input.value.length;
+  const count=input.value.slice(0,start).replace(/\D/g,"").length;
+  const formatted=formatDateInput(input.value);
+  input.value=formatted;
+  const caret=caretForDigitCount(formatted,count);
+  input.setSelectionRange(caret,caret);
+ });
+ document.addEventListener("blur",event=>{
+  const input=event.target.closest("[data-date-input]");
+  if(!input)return;
+  if(!input.value.trim())return;
+  const parsed=parseDateInput(input.value);
+  if(!parsed)input.setCustomValidity("Введите существующую дату в формате ДД.ММ.ГГГГ.");
+  else input.setCustomValidity("");
+ },true);
+ document.addEventListener("input",event=>{
+  const input=event.target.closest("[data-date-input]");
+  if(input)input.setCustomValidity("");
+ });
+ document.querySelectorAll("[data-date-input]").forEach(input=>{
+  if(input.value)input.value=formatDateInput(input.value);
+ });
+}
