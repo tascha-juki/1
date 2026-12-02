@@ -1,10 +1,10 @@
 import {initNavigation,openPage} from "./navigation.js";
-import {initStudents} from "./students/students.js";
+import {initStudents} from "./students/students.js?v=20261202-7";
 import {initSchedule,notifyVacationConflicts} from "./schedule/schedule.js";
 import {initSettings} from "./settings/settings.js";
 import {initAccount} from "./account.js";
 import {initStatistics} from "./statistics.js";
-import {loadAppData,resetAppData} from "./data.js";
+import {loadAppData,resetAppData} from "./data.js?v=20261202-7";
 import {initDateInputs} from "./date-inputs.js";
 
 const dataLoad=loadAppData();
