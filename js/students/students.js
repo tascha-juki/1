@@ -1063,10 +1063,10 @@ function calculateNewPackage(){
   const calculated=makePackageDates(firstDate,schedule,count,duration);
   const dates=calculated.dates;
   const currentSchedule=currentStudent.schedule||[];
-  if(currentSchedule.length&&scheduleSignature(schedule)!==scheduleSignature(currentSchedule)){
-   const currentText=currentSchedule.map(item=>item.day+" "+item.start+"–"+item.end).join(", ");
+  if(scheduleSignature(schedule)!==scheduleSignature(currentSchedule)){
+   const currentText=currentSchedule.length?currentSchedule.map(item=>item.day+" "+item.start+"–"+item.end).join(", "):"не заполнено";
    const nextText=schedule.map(item=>item.day+" "+item.start+"–"+item.end).join(", ");
-   if(!confirm("Внимание: расписание в карточке ученика отличается от выбранного для нового абонемента.\n\nСейчас в карточке: "+currentText+"\nДля нового абонемента: "+nextText+"\n\nЕсли ученик действительно изменил дни или время, продолжите. Новое расписание начнёт действовать с "+formatDisplayDate(firstDate)+", а прошлые занятия сохранят прежнее расписание. Иначе отмените расчёт и сначала проверьте карточку ученика.")){
+   if(!confirm("Внимание: расписание абонемента отличается от основного расписания ученика.\n\nВ карточке ученика: "+currentText+"\nВ новом абонементе: "+nextText+"\n\nАбонемент можно сохранить с указанным расписанием. Основное расписание ученика при этом не изменится. Продолжить?")){
     calculatedPackageDates=[];renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;return;
    }
   }
