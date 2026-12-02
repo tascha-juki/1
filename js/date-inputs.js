@@ -3,8 +3,10 @@ export function formatDateInput(value){
  const match=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
  if(match)return match[3]+"."+match[2]+"."+match[1];
  const digits=String(value).replace(/\D/g,"").slice(0,8);
- if(digits.length<=2)return digits;
- if(digits.length<=4)return digits.slice(0,2)+"."+digits.slice(2);
+ if(digits.length<2)return digits;
+ if(digits.length===2)return digits+".";
+ if(digits.length<4)return digits.slice(0,2)+"."+digits.slice(2);
+ if(digits.length===4)return digits.slice(0,2)+"."+digits.slice(2,4)+".";
  return digits.slice(0,2)+"."+digits.slice(2,4)+"."+digits.slice(4);
 }
 export function parseDateInput(value){
@@ -38,7 +40,7 @@ export function initDateInputs(){
   const count=input.value.slice(0,start).replace(/\D/g,"").length;
   const formatted=formatDateInput(input.value);
   input.value=formatted;
-  const caret=caretForDigitCount(formatted,count);
+  const caret=caretForDigitCount(formatted,count)+(count>=2?1:0)+(count>=4?1:0);
   input.setSelectionRange(caret,caret);
  });
  document.addEventListener("blur",event=>{
