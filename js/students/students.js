@@ -1,5 +1,6 @@
 import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
 import {escapeStudentText} from "../utils.js";
+import {formatDateInput,parseDateInput,setDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js";
 
 let currentStudent=studentRecords[0];
@@ -99,18 +100,13 @@ function renderProfilePackageOptions(selected){
 function formatProfileDateValue(value){
  if(!value)return "";
  const [year,month,day]=String(value).split("-");
- return year&&month&&day?day+"."+month+"."+year.slice(-2):"";
+ return year&&month&&day?day+"."+month+"."+year:"";
 }
 function parseProfileDateValue(value){
  const raw=String(value||"").trim();
  if(!raw)return "";
- const match=raw.match(/^(\d{2})\.(\d{2})\.(\d{2})$/);
- if(!match)return null;
- const day=Number(match[1]),month=Number(match[2]),shortYear=Number(match[3]);
- const year=shortYear<=49?2000+shortYear:1900+shortYear;
- const date=new Date(year,month-1,day);
- if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return null;
- return formatLocalDate(date);
+ const parsed=parseDateInput(raw);
+ return parsed||null;
 }
 function formatProfileDateInput(value){
  const digits=String(value||"").replace(/\D/g,"").slice(0,6);
@@ -120,11 +116,11 @@ function formatProfileDateInput(value){
 }
 function setProfileDateField(id,value){
  const field=document.getElementById(id);
- if(field)field.value=formatProfileDateValue(value);
+ if(field)setDateInput(field,value);
 }
 function getProfileDateFieldValue(id){
  const field=document.getElementById(id);
- return field?parseProfileDateValue(field.value):"";
+ return field?(parseDateInput(field.value)||(field.value.trim()===""?"":null)):"";
 }
 
 function renderScheduleEditor(schedule){
@@ -479,7 +475,7 @@ function changeStudentStatus(nextStatus){
  }
  if(previousStatus==="На паузе"&&nextStatus!=="На паузе"){
   const start=currentStudent.pauseStartDate;
-  const end=prompt("Укажите дату окончания паузы (ГГГГ-ММ-ДД).",today);
+  const end=promptDate("Укажите дату окончания паузы.",today);
   if(end===null){document.getElementById("studentStatus").value=previousStatus;return}
   if(!isValidPauseDate(end)||!start||end<start||end>today){
    alert("Дата окончания должна быть корректной и не раньше даты начала паузы.");
@@ -489,7 +485,7 @@ function changeStudentStatus(nextStatus){
   const restore=confirm("Восстановить прежнее расписание ученика? Если отказаться, можно будет составить новое вручную.");
   let firstLesson="";
   if(restore){
-   firstLesson=prompt("Укажите дату первого занятия после паузы (ГГГГ-ММ-ДД).",today);
+   firstLesson=promptDate("Укажите дату первого занятия после паузы.",today);
    if(firstLesson===null){document.getElementById("studentStatus").value=previousStatus;return}
    if(!isValidPauseDate(firstLesson)||firstLesson<today){
     alert("Укажите корректную дату первого занятия — не раньше сегодняшнего дня.");
@@ -607,7 +603,7 @@ function saveStudentSchedule(){
  if(changed&&effectiveDate<today)effectiveDate=today;
  const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=today&&item.status==="Не отмечено");
  if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
-  const answer=prompt("С какой даты применить новое расписание? Введите дату в формате ГГГГ-ММ-ДД.",effectiveDate);
+  const answer=promptDate("С какой даты применить новое расписание?",effectiveDate);
   if(answer===null)return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
   const parsed=new Date(answer+"T00:00:00");
@@ -622,7 +618,7 @@ function saveStudentSchedule(){
   if(firstDate===null){alert("Введите дату заполнения истории в формате ДД.ММ.ГГ.");return}
   firstDate=firstDate||currentStudent.historyStartDate||currentStudent.scheduleStartDate||effectiveDate;
   if(changed&&firstDate>=effectiveDate){
-   const answer=prompt("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
+   const answer=promptDate("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
    if(answer===null)return;
    const parsed=new Date(answer+"T00:00:00");
    if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)||Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer||answer>=effectiveDate){alert("Укажите корректную дату начала прежнего расписания, которая раньше даты нового расписания.");return}
@@ -800,8 +796,8 @@ function syncHistoricalCountFields(){
 function savePeriodOnlyHistoricalPackage(){
  if(!isHistoricalPackagePeriod()||appSettings.historyPackageMode==="detailed"){alert("Укажите полностью прошедший период и проверьте режим истории в настройках.");return}
  const firstDate=parsePackageDateInput(document.getElementById("histFirstDate").value);
- const lastDate=document.getElementById("histLastDate").value;
- const paymentDate=document.getElementById("packagePaymentDate").value;
+ const lastDate=parseDateInput(document.getElementById("histLastDate").value);
+ const paymentDate=parseDateInput(document.getElementById("packagePaymentDate").value);
  if(!paymentDate){alert("Укажите дату оплаты абонемента.");document.getElementById("packagePaymentDate").focus();return}
  const pkg={id:"historical-period-"+currentStudent.id+"-"+Date.now(),historical:true,periodOnly:true,status:"Исторический",firstLessonDate:firstDate,endDate:lastDate,paymentDate};
  currentStudent.packages=currentStudent.packages||[];
@@ -822,8 +818,8 @@ function saveHistoricalPackage(){
  const completed=Number(document.getElementById("histCompleted").value);
  const burnedRows=[...document.querySelectorAll("#histBurnedDates [data-hist-new-burn]")];
  const transferRows=[...document.querySelectorAll("#histTransferDates .historical-date-row")];
- const burnedDates=burnedRows.map(input=>input.value);
- const transferRecords=transferRows.map(row=>({originalDate:row.querySelector("[data-hist-new-original]").value,actualDate:row.querySelector("[data-hist-new-actual]").value}));
+ const burnedDates=burnedRows.map(input=>parseDateInput(input.value));
+ const transferRecords=transferRows.map(row=>({originalDate:parseDateInput(row.querySelector("[data-hist-new-original]").value),actualDate:parseDateInput(row.querySelector("[data-hist-new-actual]").value)}));
  const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
  const burnedCount=burnedDates.length?burnedDates.length:(document.getElementById("histBurnedCount").value===""?0:Number(document.getElementById("histBurnedCount").value));
  const transferredCount=transferRecords.length?transferRecords.length:(document.getElementById("histTransferredCount").value===""?0:Number(document.getElementById("histTransferredCount").value));
@@ -902,7 +898,7 @@ function bindHistoricalPackageEvents(){
   const pkg=(currentStudent.packages||[]).find(item=>item.id===button.dataset.histAddBurn);
   if(!pkg)return;
   if(!pkg.burnedDates?.length&&Number(pkg.burnedCount)>0){alert("Для этого абонемента сгоревшие занятия сохранены общим количеством. Нельзя смешивать количество без дат и отдельные даты.");return}
-  const date=prompt("Укажите дату сгоревшего занятия (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
+  const date=promptDate("Укажите дату сгоревшего занятия.",formatLocalDate(new Date()));
   if(date===null)return;
   updateHistoricalPackage(button.dataset.histAddBurn,pkg=>{pkg.burnedDates=pkg.burnedDates||[];pkg.burnedCount=null;pkg.burnedDates.push(date);});
  }));
@@ -910,9 +906,9 @@ function bindHistoricalPackageEvents(){
   const pkg=(currentStudent.packages||[]).find(item=>item.id===button.dataset.histAddTransfer);
   if(!pkg)return;
   if(!pkg.transferRecords?.length&&Number(pkg.transferredCount)>0){alert("Переносы этого абонемента сохранены общим количеством. Нельзя смешивать количество без дат и отдельные даты.");return}
-  const originalDate=prompt("Укажите первоначальную дату занятия (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
+  const originalDate=promptDate("Укажите первоначальную дату занятия.",formatLocalDate(new Date()));
   if(originalDate===null)return;
-  const actualDate=prompt("Укажите дату фактического проведения (ГГГГ-ММ-ДД).",formatLocalDate(new Date()));
+  const actualDate=promptDate("Укажите дату фактического проведения.",formatLocalDate(new Date()));
   if(actualDate===null)return;
   updateHistoricalPackage(button.dataset.histAddTransfer,pkg=>{pkg.transferRecords=pkg.transferRecords||[];pkg.transferredCount=null;pkg.transferRecords.push({originalDate,actualDate});});
  }));
@@ -973,13 +969,16 @@ function activatePackage(id){
  alert("Абонемент активирован.");
 }
 
+function promptDate(message,defaultValue){
+ const answer=prompt(message+" Введите дату в формате ДД.ММ.ГГГГ.",formatDateInput(defaultValue));
+ if(answer===null)return null;
+ const parsed=parseDateInput(answer);
+ if(!parsed)alert("Введите существующую дату в формате ДД.ММ.ГГГГ.");
+ return parsed||null;
+}
+
 function parsePackageDateInput(value){
- const match=/^(\d{2})\.(\d{2})\.(\d{2})$/.exec((value||"").trim());
- if(!match)return "";
- const day=Number(match[1]),month=Number(match[2]),year=2000+Number(match[3]);
- const date=new Date(year,month-1,day);
- if(date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)return "";
- return formatLocalDate(date);
+ return parseDateInput(value);
 }
 
 function isHistoricalPackagePeriod(){
