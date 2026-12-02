@@ -2,6 +2,7 @@ export const studentRecords=[{
  id:"valeria",
  name:"Валерия",
  emoji:"",
+ lessonDuration:60,
  status:"Активный",
  days:["Пн","Чт"],
  frequency:2,
@@ -41,7 +42,7 @@ function closestOptionColor(color){
  },{color:optionColorPalette[0],distance:Infinity}).color;
 }
 export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
-export const appSettings={historyPackageMode:"dates",valeriaPackageResetV1:true,valeriaPackagesClearedV2:true};
+export const appSettings={historyPackageMode:"dates",lessonDurationOptions:[45,60,90],enabledLessonDurations:[45,60,90],valeriaPackageResetV1:true,valeriaPackagesClearedV2:true};
 
 const STORAGE_KEY="teacherCabinetDataV1";
 const BACKUP_KEY="teacherCabinetDataV1.backup";
@@ -121,6 +122,7 @@ function validateSavedData(saved){
   if(student.frequency!==undefined&&(!Number.isInteger(Number(student.frequency))||Number(student.frequency)<((student.status==="На паузе"||student.scheduleRestorePending||hasEmptyActiveSchedule)?0:1)||Number(student.frequency)>7))return true;
   if(student.days!==undefined&&student.frequency!==undefined&&student.days.length!==Number(student.frequency))return true;
   if(student.packageSize!==undefined&&student.packageSize!==null&&student.packageSize!==""&&(!Number.isInteger(Number(student.packageSize))||Number(student.packageSize)<1))return true;
+  if(student.lessonDuration!==undefined&&student.lessonDuration!==null&&student.lessonDuration!==""&&(!Number.isInteger(Number(student.lessonDuration))||Number(student.lessonDuration)<1))return true;
   if(student.packagePrice!==undefined&&!isValidOptionalPrice(student.packagePrice))return true;
   if(student.schedule!==undefined&&!isValidSchedule(student.schedule))return true;
   if(["scheduleStartDate","historyStartDate","pauseStartDate"].some(key=>student[key]!==undefined&&student[key]!==null&&student[key]!==""&&!isValidDateValue(student[key])))return true;
@@ -181,7 +183,9 @@ function validateSavedData(saved){
  if(saved.packageOptions?.some(value=>!Number.isInteger(Number(value))||Number(value)<=0)||new Set((saved.packageOptions||[]).map(Number)).size!==(saved.packageOptions||[]).length)return "В вариантах абонементов обнаружено некорректное или повторяющееся значение.";
  if(saved.optionColors!==undefined&&(!saved.optionColors||typeof saved.optionColors!=="object"||Array.isArray(saved.optionColors)||["status","weekdays","packages"].some(group=>saved.optionColors[group]!==undefined&&(!saved.optionColors[group]||typeof saved.optionColors[group]!=="object"||Array.isArray(saved.optionColors[group])||Object.values(saved.optionColors[group]).some(color=>typeof color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(color))))))return "Цвета вариантов имеют неверный формат.";
  if(saved.account!==undefined&&(!saved.account||typeof saved.account!=="object"||Array.isArray(saved.account)||["firstName","lastName","avatarEmoji","photoDataUrl"].some(key=>saved.account[key]!==undefined&&typeof saved.account[key]!=="string")))return "Настройки аккаунта имеют неверный формат.";
- if(saved.appSettings!==undefined&&(!saved.appSettings||typeof saved.appSettings!=="object"||Array.isArray(saved.appSettings)||!["dates","detailed"].includes(saved.appSettings.historyPackageMode)))return "Общие настройки приложения имеют неверный формат.";
+ if(saved.appSettings!==undefined&&(!saved.appSettings||typeof saved.appSettings!=="object"||Array.isArray(saved.appSettings)||!["dates","detailed"].includes(saved.appSettings.historyPackageMode)||
+  (saved.appSettings.lessonDurationOptions!==undefined&&(!Array.isArray(saved.appSettings.lessonDurationOptions)||saved.appSettings.lessonDurationOptions.some(value=>!Number.isInteger(Number(value))||Number(value)<1)||new Set(saved.appSettings.lessonDurationOptions.map(Number)).size!==saved.appSettings.lessonDurationOptions.length))||
+  (saved.appSettings.enabledLessonDurations!==undefined&&(!Array.isArray(saved.appSettings.enabledLessonDurations)||saved.appSettings.enabledLessonDurations.some(value=>!Number.isInteger(Number(value))||Number(value)<1)||new Set(saved.appSettings.enabledLessonDurations.map(Number)).size!==saved.appSettings.enabledLessonDurations.length||saved.appSettings.enabledLessonDurations.some(value=>!(saved.appSettings.lessonDurationOptions||[45,60,90]).map(Number).includes(Number(value)))))))return "Общие настройки приложения имеют неверный формат.";
  return "";
 }
 
@@ -195,7 +199,10 @@ export function loadAppData(){
   catch(error){return preserveInvalidData(raw,"Сохранённые данные не удалось прочитать: файл повреждён.",error);}
   const validationError=validateSavedData(saved);
   if(validationError)return preserveInvalidData(raw,validationError);
-  if(Array.isArray(saved.students))studentRecords.splice(0,studentRecords.length,...saved.students);
+  if(Array.isArray(saved.students)){
+   saved.students.forEach(student=>{if(student.lessonDuration===undefined)student.lessonDuration=60;});
+   studentRecords.splice(0,studentRecords.length,...saved.students);
+  }
   if(Array.isArray(saved.lessons))lessonRecords.splice(0,lessonRecords.length,...saved.lessons);
   if(Array.isArray(saved.vacations))vacationPeriods.splice(0,vacationPeriods.length,...saved.vacations);
   if(Array.isArray(saved.workdays))selectedWorkdays.splice(0,selectedWorkdays.length,...saved.workdays);
@@ -208,6 +215,8 @@ export function loadAppData(){
   }
   if(saved.appSettings&&typeof saved.appSettings==="object"){
    appSettings.historyPackageMode=saved.appSettings.historyPackageMode==="detailed"?"detailed":"dates";
+   appSettings.lessonDurationOptions=(saved.appSettings.lessonDurationOptions||[45,60,90]).map(Number);
+   appSettings.enabledLessonDurations=(saved.appSettings.enabledLessonDurations||[45,60,90]).map(Number);
    appSettings.valeriaPackageResetV1=saved.appSettings.valeriaPackageResetV1===true;
    appSettings.valeriaPackagesClearedV2=saved.appSettings.valeriaPackagesClearedV2===true;
   }
@@ -277,7 +286,7 @@ function preserveInvalidData(raw,message,error){
 
 export function resetAppData(){
  studentRecords.splice(0,studentRecords.length,{
-  id:"valeria",name:"Валерия",emoji:"",status:"Активный",days:["Пн","Чт"],frequency:2,packageSize:8,
+  id:"valeria",name:"Валерия",emoji:"",lessonDuration:60,status:"Активный",days:["Пн","Чт"],frequency:2,
   schedule:[{day:"Пн",start:"11:00",end:"12:00"},{day:"Чт",start:"11:00",end:"12:00"}],
   scheduleStartDate:"",historyStartDate:"",scheduleVersions:[]
  });
@@ -291,7 +300,7 @@ export function resetAppData(){
   packages:{"8":"#eee7f5","12":"#eee7f5"}
  });
  Object.assign(accountData,{firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""});
- Object.assign(appSettings,{historyPackageMode:"dates",valeriaPackageResetV1:true,valeriaPackagesClearedV2:true});
+ Object.assign(appSettings,{historyPackageMode:"dates",lessonDurationOptions:[45,60,90],enabledLessonDurations:[45,60,90],valeriaPackageResetV1:true,valeriaPackagesClearedV2:true});
  return saveAppData();
 }
 
