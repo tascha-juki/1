@@ -3,6 +3,7 @@ import {initStudents} from "./students/students.js";
 import {initSchedule,notifyVacationConflicts} from "./schedule/schedule.js";
 import {initSettings} from "./settings/settings.js";
 import {initAccount} from "./account.js";
+import {initStatistics} from "./statistics.js";
 import {loadAppData,resetAppData} from "./data.js";
 
 const dataLoad=loadAppData();
@@ -43,6 +44,7 @@ initStudents(openPage);
 initSchedule();
 initSettings();
 initAccount();
+initStatistics();
 
 notifyVacationConflicts();
 }
