@@ -2483,3 +2483,31 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
   grid-row:2 / 4!important;
  }
 }
+
+
+/* Authoritative desktop proportions: left profile follows user's red guide;
+   90% of the reclaimed width goes to subscriptions, 10% to the calendar rail. */
+@media (min-width: 1100px){
+ #student-card .student-profile-grid{
+  grid-template-columns:minmax(0,22fr) minmax(0,78fr)!important;
+  gap:12px!important;
+ }
+ #student-card .profile-left-column,
+ #student-card .profile-left-column>.profile-tile{
+  min-width:0!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+ }
+ #student-card .profile-right-column{
+  grid-template-columns:minmax(0,1fr) clamp(190px,calc(13vw + 1.2vw),240px)!important;
+  min-width:0!important;
+ }
+ #student-card .profile-right-top{
+  grid-template-columns:minmax(0,1fr) clamp(190px,calc(13vw + 1.2vw),240px)!important;
+  min-width:0!important;
+ }
+ #student-card .student-calendar-column{
+  min-width:0!important;
+  width:100%!important;
+ }
+}
