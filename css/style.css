@@ -2536,3 +2536,29 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #student-card #studentLessonDurationPicker .option-menu{
  min-width:140px!important;
 }
+
+
+/* Compact package form fields; keep labels and inputs aligned without stretching */
+@media(min-width:701px){
+ #student-card .package-period-row-first{
+  grid-template-columns:repeat(4,minmax(0,145px))!important;
+  justify-content:start!important;
+ }
+ #student-card .package-period-row-second{
+  grid-template-columns:repeat(3,minmax(0,170px))!important;
+  justify-content:start!important;
+ }
+ #student-card .package-period-row-first input,
+ #student-card .package-period-row-second input{
+  max-width:100%!important;
+ }
+ #student-card .package-schedule-day-picker{
+  width:96px!important;
+  flex:0 0 96px!important;
+ }
+ #student-card .package-schedule-day-picker .schedule-day-trigger{
+  min-width:96px!important;
+  width:96px!important;
+  justify-content:flex-start!important;
+ }
+}
