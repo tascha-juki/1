@@ -4,6 +4,30 @@ import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
 function formatDate(value){return formatDisplayDate(value);}
 
+function renderLessonDurationOptions(){
+ const host=document.getElementById("lessonDurationOptionsList");
+ if(!host)return;
+ const options=(appSettings.lessonDurationOptions||[45,60,90]).slice().sort((a,b)=>a-b);
+ const enabled=(appSettings.enabledLessonDurations||[]).map(Number);
+ host.innerHTML=options.map(value=>'<label class="lesson-duration-option"><input type="checkbox" data-lesson-duration="'+value+'"'+(enabled.includes(Number(value))?' checked':'')+'><span>'+value+' минут</span></label>').join("");
+ host.querySelectorAll("[data-lesson-duration]").forEach(input=>input.addEventListener("change",()=>{
+  const value=Number(input.dataset.lessonDuration);
+  const previous=appSettings.enabledLessonDurations.slice();
+  if(input.checked){
+   if(!appSettings.enabledLessonDurations.includes(value))appSettings.enabledLessonDurations.push(value);
+  }else{
+   appSettings.enabledLessonDurations=appSettings.enabledLessonDurations.filter(item=>Number(item)!==value);
+  }
+  if(!saveAppData()){
+   appSettings.enabledLessonDurations=previous;
+   renderLessonDurationOptions();
+   return;
+  }
+  renderLessonDurationOptions();
+  document.dispatchEvent(new Event("lesson-durations-changed"));
+ }));
+}
+
 function renderPackageOptions(){
  const host=document.getElementById("packageOptionsList");
  if(!host)return;
@@ -95,6 +119,26 @@ export function initSettings(){
   document.getElementById("vacFrom").value="";
   document.getElementById("vacTo").value="";
  });
+ document.getElementById("addLessonDuration").addEventListener("click",()=>{
+  const input=document.getElementById("newLessonDuration");
+  const value=Number(input.value);
+  if(!Number.isInteger(value)||value<1){alert("Введите целое количество минут больше нуля.");return;}
+  if((appSettings.lessonDurationOptions||[]).includes(value)){alert("Такой вариант продолжительности уже существует.");return;}
+  const previousOptions=appSettings.lessonDurationOptions.slice();
+  const previousEnabled=appSettings.enabledLessonDurations.slice();
+  appSettings.lessonDurationOptions.push(value);
+  appSettings.lessonDurationOptions.sort((a,b)=>a-b);
+  appSettings.enabledLessonDurations.push(value);
+  appSettings.enabledLessonDurations.sort((a,b)=>a-b);
+  if(!saveAppData()){
+   appSettings.lessonDurationOptions=previousOptions;
+   appSettings.enabledLessonDurations=previousEnabled;
+   return;
+  }
+  input.value="";
+  renderLessonDurationOptions();
+  document.dispatchEvent(new Event("lesson-durations-changed"));
+ });
  document.getElementById("addPackageOption").addEventListener("click",()=>{
   const input=document.getElementById("newPackageOption");
   const value=Number(input.value);
@@ -110,4 +154,5 @@ export function initSettings(){
  });
  renderVacations();
  renderPackageOptions();
+ renderLessonDurationOptions();
 }
