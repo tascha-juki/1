@@ -29,7 +29,8 @@ export const optionColorPalette=[
 export const optionColors={
  status:{"Активный":"#D2EBD5","На паузе":"#FFF1C2","Неактивный":"#FFD8D8"},
  weekdays:{"Пн":"#FFF1C2","Вт":"#F7DCE7","Ср":"#D2EBD5","Чт":"#D2EBD5","Пт":"#F7DCE7","Сб":"#D4E2F8","Вс":"#DEDCF7"},
- packages:{"8":"#DEDCF7","12":"#DEDCF7"}
+ packages:{"8":"#DEDCF7","12":"#DEDCF7"},
+ frequency:{"2":"#D2EBD5","3":"#D2EBD5"}
 };
 
 function closestOptionColor(color){
