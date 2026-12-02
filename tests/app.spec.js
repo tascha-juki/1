@@ -2230,6 +2230,7 @@ test("сохранение нового абонемента не допуска
   await page.locator('[data-student-id="pw-negative-package-price"]').click();
   await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill(displayDate(firstDate));
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
   await page.locator("#newPackageDuration").fill("60");
   await page.locator("#calculatePackageDates").click();
   await page.locator("#newPackagePrice").fill("-1");
@@ -2297,6 +2298,7 @@ test("ошибка записи нового абонемента не долж�
   await page.locator('[data-student-id="pw-package-save-failure"]').click();
   await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill(displayDate(firstDate));
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
   await page.locator("#newPackageDuration").fill("60");
   await page.locator("#calculatePackageDates").click();
   await page.locator("#saveNewPackage").click();
@@ -2435,12 +2437,6 @@ test("создание ученика не закрывает форму и не
   await page.locator('[data-page="students"]').click();
   await page.locator("#addStudentButton").click();
   await page.locator("#newStudentName").fill("Тест сохранения");
-  await page.locator('#newStudentDays input[value="Пн"]').check();
-  await page.locator('#newStudentDays input[value="Чт"]').check();
-  for (const row of await page.locator("#newStudentScheduleTimes .new-student-time-row").all()) {
-    await row.locator("[data-new-start]").fill("11:00");
-    await row.locator("[data-new-end]").fill("12:00");
-  }
   await page.getByRole("button", { name: "Создать ученика" }).click();
   await expect(page.locator("#studentModal")).toHaveClass(/open/);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
