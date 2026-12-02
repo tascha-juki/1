@@ -543,10 +543,22 @@ function renderStudentVacations(){
  host.innerHTML=periods.length?periods.map(item=>'<p>'+formatDisplayDate(item.from)+(item.from===item.to?"":" — "+formatDisplayDate(item.to))+'</p>').join(""):'<p class="muted">Даты отпуска не добавлены.</p>';
 }
 
+function renderStudentLessonDurations(){
+ const select=document.getElementById("studentLessonDuration");
+ if(!select||!currentStudent)return;
+ const enabled=(appSettings.enabledLessonDurations||[]).map(Number);
+ const selected=currentStudent.lessonDuration==null?"":String(currentStudent.lessonDuration);
+ const values=[...enabled];
+ if(selected&&!values.includes(Number(selected)))values.push(Number(selected));
+ values.sort((a,b)=>a-b);
+ select.innerHTML='<option value="">Выбрать</option>'+values.map(value=>'<option value="'+value+'"'+(String(value)===selected?' selected':'')+(!enabled.includes(value)?' disabled':'')+'>'+value+' минут'+(!enabled.includes(value)?' (отключено)':'')+'</option>').join("");
+}
+
 function showStudent(id){
  currentStudent=studentRecords.find(student=>student.id===id)||studentRecords[0];
  if(!currentStudent)return;
  renderStudentName();
+ renderStudentLessonDurations();
  document.getElementById("studentStatus").value=currentStudent.status;
  syncStatusPicker();
  renderStatusMenu();
@@ -1174,6 +1186,7 @@ export function initStudents(openPage){
   studentRecords.push({
    id:"student-"+Date.now(),name,emoji:"",
    status:"Активный",
+   lessonDuration:null,
    days:[],frequency:0,packageSize:null,packages:[],schedule:[],
    scheduleStartDate:"",historyStartDate:"",scheduleVersions:[]
   });
@@ -1264,6 +1277,17 @@ export function initStudents(openPage){
   });
  });
  document.getElementById("studentStatus").addEventListener("change",event=>{changeStudentStatus(event.target.value);syncStatusPicker();});
+ document.getElementById("studentLessonDuration").addEventListener("change",event=>{
+  const previous=currentStudent.lessonDuration??null;
+  currentStudent.lessonDuration=event.target.value?Number(event.target.value):null;
+  if(!saveAppData()){
+   currentStudent.lessonDuration=previous;
+   renderStudentLessonDurations();
+  }
+ });
+ document.addEventListener("lesson-durations-changed",()=>{
+  if(currentStudent&&document.getElementById("student-card").classList.contains("active"))renderStudentLessonDurations();
+ });
 
  document.querySelectorAll(".student-notes").forEach(input=>{
   input.addEventListener("change",saveStudentNotes);
