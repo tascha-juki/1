@@ -88,6 +88,7 @@ export function initSettings(){
    return;
   }
   renderVacations();
+  document.dispatchEvent(new Event("vacations-changed"));
   refreshSchedule();
   notifyVacationConflicts();
   document.getElementById("vacFrom").value="";
