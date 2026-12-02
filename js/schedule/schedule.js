@@ -1,4 +1,5 @@
 import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js";
+import {parseDateInput,setDateInput} from "../date-inputs.js";
 import {escapeStudentText} from "../utils.js";
 
 let activeLessonId=null;
@@ -208,7 +209,7 @@ function openLesson(id){
  document.getElementById("lessonModalTitle").textContent=student?student.name:"Занятие";
  document.getElementById("lessonOriginalTime").textContent="Исходное время: "+formatDisplayDate(lesson.originalDate)+" · "+lesson.originalStart+"–"+lesson.originalEnd;
  document.getElementById("lessonStatus").value=lesson.status;
- document.getElementById("lessonNewDate").value=lesson.date;
+ setDateInput(document.getElementById("lessonNewDate"),lesson.date);
  document.getElementById("lessonNewStart").value=lesson.start;
  document.getElementById("lessonNewEnd").value=lesson.end;
  document.getElementById("lessonTransferFields").classList.toggle("visible",lesson.status==="Перенесено");
@@ -265,10 +266,10 @@ export function initSchedule(){
   const status=document.getElementById("lessonStatus").value;
   const previous={...lesson};
   if(status==="Перенесено"){
-   const date=document.getElementById("lessonNewDate").value;
+   const date=parseDateInput(document.getElementById("lessonNewDate").value);
    const start=document.getElementById("lessonNewStart").value;
    const end=document.getElementById("lessonNewEnd").value;
-   if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
+   if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса. Дата — ДД.ММ.ГГГГ.");return}
    if(hasScheduleConflict(lesson,date,start,end)){alert("В выбранные дату и время уже есть занятие или оно пересекается с другим уроком. Выберите другое время.");return}
    if(!lesson.originalDate){lesson.originalDate=lesson.date;lesson.originalStart=lesson.start;lesson.originalEnd=lesson.end;}
    lesson.date=date;lesson.start=start;lesson.end=end;
