@@ -440,7 +440,7 @@ function changeStudentStatus(nextStatus){
  const previousStatus=currentStudent.status;
  const today=formatLocalDate(new Date());
  if(nextStatus==="На паузе"&&previousStatus!=="На паузе"){
-  const start=prompt("Укажите дату начала паузы (ГГГГ-ММ-ДД).",today);
+  const start=promptDate("Укажите дату начала паузы.",today);
   if(start===null){document.getElementById("studentStatus").value=previousStatus;return}
   if(!isValidPauseDate(start)||start>today){alert("Укажите корректную дату начала паузы — не позднее сегодняшнего дня.");document.getElementById("studentStatus").value=previousStatus;return}
   const savedVersions=currentStudent.scheduleVersions||[];
@@ -1082,7 +1082,7 @@ function calculateNewPackage(){
 
 function saveNewPackage(){
  if(!calculatedPackageDates.length){alert("Сначала рассчитайте даты абонемента.");return}
- const paymentDate=document.getElementById("packagePaymentDate").value;
+ const paymentDate=parseDateInput(document.getElementById("packagePaymentDate").value);
  if(!paymentDate){alert("Укажите дату оплаты абонемента.");document.getElementById("packagePaymentDate").focus();return}
  const priceField=document.getElementById("newPackagePrice");
  if(!priceField.checkValidity()){priceField.reportValidity();return}
