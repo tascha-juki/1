@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js?v=20261202-7";
 import {escapeStudentText} from "../utils.js";
 import {formatDateInput,parseDateInput,setDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js";
@@ -695,7 +695,7 @@ function updatePackageEndTime(row){
 function renderPackageScheduleEditor(schedule){
  const host=document.getElementById("packageScheduleEditor"),duration=Number(currentStudent?.lessonDuration)||0;
  host.innerHTML=schedule.map(slot=>{
-  const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-day-choice="'+day+'" aria-pressed="'+(slot.day===day)+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button></div>').join("");
+  const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice day-option-choice" data-package-day-choice="'+day+'" aria-pressed="'+(slot.day===day)+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет дня '+day+'" aria-expanded="false">•••</button>'+renderColorPalette("weekdays",day)+'</div>').join("");
   const day=slot.day||"",label=day||"Выбрать день",background=day?optionColor("weekdays",day):"var(--soft)",end=duration?addMinutesToTime(slot.start||"",duration):"";
   return '<div class="student-schedule-row package-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker package-schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-package-day data-day="'+day+'" data-selected-day="'+day+'"><span class="selected-day-chip option-color-chip" style="background:'+background+'">'+label+'</span></button><div class="multi-menu student-days-menu schedule-day-menu">'+options+'</div></div><input type="text" inputmode="numeric" maxlength="5" data-time-input placeholder="ЧЧ:ММ" data-package-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="text" maxlength="5" data-time-input data-package-end value="'+end+'" aria-label="Окончание занятия" readonly></div>';
  }).join("");
@@ -703,20 +703,25 @@ function renderPackageScheduleEditor(schedule){
 }
 
 function renderPackageBuilderSelects(){
- ["newPackageSize","newPackageFrequency"].forEach(id=>{
-  const select=document.getElementById(id);
-  const menu=document.getElementById(id+"Menu");
-  const trigger=document.getElementById(id+"Trigger");
+ [["newPackageSize","packages"],["newPackageFrequency","frequency"]].forEach(([id,colorGroup])=>{
+  const select=document.getElementById(id),menu=document.getElementById(id+"Menu"),trigger=document.getElementById(id+"Trigger");
   if(!select||!menu||!trigger)return;
-  const colorGroup=id==="newPackageSize"?"packages":null;
   menu.innerHTML=[...select.options].map(option=>{
-   const background=colorGroup?optionColor(colorGroup,option.value):"var(--soft)";
-   return '<div class="option-menu-row"><button type="button" class="option-choice" data-builder-select-choice="'+id+'" data-value="'+option.value+'"><span class="option-color-chip" style="background:'+background+'">'+option.textContent+'</span></button></div>';
+   const background=optionColor(colorGroup,option.value);
+   return '<div class="option-menu-row"><button type="button" class="option-choice" data-builder-select-choice="'+id+'" data-value="'+option.value+'"><span class="option-color-chip" style="background:'+background+'">'+option.textContent+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+option.textContent+'" aria-expanded="false">•••</button>'+renderColorPalette(colorGroup,option.value)+'</div>';
   }).join("");
   const selected=[...select.options].find(option=>option.value===select.value);
   trigger.textContent=selected?.textContent||"";
-  if(colorGroup)trigger.style.setProperty("background",optionColor(colorGroup,select.value),"important");
+  trigger.style.setProperty("background",selected?optionColor(colorGroup,select.value):"transparent","important");
  });
+}
+
+function readPackageScheduleDraft(){
+ return [...document.querySelectorAll("#packageScheduleEditor .package-schedule-row")].map(row=>({
+  day:row.querySelector("[data-package-day]")?.dataset.day||"",
+  start:row.querySelector("[data-package-start]")?.value||"",
+  end:row.querySelector("[data-package-end]")?.value||""
+ }));
 }
 
 function readPackageSchedule(){
@@ -1082,14 +1087,7 @@ function calculateNewPackage(){
   if(!Number.isInteger(duration)||duration<1)throw new Error("Укажите срок действия абонемента в целых днях.");
   const calculated=makePackageDates(firstDate,schedule,count,duration);
   const dates=calculated.dates;
-  const currentSchedule=currentStudent.schedule||[];
-  if(scheduleSignature(schedule)!==scheduleSignature(currentSchedule)){
-   const currentText=currentSchedule.length?currentSchedule.map(item=>item.day+" "+item.start+"–"+item.end).join(", "):"не заполнено";
-   const nextText=schedule.map(item=>item.day+" "+item.start+"–"+item.end).join(", ");
-   if(!confirm("Внимание: расписание абонемента отличается от основного расписания ученика.\n\nВ карточке ученика: "+currentText+"\nВ новом абонементе: "+nextText+"\n\nАбонемент можно сохранить с указанным расписанием. Основное расписание ученика при этом не изменится. Продолжить?")){
-    calculatedPackageDates=[];renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;return;
-   }
-  }
+
   for(const candidate of dates){
    if(candidate.end&&hasScheduleConflict({studentId:currentStudent.id,originalDate:candidate.date},candidate.date,candidate.start,candidate.end)){
     throw new Error("На "+formatDisplayDate(candidate.date)+" есть пересечение с регулярным расписанием или другим занятием. Выберите другую дату или время.");
@@ -1114,6 +1112,9 @@ function saveNewPackage(){
  const previousLessons=JSON.parse(JSON.stringify(lessonRecords));
  const schedule=readPackageSchedule();
  const active=getActivePackage();
+ const previousSchedule=(currentStudent.schedule||[]).map(item=>({...item}));
+ const previousDays=[...(currentStudent.days||[])];
+ const previousFrequency=currentStudent.frequency;
  materializeLegacyPackage();
  const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
  const firstDate=document.getElementById("newPackageFirstDate").value;
@@ -1127,7 +1128,9 @@ function saveNewPackage(){
   status:active?"Ожидает активации":"Активный"
  };
  currentStudent.packages.push(pkg);
-
+ currentStudent.schedule=schedule.map(item=>({...item}));
+ currentStudent.days=schedule.map(item=>item.day);
+ currentStudent.frequency=schedule.length;
  applyVacationExtensions();
  calculatedPackageDates.forEach((item,index)=>{
   lessonRecords.push({
@@ -1143,6 +1146,9 @@ function saveNewPackage(){
    Object.assign(student,saved);
   });
   lessonRecords.splice(0,lessonRecords.length,...previousLessons);
+  currentStudent.schedule=previousSchedule;
+  currentStudent.days=previousDays;
+  currentStudent.frequency=previousFrequency;
   return;
  }
  document.getElementById("packageBuilder").classList.remove("open");
@@ -1392,14 +1398,16 @@ export function initStudents(openPage){
  document.getElementById("packageScheduleEditor").addEventListener("click",event=>{
   const choice=event.target.closest("[data-package-day-choice]");
   if(choice){
-   const row=choice.closest(".package-schedule-row");
-   const trigger=row?.querySelector("[data-package-day]");
+   const row=choice.closest(".package-schedule-row"),trigger=row?.querySelector("[data-package-day]");
    if(!trigger)return;
-   trigger.dataset.day=choice.dataset.packageDayChoice;
+   const selectedDay=choice.dataset.packageDayChoice;
+   const otherRows=[...document.querySelectorAll("#packageScheduleEditor .package-schedule-row")].filter(item=>item!==row);
+   if(otherRows.some(item=>item.querySelector("[data-package-day]")?.dataset.day===selectedDay)){alert("Каждый день недели можно выбрать только один раз.");return;}
+   trigger.dataset.day=selectedDay;trigger.dataset.selectedDay=selectedDay;
    const chip=trigger.querySelector(".option-color-chip");
-   chip.textContent=choice.dataset.packageDayChoice;
-   chip.style.background=optionColor("weekdays",choice.dataset.packageDayChoice);
+   chip.textContent=selectedDay;chip.style.background=optionColor("weekdays",selectedDay);
    row.querySelector(".package-schedule-day-picker").classList.remove("open");
+   packageScheduleDraft=readPackageScheduleDraft();
    invalidatePackagePreview();
    return;
   }
