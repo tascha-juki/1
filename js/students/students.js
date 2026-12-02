@@ -1048,7 +1048,12 @@ function openPackageBuilder(){
  renderPackageSelect("newPackageSize",8);
  document.getElementById("newPackageSize").value="8";
  document.getElementById("packageLessonDuration").value=currentStudent.lessonDuration?currentStudent.lessonDuration+" минут":"";
- const schedule=(currentStudent.schedule||[]).map(item=>({...item}));
+ const visibleSchedule=[...document.querySelectorAll("#studentScheduleEditor .student-schedule-row")].map(row=>({
+  day:row.querySelector(".selected-day-chip")?.dataset.selectedDay||row.querySelector("[data-schedule-day-trigger]")?.dataset.selectedDay||"",
+  start:row.querySelector("[data-schedule-start]")?.value||"",
+  end:row.querySelector("[data-schedule-end]")?.value||""
+ })).filter(item=>item.day);
+ const schedule=(visibleSchedule.length?visibleSchedule:(currentStudent.schedule||[]).map(item=>({...item})));
  const savedFrequency=Number(currentStudent.frequency);
  const frequency=schedule.length===3||(!schedule.length&&savedFrequency===3)?3:2;
  document.getElementById("newPackageFrequency").value=String(frequency);
