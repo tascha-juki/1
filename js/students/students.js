@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
+import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js";
 import {escapeStudentText} from "../utils.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js";
 
@@ -546,6 +546,13 @@ function changeStudentStatus(nextStatus){
  refreshSchedule();
 }
 
+function renderStudentVacations(){
+ const host=document.getElementById("studentVacationDates");
+ if(!host)return;
+ const periods=vacationPeriods.slice().sort((a,b)=>a.from.localeCompare(b.from));
+ host.innerHTML=periods.length?periods.map(item=>'<p>'+formatDisplayDate(item.from)+(item.from===item.to?"":" — "+formatDisplayDate(item.to))+'</p>').join(""):'<p class="muted">Даты отпуска не добавлены.</p>';
+}
+
 function showStudent(id){
  currentStudent=studentRecords.find(student=>student.id===id)||studentRecords[0];
  if(!currentStudent)return;
@@ -566,6 +573,7 @@ function showStudent(id){
  document.getElementById("studentDiagnostics").value=currentStudent.diagnostics||"";
  document.getElementById("studentExperience").value=currentStudent.previousExperience||"";
  document.getElementById("student-card").dataset.studentId=currentStudent.id;
+ renderStudentVacations();
  applyProfilePanelStates();
  renderActivePackage();
  navigateToPage("student-card");
@@ -789,7 +797,9 @@ function savePeriodOnlyHistoricalPackage(){
  if(!isHistoricalPackagePeriod()||appSettings.historyPackageMode==="detailed"){alert("Укажите полностью прошедший период и проверьте режим истории в настройках.");return}
  const firstDate=parsePackageDateInput(document.getElementById("histFirstDate").value);
  const lastDate=document.getElementById("histLastDate").value;
- const pkg={id:"historical-period-"+currentStudent.id+"-"+Date.now(),historical:true,periodOnly:true,status:"Исторический",firstLessonDate:firstDate,endDate:lastDate};
+ const paymentDate=document.getElementById("packagePaymentDate").value;
+ if(!paymentDate){alert("Укажите дату оплаты абонемента.");document.getElementById("packagePaymentDate").focus();return}
+ const pkg={id:"historical-period-"+currentStudent.id+"-"+Date.now(),historical:true,periodOnly:true,status:"Исторический",firstLessonDate:firstDate,endDate:lastDate,paymentDate};
  currentStudent.packages=currentStudent.packages||[];
  currentStudent.packages.push(pkg);
  if(!saveAppData())return;
@@ -804,6 +814,7 @@ function saveHistoricalPackage(){
  const lastDate=document.getElementById("histLastDate").value;
  const size=Number(document.getElementById("histSize").value);
  const priceValue=document.getElementById("histPrice").value;
+ const paymentDate=document.getElementById("packagePaymentDate").value;
  const completed=Number(document.getElementById("histCompleted").value);
  const burnedRows=[...document.querySelectorAll("#histBurnedDates [data-hist-new-burn]")];
  const transferRows=[...document.querySelectorAll("#histTransferDates .historical-date-row")];
@@ -813,6 +824,7 @@ function saveHistoricalPackage(){
  const burnedCount=burnedDates.length?burnedDates.length:(document.getElementById("histBurnedCount").value===""?0:Number(document.getElementById("histBurnedCount").value));
  const transferredCount=transferRecords.length?transferRecords.length:(document.getElementById("histTransferredCount").value===""?0:Number(document.getElementById("histTransferredCount").value));
  if(!validDate(firstDate)||!validDate(lastDate)||firstDate>lastDate){alert("Укажите корректные даты первого и последнего занятия.");return}
+ if(!validDate(paymentDate)){alert("Укажите корректную дату оплаты абонемента.");document.getElementById("packagePaymentDate").focus();return}
  if(!Number.isInteger(size)||size<1){alert("Укажите общее количество занятий — целое число больше нуля.");return}
  if(priceValue===""||!Number.isFinite(Number(priceValue))||Number(priceValue)<0){alert("Укажите стоимость исторического абонемента.");return}
  if(!Number.isInteger(completed)||completed<0||!Number.isInteger(burnedCount)||burnedCount<0||!Number.isInteger(transferredCount)||transferredCount<0){alert("Количество занятий должно быть целым неотрицательным числом.");return}
@@ -824,7 +836,7 @@ function saveHistoricalPackage(){
  const remainingCount=size-completed-burnedCount;
  const pkg={
   id:"historical-"+currentStudent.id+"-"+Date.now(),historical:true,status:"Исторический",
-  firstLessonDate:firstDate,endDate:lastDate,size,price:Number(priceValue),completedCount:completed,
+  firstLessonDate:firstDate,endDate:lastDate,paymentDate,size,price:Number(priceValue),completedCount:completed,
   burnedCount:burnedDates.length?null:burnedCount,burnedDates,
   transferredCount:transferRecords.length?null:transferredCount,transferRecords,
   remainingLessons:Array.from({length:remainingCount},(_,index)=>({id:"historical-remaining-"+index,status:"Осталось"}))
@@ -1002,6 +1014,7 @@ function openPackageBuilder(){
  const packages=getPackages(currentStudent);
  document.getElementById("nextPackageNumber").textContent=String(Math.max(0,...packages.map(item=>Number(item.number)||0))+1);
  document.getElementById("newPackagePrice").value="";
+ document.getElementById("packagePaymentDate").value="";
  document.getElementById("newPackageDuration").value="";
  document.getElementById("newPackageFirstDate").value="";
  document.getElementById("histFirstDate").value="";
@@ -1065,6 +1078,8 @@ function calculateNewPackage(){
 
 function saveNewPackage(){
  if(!calculatedPackageDates.length){alert("Сначала рассчитайте даты абонемента.");return}
+ const paymentDate=document.getElementById("packagePaymentDate").value;
+ if(!paymentDate){alert("Укажите дату оплаты абонемента.");document.getElementById("packagePaymentDate").focus();return}
  const priceField=document.getElementById("newPackagePrice");
  if(!priceField.checkValidity()){priceField.reportValidity();return}
  const normalizedPrice=priceField.value.replace(/\s/g,"");
@@ -1082,7 +1097,7 @@ function saveNewPackage(){
  if(!baseEnd)throw new Error("Сначала рассчитайте срок действия абонемента.");
  const pkg={
   id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),
-  price,
+  price,paymentDate,
   firstLessonDate:firstDate,baseEndDate:calculatedPackageEndDate,endDate:calculatedPackageEndDate,schedule:schedule.map(item=>({...item})),
   status:active?"Ожидает активации":"Активный"
  };
@@ -1388,6 +1403,7 @@ export function initStudents(openPage){
  const closeHistory=()=>{document.getElementById("packageHistoryModal").classList.remove("open");document.getElementById("packageHistoryModal").setAttribute("aria-hidden","true")};
  document.getElementById("closePackageHistory").addEventListener("click",closeHistory);
  document.getElementById("packageHistoryModal").addEventListener("click",event=>{if(event.target.id==="packageHistoryModal")closeHistory()});
+ document.addEventListener("vacations-changed",renderStudentVacations);
  document.addEventListener("schedule-rendered",()=>{
   if(!currentStudent||!document.getElementById("student-card").classList.contains("active"))return;
   renderActivePackage();
