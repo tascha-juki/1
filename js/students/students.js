@@ -1288,8 +1288,8 @@ export function initStudents(openPage){
   if(!swatch)return;
   const {colorGroup,colorName,colorValue}=swatch.dataset;
   optionColors[colorGroup][colorName]=colorValue;
-  if(!saveAppData()){renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));renderScheduleEditor(readScheduleEditor(false));return;}
-  renderStatusMenu();renderDaysMenu();renderPackageMenu();syncDayOptions(readScheduleEditor(false));renderScheduleEditor(readScheduleEditor(false));
+  if(!saveAppData()){renderStatusMenu();renderDaysMenu();renderPackageMenu();renderPackageBuilderSelects();renderPackageScheduleEditor(readPackageScheduleDraft());syncDayOptions(readScheduleEditor(false));renderScheduleEditor(readScheduleEditor(false));return;}
+  renderStatusMenu();renderDaysMenu();renderPackageMenu();renderPackageBuilderSelects();renderPackageScheduleEditor(readPackageScheduleDraft());syncDayOptions(readScheduleEditor(false));renderScheduleEditor(readScheduleEditor(false));
  });
  document.addEventListener("click",event=>{
   ["studentStatusPicker","studentLessonDurationPicker","studentDayOptions","profilePackagePicker"].forEach(id=>{
