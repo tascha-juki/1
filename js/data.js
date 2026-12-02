@@ -70,6 +70,7 @@ function restoreLastSavedSnapshot(){
  selectedWorkdays.splice(0,selectedWorkdays.length,...lastSavedSnapshot.workdays);
  packageOptions.splice(0,packageOptions.length,...lastSavedSnapshot.packageOptions);
  Object.keys(optionColors).forEach(key=>{Object.keys(optionColors[key]).forEach(name=>delete optionColors[key][name]);Object.assign(optionColors[key],cloneData(lastSavedSnapshot.optionColors?.[key]||{}));});
+ Object.assign(optionColors.frequency,{"2":"#D2EBD5","3":"#D2EBD5"},cloneData(lastSavedSnapshot.optionColors?.frequency||{}));
  Object.assign(accountData,cloneData(lastSavedSnapshot.account));
  Object.assign(appSettings,cloneData(lastSavedSnapshot.appSettings||{historyPackageMode:"dates"}));
 }
@@ -182,7 +183,7 @@ function validateSavedData(saved){
  if(saved.vacations?.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.from)||!isValidDateValue(item.to)||item.from>item.to))return "В списке отпусков обнаружена некорректная запись.";
  if(saved.workdays?.some(day=>!weekdays.includes(day))||new Set(saved.workdays||[]).size!==(saved.workdays||[]).length)return "В списке рабочих дней обнаружено неизвестное или повторяющееся значение.";
  if(saved.packageOptions?.some(value=>!Number.isInteger(Number(value))||Number(value)<=0)||new Set((saved.packageOptions||[]).map(Number)).size!==(saved.packageOptions||[]).length)return "В вариантах абонементов обнаружено некорректное или повторяющееся значение.";
- if(saved.optionColors!==undefined&&(!saved.optionColors||typeof saved.optionColors!=="object"||Array.isArray(saved.optionColors)||["status","weekdays","packages"].some(group=>saved.optionColors[group]!==undefined&&(!saved.optionColors[group]||typeof saved.optionColors[group]!=="object"||Array.isArray(saved.optionColors[group])||Object.values(saved.optionColors[group]).some(color=>typeof color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(color))))))return "Цвета вариантов имеют неверный формат.";
+ if(saved.optionColors!==undefined&&(!saved.optionColors||typeof saved.optionColors!=="object"||Array.isArray(saved.optionColors)||["status","weekdays","packages","frequency"].some(group=>saved.optionColors[group]!==undefined&&(!saved.optionColors[group]||typeof saved.optionColors[group]!=="object"||Array.isArray(saved.optionColors[group])||Object.values(saved.optionColors[group]).some(color=>typeof color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(color))))))return "Цвета вариантов имеют неверный формат.";
  if(saved.account!==undefined&&(!saved.account||typeof saved.account!=="object"||Array.isArray(saved.account)||["firstName","lastName","avatarEmoji","photoDataUrl"].some(key=>saved.account[key]!==undefined&&typeof saved.account[key]!=="string")))return "Настройки аккаунта имеют неверный формат.";
  if(saved.appSettings!==undefined&&(!saved.appSettings||typeof saved.appSettings!=="object"||Array.isArray(saved.appSettings)||!["dates","detailed"].includes(saved.appSettings.historyPackageMode)||
   (saved.appSettings.lessonDurationOptions!==undefined&&(!Array.isArray(saved.appSettings.lessonDurationOptions)||saved.appSettings.lessonDurationOptions.some(value=>!Number.isInteger(Number(value))||Number(value)<1)||new Set(saved.appSettings.lessonDurationOptions.map(Number)).size!==saved.appSettings.lessonDurationOptions.length))||
