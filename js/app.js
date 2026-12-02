@@ -5,6 +5,7 @@ import {initSettings} from "./settings/settings.js";
 import {initAccount} from "./account.js";
 import {initStatistics} from "./statistics.js";
 import {loadAppData,resetAppData} from "./data.js";
+import {initDateInputs} from "./date-inputs.js";
 
 const dataLoad=loadAppData();
 let canInitialize=true;
@@ -39,6 +40,7 @@ if(dataLoad.status==="recovery-required"){
  }
 }
 if(canInitialize){
+initDateInputs();
 initNavigation();
 initStudents(openPage);
 initSchedule();
