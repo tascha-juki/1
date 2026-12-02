@@ -1,4 +1,4 @@
-import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js";
+import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js?v=20261202-8";
 import {parseDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
