@@ -32,8 +32,16 @@ function caretForDigitCount(value,count){
  }
  return value.length;
 }
+export function formatTimeInput(value){
+ const digits=String(value||"").replace(/\D/g,"").slice(0,4);
+ if(digits.length<2)return digits;
+ if(digits.length===2)return digits+":";
+ return digits.slice(0,2)+":"+digits.slice(2);
+}
 export function initDateInputs(){
  document.addEventListener("input",event=>{
+  const timeInput=event.target.closest("[data-time-input]");
+  if(timeInput){const start=timeInput.selectionStart??timeInput.value.length;const count=timeInput.value.slice(0,start).replace(/\D/g,"").length;const formatted=formatTimeInput(timeInput.value);timeInput.value=formatted;const caret=count===2?3:count<=2?count:count+1;timeInput.setSelectionRange(Math.min(caret,formatted.length),Math.min(caret,formatted.length));return;}
   const input=event.target.closest("[data-date-input]");
   if(!input)return;
   const start=input.selectionStart??input.value.length;
