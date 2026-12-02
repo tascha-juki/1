@@ -2346,3 +2346,32 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .student-emoji-trigger.is-empty{font-size:17px;color:var(--muted);border:1px dashed var(--line)}
 .student-detail-title .student-emoji-palette{top:calc(100% + 8px);left:0}
 @media(max-width:620px){.student-form-grid-simple{grid-template-columns:1fr!important}}
+
+
+/* Statistics: collapsible year archive and monthly payment details */
+.statistics-years{display:grid;gap:14px;max-width:980px}
+.statistics-year{background:var(--panel,#fff);border:1px solid var(--line);border-radius:16px;padding:0 18px}
+.statistics-year>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 2px;cursor:pointer;list-style:none;font-size:17px;font-weight:700}
+.statistics-year>summary::-webkit-details-marker,.statistics-month>summary::-webkit-details-marker{display:none}
+.statistics-year>summary:after,.statistics-month>summary:after{content:"⌄";color:var(--muted);font-size:16px}
+.statistics-year[open]>summary:after,.statistics-month[open]>summary:after{content:"⌃"}
+.statistics-year-total{font-weight:700;color:var(--accent-dark);white-space:nowrap}
+.statistics-months{display:grid;gap:0;padding:0 0 12px}
+.statistics-month{border-top:1px solid var(--line)}
+.statistics-month>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;cursor:pointer;list-style:none;font-weight:600}
+.statistics-month-total{color:var(--accent-dark);white-space:nowrap}
+.statistics-entries{display:grid;gap:0;padding:0 10px 10px;background:var(--soft);border-radius:10px}
+.statistics-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.5fr) minmax(100px,.6fr);gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.statistics-entry:last-child{border-bottom:0}
+.statistics-entry-header{color:var(--muted);font-size:11px;font-weight:600}
+.statistics-empty{padding:10px 4px;color:var(--muted);font-size:13px}
+.statistics-year-footer{display:flex;justify-content:space-between;gap:12px;padding:13px 4px;border-top:1px solid var(--line);font-weight:700}
+.statistics-years-empty{padding:18px;background:var(--panel,#fff);border:1px solid var(--line);border-radius:14px;color:var(--muted)}
+.student-vacation-info{display:grid;gap:5px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#fff);box-sizing:border-box;font-size:12px}
+.student-vacation-info>strong{font-size:13px;color:var(--text)}
+.student-vacation-info p{margin:2px 0;color:var(--muted)}
+#student-card .student-calendar-column>.package-history-button{background:var(--accent)!important;color:#fff!important;border:1px solid var(--accent)!important;font-family:inherit!important;font-size:inherit!important;font-weight:inherit!important}
+#student-card .package-period-head{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+@media(max-width:900px){#student-card .package-period-head{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:620px){#student-card .package-period-head{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){.statistics-entry{grid-template-columns:minmax(0,1fr) auto;}.statistics-entry>span:nth-child(2){grid-column:1}.statistics-entry>span:nth-child(3){grid-column:2;grid-row:1 / span 2;align-self:center;text-align:right}}
