@@ -683,7 +683,10 @@ function renderPackageScheduleEditor(schedule){
  const host=document.getElementById("packageScheduleEditor");
  host.innerHTML=schedule.map((slot,index)=>{
   const options=weekdays.map(day=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-day-choice="'+day+'" aria-pressed="'+(slot.day===day)+'"><span class="option-color-chip" style="background:'+optionColor("weekdays",day)+'">'+day+'</span></button></div>').join("");
-  return '<div class="student-schedule-row package-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker package-schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-package-day data-day="'+slot.day+'" data-selected-day="'+slot.day+'"><span class="selected-day-chip option-color-chip" style="background:'+optionColor("weekdays",slot.day)+'">'+slot.day+'</span></button><div class="multi-menu student-days-menu schedule-day-menu">'+options+'</div></div><input type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" data-package-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" data-package-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
+  const day=slot.day||"";
+  const label=day||"Выбрать день";
+  const background=day?optionColor("weekdays",day):"var(--soft)";
+  return '<div class="student-schedule-row package-schedule-row"><div class="multi-wrap student-days-wrap schedule-day-picker package-schedule-day-picker"><button type="button" class="multi-trigger schedule-day-trigger" data-package-day data-day="'+day+'" data-selected-day="'+day+'"><span class="selected-day-chip option-color-chip" style="background:'+background+'">'+label+'</span></button><div class="multi-menu student-days-menu schedule-day-menu">'+options+'</div></div><input type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" data-package-start value="'+(slot.start||'')+'" aria-label="Начало занятия"><span>–</span><input type="text" inputmode="numeric" maxlength="5" placeholder="ЧЧ:ММ" data-package-end value="'+(slot.end||'')+'" aria-label="Окончание занятия"></div>';
  }).join("");
  packageScheduleDraft=schedule.map(item=>({...item}));
 }
@@ -708,7 +711,8 @@ function renderPackageBuilderSelects(){
 function readPackageSchedule(){
  const rows=[...document.querySelectorAll("#packageScheduleEditor .package-schedule-row")];
  const schedule=rows.map(row=>({day:row.querySelector("[data-package-day]").dataset.day,start:row.querySelector("[data-package-start]").value,end:row.querySelector("[data-package-end]").value}));
- if(schedule.length!==2&&schedule.length!==3)throw new Error("Выберите 2 или 3 дня занятий в неделю.");
+  if(schedule.length!==2&&schedule.length!==3)throw new Error("Выберите 2 или 3 дня занятий в неделю.");
+  if(schedule.some(item=>!item.day))throw new Error("Выберите день недели для каждой строки расписания.");
  if(new Set(schedule.map(item=>item.day)).size!==schedule.length)throw new Error("Дни недели не должны повторяться.");
  if(schedule.some(item=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.end)||item.start>=item.end))throw new Error("Введите время в формате ЧЧ:ММ и проверьте, что окончание позже начала.");
  return schedule.sort((a,b)=>weekdays.indexOf(a.day)-weekdays.indexOf(b.day));
@@ -958,7 +962,7 @@ function activatePackage(id){
  if(active&&active.id!==pkg.id)active.status="Завершён";
  pkg.status="Активный";
  currentStudent.packageSize=Number(pkg.size);
- applyPackageScheduleVersion(pkg);
+
  if(!saveAppData()){
   renderActivePackage();renderPackageHistory();renderStudentGroups();refreshSchedule();return;
  }
@@ -1029,12 +1033,13 @@ function openPackageBuilder(){
  syncHistoricalCountFields();
  renderPackageSelect("newPackageSize",8);
  document.getElementById("newPackageSize").value="8";
- const schedule=currentStudent.schedule||[];
- const frequency=schedule.length===3?3:2;
+ const schedule=(currentStudent.schedule||[]).map(item=>({...item}));
+ const savedFrequency=Number(currentStudent.frequency);
+ const frequency=schedule.length===3||(!schedule.length&&savedFrequency===3)?3:2;
  document.getElementById("newPackageFrequency").value=String(frequency);
  renderPackageBuilderSelects();
- const draft=schedule.slice(0,frequency);
- renderPackageScheduleEditor(draft.length===frequency?draft:Array.from({length:frequency},(_,i)=>({day:weekdays[i],start:"",end:""})));
+ const draft=Array.from({length:frequency},(_,i)=>schedule[i]||{day:"",start:"",end:""});
+ renderPackageScheduleEditor(draft);
  calculatedPackageDates=[];
  calculatedPackageEndDate="";
  renderPackagePreview();
@@ -1102,7 +1107,7 @@ function saveNewPackage(){
   status:active?"Ожидает активации":"Активный"
  };
  currentStudent.packages.push(pkg);
- if(!active)applyPackageScheduleVersion(pkg);
+
  applyVacationExtensions();
  calculatedPackageDates.forEach((item,index)=>{
   lessonRecords.push({
