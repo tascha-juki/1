@@ -108,12 +108,6 @@ function parseProfileDateValue(value){
  const parsed=parseDateInput(raw);
  return parsed||null;
 }
-function formatProfileDateInput(value){
- const digits=String(value||"").replace(/\D/g,"").slice(0,6);
- if(digits.length<=2)return digits;
- if(digits.length<=4)return digits.slice(0,2)+"."+digits.slice(2);
- return digits.slice(0,2)+"."+digits.slice(2,4)+"."+digits.slice(4);
-}
 function setProfileDateField(id,value){
  const field=document.getElementById(id);
  if(field)setDateInput(field,value);
@@ -598,14 +592,14 @@ function saveStudentSchedule(){
  const changed=!!currentStudent.scheduleRestorePending||JSON.stringify(schedule)!==JSON.stringify(previousSchedule);
  const today=formatLocalDate(new Date());
  const enteredDate=getProfileDateFieldValue("scheduleStartDate");
- if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГ.");return}
+ if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГГГ.");return}
  let effectiveDate=enteredDate||today;
  if(changed&&effectiveDate<today)effectiveDate=today;
  const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=today&&item.status==="Не отмечено");
  if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
   const answer=promptDate("С какой даты применить новое расписание?",effectiveDate);
   if(answer===null)return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ГГГГ-ММ-ДД.");return}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
   const parsed=new Date(answer+"T00:00:00");
   if(Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer){alert("Укажите существующую календарную дату.");return}
   if(answer<today){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
@@ -615,7 +609,7 @@ function saveStudentSchedule(){
  const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:version.schedule}));
  if(!versions.length){
   let firstDate=getProfileDateFieldValue("historyStartDate");
-  if(firstDate===null){alert("Введите дату заполнения истории в формате ДД.ММ.ГГ.");return}
+  if(firstDate===null){alert("Введите дату заполнения истории в формате ДД.ММ.ГГГГ.");return}
   firstDate=firstDate||currentStudent.historyStartDate||currentStudent.scheduleStartDate||effectiveDate;
   if(changed&&firstDate>=effectiveDate){
    const answer=promptDate("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
@@ -660,14 +654,14 @@ function saveStudentSchedule(){
 
 function fillStudentHistory(){
  const enteredFromDate=getProfileDateFieldValue("historyStartDate");
- if(enteredFromDate===null){alert("Введите дату в формате ДД.ММ.ГГ.");return}
+ if(enteredFromDate===null){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
  const fromDate=enteredFromDate||currentStudent.historyStartDate;
  if(!(currentStudent.scheduleVersions||[]).length){alert("Сначала сохраните дату начала действия расписания.");return}
  if(!fromDate){alert("Укажите дату, с которой заполнить историю занятий.");return}
  if(fromDate>formatLocalDate(new Date())){alert("Дата начала истории не может быть в будущем.");return}
  const firstVersion=currentStudent.scheduleVersions.slice().sort((a,b)=>a.from.localeCompare(b.from))[0];
  if(fromDate<firstVersion.from){alert("Нельзя заполнить историю раньше начала сохранённой версии расписания.");return}
- const confirmed=confirm("Приложение рассчитает занятия по расписанию с "+fromDate+" по сегодня, пропустит даты отпуска и предложит отметить все найденные занятия как «Проведено». Продолжить?");
+ const confirmed=confirm("Приложение рассчитает занятия по расписанию с "+formatDisplayDate(fromDate)+" по сегодня, пропустит даты отпуска и предложит отметить все найденные занятия как «Проведено». Продолжить?");
  if(!confirmed)return;
  const created=generatePastLessons(currentStudent,fromDate);
  if(!saveAppData()){refreshSchedule();return;}
