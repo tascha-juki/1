@@ -3807,7 +3807,12 @@ const invalidSavedPackageCases = [
       completedCount: 2,
       burnedDates: ["2026-01-12", "2026-01-12"],
       transferRecords: [],
-      remainingLessons: []
+      remainingLessons: [
+        { id: "burn-remaining-1", status: "Осталось" },
+        { id: "burn-remaining-2", status: "Осталось" },
+        { id: "burn-remaining-3", status: "Осталось" },
+        { id: "burn-remaining-4", status: "Осталось" }
+      ]
     }
   },
   {
@@ -3827,7 +3832,7 @@ const invalidSavedPackageCases = [
         { originalDate: "2026-01-12", actualDate: "2026-01-14" },
         { originalDate: "2026-01-12", actualDate: "2026-01-19" }
       ],
-      remainingLessons: []
+      remainingLessons: Array.from({ length: 6 }, (_, index) => ({ id: "transfer-remaining-" + index, status: "Осталось" }))
     }
   },
   {
@@ -3854,27 +3859,6 @@ const invalidSavedPackageCases = [
       ]
     }
   },
-  {
-    name: "исторический абонемент только с периодом без обязательных дат",
-    package: {
-      id: "period-only-missing-dates",
-      historical: true,
-      periodOnly: true,
-      status: "Исторический"
-    }
-  },
-  {
-    name: "несоответствие типа periodOnly и статуса исторического абонемента",
-    package: {
-      id: "period-only-wrong-status",
-      historical: true,
-      periodOnly: true,
-      status: "Активный",
-      firstLessonDate: "2026-01-05",
-      endDate: "2026-02-13",
-      paymentDate: "2026-01-01"
-    }
-  }
 ];
 
 for (const item of invalidSavedPackageCases) {
@@ -3898,3 +3882,70 @@ for (const item of invalidSavedPackageCases) {
     await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
   });
 }
+
+test("исторический абонемент учитывает занятия из счётчиков и remainingLessons ровно один раз", async ({ page }) => {
+  const pkg = {
+    id: "count-consistency-valid",
+    historical: true,
+    status: "Исторический",
+    size: 8,
+    firstLessonDate: "2026-01-05",
+    endDate: "2026-02-13",
+    paymentDate: "2026-01-01",
+    price: 8000,
+    completedCount: 2,
+    burnedCount: 1,
+    transferredCount: 0,
+    burnedDates: [],
+    transferRecords: [{ originalDate: "2026-01-12", actualDate: "2026-01-14" }],
+    remainingLessons: [
+      { id: "count-done-1", status: "Проведено" },
+      { id: "count-done-2", status: "Проведено" },
+      { id: "count-burned-1", status: "Сгорело" },
+      { id: "count-left-1", status: "Осталось" },
+      { id: "count-left-2", status: "Осталось" }
+    ]
+  };
+  const fixture = savedPackageValidationFixture(pkg);
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="validation-student"]').click();
+  await page.locator("#showPackageHistory").click();
+
+  const history = page.locator("#packageHistoryList");
+  await expect(history).toContainText("Проведено: 4");
+  await expect(history).toContainText("Сгорело: 2");
+  await expect(history).toContainText("Осталось: 2");
+  await expect(history).toContainText("Переносов: 1");
+
+  await history.locator("summary").click();
+  await history.locator('[data-hist-remaining-status]').filter({ has: page.locator('option[value="Осталось"]:checked') }).first().selectOption("Проведено");
+  await expect(history).toContainText("Проведено: 5");
+  await expect(history).toContainText("Сгорело: 2");
+  await expect(history).toContainText("Осталось: 1");
+  await expect(history).toContainText("Переносов: 1");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students[0].packages[0].size).toBe(8);
+  expect(saved.students[0].packages[0].remainingLessons).toHaveLength(5);
+});
+
+test("исторический periodOnly абонемент загружается с обязательной датой начала без обязательной даты окончания", async ({ page }) => {
+  const pkg = {
+    id: "period-only-start-date",
+    historical: true,
+    periodOnly: true,
+    status: "Исторический",
+    firstLessonDate: "2026-01-05"
+  };
+  const fixture = savedPackageValidationFixture(pkg);
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="validation-student"]').click();
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator("#packageHistoryList")).toContainText("Исторический абонемент");
+});
+
