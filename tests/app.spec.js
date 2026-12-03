@@ -3635,6 +3635,90 @@ test("если до конца абонемента не хватает дат, 
   expect(reloaded.students[0].packages[0].transferEvents || []).toHaveLength(0);
 });
 
+test("принудительный перенос сверх лимита сдвигает только незавершённые занятия и учитывается один раз", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const dates = scheduledDatesFrom(firstDate, schedule, 8);
+  const packageId = "pw-forced-cascade-package";
+  const studentId = "pw-forced-cascade";
+  const lessons = dates.slice(0, 5).map((date, index) => ({
+    id: "pw-forced-cascade-lesson-" + (index + 1),
+    studentId,
+    packageId,
+    date,
+    start: "11:00",
+    end: "12:00",
+    originalDate: date,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: ["Перенесено", "Не отмечено", "Проведено", "Сгорело", "Не отмечено"][index],
+    ...(index === 0 ? { transferEventId: "pw-existing-transfer" } : {})
+  }));
+  const fixture = cascadeFixture({
+    studentId,
+    packageId,
+    firstDate,
+    endDate: offsetDate(60),
+    schedule,
+    lessons
+  });
+  fixture.students[0].packages[0].transferEvents = [{
+    id: "pw-existing-transfer",
+    lessonId: lessons[0].id,
+    createdAt: firstDate,
+    affectedLessonIds: [lessons[0].id]
+  }];
+
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="' + studentId + '"]').click();
+
+  const targetDate = dates[5];
+  let quotaWarning;
+  page.once("dialog", async dialog => {
+    quotaWarning = { type: dialog.type(), message: dialog.message() };
+    await dialog.accept();
+  });
+  await confirmPackageTransfer(page, lessons[1].id, targetDate);
+  expect(quotaWarning?.type).toBe("confirm");
+  expect(quotaWarning?.message.toLowerCase()).toContain("лимит переносов");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const byId = Object.fromEntries(saved.lessons.map(item => [item.id, item]));
+  const nextAfterTarget = nextDateForSchedule(targetDate, schedule);
+  expect(byId[lessons[0].id]).toMatchObject({ date: dates[0], status: "Перенесено" });
+  expect(byId[lessons[1].id]).toMatchObject({
+    date: targetDate,
+    status: "Перенесено",
+    originalDate: dates[1]
+  });
+  expect(byId[lessons[2].id]).toMatchObject({ date: dates[2], status: "Проведено" });
+  expect(byId[lessons[3].id]).toMatchObject({ date: dates[3], status: "Сгорело" });
+  expect(byId[lessons[4].id]).toMatchObject({
+    date: nextAfterTarget,
+    status: "Не отмечено",
+    originalDate: dates[4]
+  });
+
+  const pkg = saved.students.find(item => item.id === studentId).packages[0];
+  expect(pkg.transferEvents).toHaveLength(2);
+  expect(pkg.transferEvents.filter(item => item.lessonId === lessons[1].id)).toHaveLength(1);
+  expect(pkg.transferEvents[1].affectedLessonIds).toEqual([lessons[1].id, lessons[4].id]);
+
+  await page.reload();
+  const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const reloadedPackage = reloaded.students.find(item => item.id === studentId).packages[0];
+  expect(reloadedPackage.transferEvents).toHaveLength(2);
+  expect(reloaded.lessons.find(item => item.id === lessons[1].id).date).toBe(targetDate);
+  expect(reloaded.lessons.find(item => item.id === lessons[4].id).date).toBe(nextAfterTarget);
+});
+
 test("проведённые и сгоревшие занятия не сдвигаются вместе с незавершёнными", async ({ page }) => {
   const firstDate = nextMonday();
   const schedule = [
