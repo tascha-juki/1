@@ -997,8 +997,7 @@ test("исторический абонемент нельзя сохранит�
   await page.locator("#histLastDate").fill("01.02.2025");
   await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
   await page.locator("#histSize").fill("8");
-  await page.locator("#histPrice").fill("8000");
-  await page.locator("#histCompleted").fill("8");
+  await page.locator("#histPrice").fill("8000");  await page.locator("#histCompleted").fill("8");
   await page.locator("#histBurnedCount").fill("1");
   await page.locator("#saveHistoricalPackage").click();
   expect(alertText).toContain("не могут превышать");
@@ -1997,8 +1996,7 @@ test("пауза с началом и окончанием в один день 
   const student = saved.students.find(item => item.id === "pw-same-day-pause");
   expect(student.pausePeriods).toEqual([{ from: today, to: today }]);
   expect(student.status).toBe("Активный");
-  expect(student.schedule).toEqual([]);
-  expect(student.scheduleRestorePending).toBe(false);
+  expect(student.schedule).toEqual([]);  expect(student.scheduleRestorePending).toBe(false);
   expect(student.packages[0].pauseExtensionDays).toBe(0);
   expect(student.packages[0].endDate).toBe(baseEndDate);
 });
@@ -2997,8 +2995,7 @@ test("перенос занятия в карточке абонемента с�
     fourth: element.querySelector('[data-package-index="4"]').getBoundingClientRect().x,
     fifth: element.querySelector('[data-package-index="5"]').getBoundingClientRect().x,
     eighth: element.querySelector('[data-package-index="8"]').getBoundingClientRect().x
-  }));
-  expect(Math.abs(columnPositions.first - columnPositions.fourth)).toBeLessThan(2);
+  }));  expect(Math.abs(columnPositions.first - columnPositions.fourth)).toBeLessThan(2);
   expect(columnPositions.fifth).toBeGreaterThan(columnPositions.first);
   expect(Math.abs(columnPositions.fifth - columnPositions.eighth)).toBeLessThan(2);
   await confirmPackageTransfer(page, "pw-package-cascade-lesson-1", dates[1].date);
@@ -3721,6 +3718,118 @@ test("принудительный перенос сверх лимита сдв
   expect(reloaded.lessons.find(item => item.id === lessons[4].id).date).toBe(nextAfterTarget);
 });
 
+test("повторный каскадный перенос сохраняет первоначальные даты всей цепочки", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const dates = scheduledDatesFrom(firstDate, schedule, 12);
+  const packageId = "pw-repeat-cascade-package";
+  const studentId = "pw-repeat-cascade";
+  const statuses = ["Не отмечено", "Не отмечено", "Проведено", "Сгорело", "Не отмечено"];
+  const lessons = dates.slice(0, 5).map((date, index) => ({
+    id: "pw-repeat-cascade-lesson-" + (index + 1),
+    studentId,
+    packageId,
+    date,
+    start: "11:00",
+    end: "12:00",
+    originalDate: date,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: statuses[index]
+  }));
+  const fixture = cascadeFixture({
+    studentId,
+    packageId,
+    firstDate,
+    endDate: offsetDate(60),
+    schedule,
+    lessons
+  });
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
+  }, fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="' + studentId + '"]').click();
+
+  // Первый перенос сдвигает следующие незавершённые занятия.
+  const firstTargetDate = dates[5];
+  await confirmPackageTransfer(page, lessons[0].id, firstTargetDate);
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let byId = Object.fromEntries(saved.lessons.map(item => [item.id, item]));
+  const firstFollowingDate = nextDateForSchedule(firstTargetDate, schedule);
+  const secondFollowingDate = nextDateForSchedule(firstFollowingDate, schedule);
+  expect(byId[lessons[0].id]).toMatchObject({ date: firstTargetDate, originalDate: dates[0], status: "Перенесено" });
+  expect(byId[lessons[1].id]).toMatchObject({ date: firstFollowingDate, originalDate: dates[1], status: "Не отмечено" });
+  expect(byId[lessons[2].id]).toMatchObject({ date: dates[2], originalDate: dates[2], status: "Проведено" });
+  expect(byId[lessons[3].id]).toMatchObject({ date: dates[3], originalDate: dates[3], status: "Сгорело" });
+  expect(byId[lessons[4].id]).toMatchObject({ date: secondFollowingDate, originalDate: dates[4], status: "Не отмечено" });
+
+  // Повторный перенос того же занятия требует подтверждения сверх лимита.
+  const secondTargetDate = dates[9];
+  let quotaWarning;
+  page.once("dialog", async dialog => {
+    quotaWarning = { type: dialog.type(), message: dialog.message() };
+    await dialog.accept();
+  });
+  await confirmPackageTransfer(page, lessons[0].id, secondTargetDate);
+  expect(quotaWarning?.type).toBe("confirm");
+  expect(quotaWarning?.message.toLowerCase()).toContain("лимит переносов");
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  byId = Object.fromEntries(saved.lessons.map(item => [item.id, item]));
+  const finalFollowingDate = nextDateForSchedule(secondTargetDate, schedule);
+  const finalLastDate = nextDateForSchedule(finalFollowingDate, schedule);
+  expect(byId[lessons[0].id]).toMatchObject({
+    date: secondTargetDate,
+    originalDate: dates[0],
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Перенесено"
+  });
+  expect(byId[lessons[1].id]).toMatchObject({
+    date: finalFollowingDate,
+    originalDate: dates[1],
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  });
+  expect(byId[lessons[2].id]).toMatchObject({ date: dates[2], originalDate: dates[2], status: "Проведено" });
+  expect(byId[lessons[3].id]).toMatchObject({ date: dates[3], originalDate: dates[3], status: "Сгорело" });
+  expect(byId[lessons[4].id]).toMatchObject({
+    date: finalLastDate,
+    originalDate: dates[4],
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  });
+
+  const pkg = saved.students.find(item => item.id === studentId).packages[0];
+  expect(pkg.transferEvents).toHaveLength(2);
+  expect(pkg.transferEvents.map(item => item.lessonId)).toEqual([lessons[0].id, lessons[0].id]);
+  expect(pkg.transferEvents.every(item => item.affectedLessonIds.includes(lessons[0].id))).toBe(true);
+  expect(pkg.transferEvents[1].affectedLessonIds).toEqual([lessons[0].id, lessons[1].id, lessons[4].id]);
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  byId = Object.fromEntries(saved.lessons.map(item => [item.id, item]));
+  expect(byId[lessons[0].id]).toMatchObject({ date: secondTargetDate, originalDate: dates[0], status: "Перенесено" });
+  expect(byId[lessons[1].id]).toMatchObject({ date: finalFollowingDate, originalDate: dates[1], status: "Не отмечено" });
+  expect(byId[lessons[2].id]).toMatchObject({ date: dates[2], originalDate: dates[2], status: "Проведено" });
+  expect(byId[lessons[3].id]).toMatchObject({ date: dates[3], originalDate: dates[3], status: "Сгорело" });
+  expect(byId[lessons[4].id]).toMatchObject({ date: finalLastDate, originalDate: dates[4], status: "Не отмечено" });
+  const reloadedPackage = saved.students.find(item => item.id === studentId).packages[0];
+  expect(reloadedPackage.transferEvents).toHaveLength(2);
+  expect(reloadedPackage.transferEvents[1].affectedLessonIds).toEqual([lessons[0].id, lessons[1].id, lessons[4].id]);
+});
+
 test("проведённые и сгоревшие занятия не сдвигаются вместе с незавершёнными", async ({ page }) => {
   const firstDate = nextMonday();
   const schedule = [
@@ -3997,8 +4106,7 @@ const invalidSavedPackageCases = [
 ];
 
 for (const item of invalidSavedPackageCases) {
-  test("загрузка блокируется, если " + item.name, async ({ page }) => {
-    const invalid = JSON.stringify(savedPackageValidationFixture(item.package));
+  test("загрузка блокируется, если " + item.name, async ({ page }) => {    const invalid = JSON.stringify(savedPackageValidationFixture(item.package));
     await page.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
     let message = "";
     page.once("dialog", async dialog => {
@@ -4177,4 +4285,3 @@ test("исторический periodOnly абонемент загружает�
   await page.locator("#showPackageHistory").click();
   await expect(page.locator("#packageHistoryList")).toContainText("Исторический абонемент");
 });
-
