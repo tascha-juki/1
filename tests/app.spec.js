@@ -2872,11 +2872,18 @@ test("перенос занятия в карточке абонемента с�
   while (!schedule.some(item => item.day === ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][last.getDay()])) last.setDate(last.getDate() + 1);
   expectedDates.push(localDate(last));
   expect(moved.map(item => item.date)).toEqual(expectedDates);
-  expect(moved.every(item => item.status === "Перенесено")).toBe(true);
+  expect(moved.map(item => item.status)).toEqual([
+    "Перенесено",
+    ...Array(moved.length - 1).fill("Не отмечено")
+  ]);
   expect(moved[0].originalDate).toBe(dates[0].date);
+  expect(moved[0].transferEventId).toBeTruthy();
+  expect(moved.slice(1).every(item => !item.transferEventId)).toBe(true);
   const pkg = saved.students.find(item => item.id === "pw-package-cascade").packages[0];
   expect(pkg.endDate).toBe(endDate);
   expect(pkg.transferEvents).toHaveLength(1);
+  expect(pkg.transferEvents[0].lessonId).toBe(moved[0].id);
+  expect(pkg.transferEvents[0].affectedLessonIds).toEqual(moved.map(item => item.id));
 });
 
 
