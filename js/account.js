@@ -1,4 +1,4 @@
-import {accountData,saveAppData} from "./data.js?v=20261202-8";
+import {accountData,saveAppData} from "./data.js?v=20261204-1";
 
 function renderAvatar(element,account){
  element.replaceChildren();
