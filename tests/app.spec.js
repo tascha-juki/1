@@ -2073,7 +2073,7 @@ test("повторный перенос занятия из карточки а�
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
   expect(lesson).toMatchObject({
-    date: localDate(secondMovedDate),
+    date: freshTransferDate,
     start: "11:00",
     end: "12:00",
     originalDate,
@@ -3080,4 +3080,199 @@ test("срок абонемента рассчитывается по введё
   const lessons = saved.lessons.filter(item => item.packageId === student.packages[0].id);
   expect(lessons).toHaveLength(8);
   expect(lessons.every(item => item.date >= firstDate && item.date <= expectedEndDate)).toBe(true);
+});
+
+
+test("абонемент на 12 занятий допускает два переноса, позволяет отказаться от третьего и принудительно подтвердить его", async ({ page }) => {
+  const originalDate = offsetDate(-1);
+  const firstTransferDate = offsetDate(6);
+  const secondTransferDate = offsetDate(13);
+  const thirdTransferDate = offsetDate(20);
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(originalDate + "T00:00:00").getDay()];
+  const schedule = [{ day, start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-quota-12",
+      name: "Проверка лимита 12 занятий",
+      status: "Активный",
+      days: [day],
+      frequency: 1,
+      packageSize: 12,
+      schedule,
+      scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: [{
+        id: "pw-quota-12-package",
+        size: 12,
+        status: "Активный",
+        firstLessonDate: originalDate,
+        baseEndDate: offsetDate(39),
+        endDate: offsetDate(39),
+        schedule
+      }]
+    }],
+    lessons: [{
+      id: "pw-quota-12-lesson",
+      studentId: "pw-quota-12",
+      packageId: "pw-quota-12-package",
+      date: originalDate,
+      start: "11:00",
+      end: "12:00",
+      originalDate,
+      originalStart: "11:00",
+      originalEnd: "12:00",
+      status: "Не отмечено"
+    }],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-quota-12"]').click();
+
+  const warnings = [];
+  page.on("dialog", async dialog => {
+    warnings.push({ type: dialog.type(), message: dialog.message() });
+    await dialog.accept();
+  });
+  await confirmPackageTransfer(page, "pw-quota-12-lesson", firstTransferDate);
+  await confirmPackageTransfer(page, "pw-quota-12-lesson", secondTransferDate);
+  expect(warnings).toHaveLength(0);
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let pkg = saved.students.find(item => item.id === "pw-quota-12").packages[0];
+  expect(pkg.transferEvents).toHaveLength(2);
+  expect(saved.lessons.find(item => item.id === "pw-quota-12-lesson").date).toBe(secondTransferDate);
+
+  let declinedWarning;
+  page.once("dialog", async dialog => {
+    declinedWarning = { type: dialog.type(), message: dialog.message() };
+    await dialog.dismiss();
+  });
+  await confirmPackageTransfer(page, "pw-quota-12-lesson", thirdTransferDate);
+  expect(declinedWarning?.type).toBe("confirm");
+  expect(declinedWarning?.message.toLowerCase()).toContain("лимит переносов");
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students.find(item => item.id === "pw-quota-12").packages[0];
+  expect(pkg.transferEvents).toHaveLength(2);
+  expect(saved.lessons.find(item => item.id === "pw-quota-12-lesson").date).toBe(secondTransferDate);
+
+  page.once("dialog", async dialog => {
+    expect(dialog.type()).toBe("confirm");
+    await dialog.accept();
+  });
+  await confirmPackageTransfer(page, "pw-quota-12-lesson", thirdTransferDate);
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students.find(item => item.id === "pw-quota-12").packages[0];
+  expect(pkg.transferEvents).toHaveLength(3);
+  expect(saved.lessons.find(item => item.id === "pw-quota-12-lesson")).toMatchObject({
+    date: thirdTransferDate,
+    status: "Перенесено"
+  });
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students.find(item => item.id === "pw-quota-12").packages[0];
+  expect(pkg.transferEvents).toHaveLength(3);
+  expect(saved.lessons.find(item => item.id === "pw-quota-12-lesson").date).toBe(thirdTransferDate);
+});
+
+test("перенос одного урока не записывает переносы на остальные уроки абонемента", async ({ page }) => {
+  const firstDate = offsetDate(-1);
+  const secondDate = offsetDate(6);
+  const firstTargetDate = offsetDate(13);
+  const secondTargetDate = offsetDate(20);
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(firstDate + "T00:00:00").getDay()];
+  const schedule = [{ day, start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-independent-transfers",
+      name: "Независимые переносы",
+      status: "Активный",
+      days: [day],
+      frequency: 1,
+      packageSize: 12,
+      schedule,
+      scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: [{
+        id: "pw-independent-package",
+        size: 12,
+        status: "Активный",
+        firstLessonDate: firstDate,
+        baseEndDate: offsetDate(39),
+        endDate: offsetDate(39),
+        schedule
+      }]
+    }],
+    lessons: [
+      {
+        id: "pw-independent-lesson-1",
+        studentId: "pw-independent-transfers",
+        packageId: "pw-independent-package",
+        date: firstDate,
+        start: "11:00",
+        end: "12:00",
+        originalDate: firstDate,
+        originalStart: "11:00",
+        originalEnd: "12:00",
+        status: "Не отмечено"
+      },
+      {
+        id: "pw-independent-lesson-2",
+        studentId: "pw-independent-transfers",
+        packageId: "pw-independent-package",
+        date: secondDate,
+        start: "11:00",
+        end: "12:00",
+        originalDate: secondDate,
+        originalStart: "11:00",
+        originalEnd: "12:00",
+        status: "Не отмечено"
+      }
+    ],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-independent-transfers"]').click();
+
+  await confirmPackageTransfer(page, "pw-independent-lesson-1", firstTargetDate);
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let pkg = saved.students.find(item => item.id === "pw-independent-transfers").packages[0];
+  let lesson1 = saved.lessons.find(item => item.id === "pw-independent-lesson-1");
+  let lesson2 = saved.lessons.find(item => item.id === "pw-independent-lesson-2");
+  expect(pkg.transferEvents).toHaveLength(1);
+  expect(pkg.transferEvents[0].lessonId).toBe("pw-independent-lesson-1");
+  expect(lesson1.transferEventId).toBeTruthy();
+  expect(lesson2.transferEventId).toBeFalsy();
+
+  await confirmPackageTransfer(page, "pw-independent-lesson-2", secondTargetDate);
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students.find(item => item.id === "pw-independent-transfers").packages[0];
+  lesson1 = saved.lessons.find(item => item.id === "pw-independent-lesson-1");
+  lesson2 = saved.lessons.find(item => item.id === "pw-independent-lesson-2");
+  expect(pkg.transferEvents).toHaveLength(2);
+  expect(pkg.transferEvents.map(item => item.lessonId).sort()).toEqual([
+    "pw-independent-lesson-1",
+    "pw-independent-lesson-2"
+  ]);
+  expect(lesson1.transferEventId).toBeTruthy();
+  expect(lesson2.transferEventId).toBeTruthy();
+  expect(lesson1.transferEventId).not.toBe(lesson2.transferEventId);
 });
