@@ -33,9 +33,9 @@ function isStudentPausedOnDate(student,date){
 function ensureWeekLessons(){
  let changed=false;
  const start=mondayOf(activeScheduleDate);
+ if(start<mondayOf(new Date()))return;
  for(let i=0;i<7;i++){
   const date=formatLocalDate(addDays(start,i));
-  if(date<formatLocalDate(new Date()))continue;
   studentRecords.forEach(student=>{
    if(student.status!=="Активный")return;
    if(isStudentPausedOnDate(student,date))return;
