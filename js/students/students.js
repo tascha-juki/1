@@ -1088,7 +1088,7 @@ function calculateNewPackage(){
   const calculated=makePackageDates(firstDate,schedule,count,duration);
   const dates=calculated.dates;
   if(scheduleSignature(schedule)!==scheduleSignature(currentStudent.schedule||[])){
-   const proceed=confirm("Новое расписание в карточке ученика отличается от расписания абонемента. Продолжить? Новое расписание будет сохранено в карточке ученика с даты первого занятия.");
+   const proceed=confirm("Новое расписание в карточке ученика отличается от расписания абонемента. Новые дни: "+schedule.map(item=>item.day).join(", ")+". Продолжить? Новое расписание будет сохранено в карточке ученика с даты первого занятия.");
    if(!proceed){
     calculatedPackageDates=[];calculatedPackageEndDate="";renderPackagePreview();
     document.getElementById("saveNewPackage").disabled=true;
