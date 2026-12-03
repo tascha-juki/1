@@ -3434,7 +3434,7 @@ test("перенос на дату внутри действующей пауз�
     schedule,
     lessons: [lesson],
     status: "На паузе",
-    pauseStartDate: firstDate
+    pauseStartDate: offsetDate(-2)
   });
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
   await page.goto("/");
