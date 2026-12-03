@@ -2648,6 +2648,82 @@ test("создание ученика не закрывает форму и не
 });
 
 
+test("обычное расписание сохраняется с выбранной даты и не меняет завершённые и пакетные занятия", async ({ page }) => {
+  const effectiveDate = offsetDate(2);
+  const oldSchedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const newSchedule = [
+    { day: "Вт", start: "15:00", end: "16:00" },
+    { day: "Пт", start: "15:00", end: "16:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-save-student-schedule",
+      name: "Проверка сохранения расписания",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule: oldSchedule,
+      scheduleStartDate: offsetDate(-30),
+      historyStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule: oldSchedule }],
+      packages: [{ id: "pw-schedule-package", size: 8, status: "Активный", firstLessonDate: offsetDate(-10), endDate: offsetDate(30), schedule: oldSchedule }]
+    }],
+    lessons: [
+      { id: "pw-schedule-before", studentId: "pw-save-student-schedule", date: offsetDate(1), start: "11:00", end: "12:00", status: "Не отмечено" },
+      { id: "pw-schedule-planned", studentId: "pw-save-student-schedule", date: effectiveDate, start: "11:00", end: "12:00", status: "Не отмечено" },
+      { id: "pw-schedule-done", studentId: "pw-save-student-schedule", date: effectiveDate, start: "11:00", end: "12:00", status: "Проведено" },
+      { id: "pw-schedule-burned", studentId: "pw-save-student-schedule", date: offsetDate(3), start: "11:00", end: "12:00", status: "Сгорело" },
+      { id: "pw-schedule-package-lesson", studentId: "pw-save-student-schedule", packageId: "pw-schedule-package", date: effectiveDate, start: "11:00", end: "12:00", status: "Не отмечено" }
+    ],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt") await dialog.accept(displayDate(effectiveDate));
+    else await dialog.accept();
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-save-student-schedule"]').click();
+
+  await expect(page.locator("#saveStudentSchedule")).toBeVisible();
+  const rows = page.locator("#studentScheduleEditor .student-schedule-row");
+  await rows.nth(0).locator("[data-schedule-day-trigger]").click();
+  await rows.nth(0).locator('[data-schedule-day-choice="0"][data-day="Вт"]').click();
+  await rows.nth(1).locator("[data-schedule-day-trigger]").click();
+  await rows.nth(1).locator('[data-schedule-day-choice="1"][data-day="Пт"]').click();
+  await page.locator("#studentScheduleEditor [data-schedule-start]").fill("15:00");
+  await page.locator("#studentScheduleEditor [data-schedule-end]").fill("16:00");
+  await page.locator("#saveStudentSchedule").click();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-save-student-schedule");
+  expect(student.schedule).toEqual(newSchedule);
+  expect(student.days).toEqual(["Вт", "Пт"]);
+  expect(student.frequency).toBe(2);
+  expect(student.scheduleVersions).toEqual([
+    { from: offsetDate(-30), schedule: oldSchedule },
+    { from: effectiveDate, schedule: newSchedule }
+  ]);
+  const lessons = saved.lessons.filter(item => item.studentId === student.id);
+  expect(lessons.some(item => item.id === "pw-schedule-before")).toBe(true);
+  expect(lessons.some(item => item.id === "pw-schedule-planned")).toBe(false);
+  expect(lessons.find(item => item.id === "pw-schedule-done")?.status).toBe("Проведено");
+  expect(lessons.find(item => item.id === "pw-schedule-burned")?.status).toBe("Сгорело");
+  expect(lessons.find(item => item.id === "pw-schedule-package-lesson")?.packageId).toBe("pw-schedule-package");
+});
+
 test("новый абонемент предупреждает о смене расписания и сохраняет новую версию с даты первого занятия", async ({ page }) => {
   const today = new Date();
   const daysUntilTuesday = (2 - today.getDay() + 7) % 7 || 7;
