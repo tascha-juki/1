@@ -4516,9 +4516,9 @@ test("занятия отображаются по дате и времени, �
   const mondayIso = localDate(monday);
   const tuesdayIso = localDate(tuesday);
   const students = [
-    { id: "pw-display-late", name: "Позднее занятие", status: "Неактивный" },
-    { id: "pw-display-early", name: "Раннее занятие", status: "Неактивный" },
-    { id: "pw-display-next", name: "Занятие во вторник", status: "Неактивный" }
+    { id: "pw-display-late", name: "Позднее занятие", status: "Активный" },
+    { id: "pw-display-early", name: "Раннее занятие", status: "Активный" },
+    { id: "pw-display-next", name: "Занятие во вторник", status: "Активный" }
   ].map(student => ({
     ...student,
     days: [],
