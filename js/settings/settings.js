@@ -1,6 +1,6 @@
 import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js?v=20261204-1";
 import {parseDateInput} from "../date-inputs.js";
-import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
+import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js?v=20261204-1";
 
 function formatDate(value){return formatDisplayDate(value);}
 
