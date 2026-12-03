@@ -11,15 +11,34 @@ export const studentRecords=[{
   {day:"Пн",start:"11:00",end:"12:00"},
   {day:"Чт",start:"11:00",end:"12:00"}
  ],
- scheduleStartDate:"",
- historyStartDate:"",
- scheduleVersions:[],
- packages:[]
+ scheduleStartDate:"2026-11-09",
+ historyStartDate:"2026-11-09",
+ scheduleVersions:[{from:"2026-11-09",schedule:[{day:"Пн",start:"11:00",end:"12:00"},{day:"Чт",start:"11:00",end:"12:00"}]}],
+ packages:[{
+  id:"valeria-package-2026-11",
+  number:1,
+  size:8,
+  status:"Активный",
+  firstLessonDate:"2026-11-09",
+  baseEndDate:"2026-12-18",
+  endDate:"2026-12-18",
+  schedule:[{day:"Пн",start:"11:00",end:"12:00"},{day:"Чт",start:"11:00",end:"12:00"}],
+  transferEvents:[{id:"valeria-transfer-2026-11-26",lessonId:"valeria-lesson-2026-11-30",createdAt:"2026-11-30",affectedLessonIds:["valeria-lesson-2026-11-30"]}]
+ }]
 }];
 
 export const weekdays=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
 export const selectedWorkdays=["Пн","Вт","Ср","Чт","Пт"];
-export const lessonRecords=[];
+export const lessonRecords=[
+ {id:"valeria-lesson-2026-11-09",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-09",start:"11:00",end:"12:00",originalDate:"2026-11-09",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+ {id:"valeria-lesson-2026-11-12",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-12",start:"11:00",end:"12:00",originalDate:"2026-11-12",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+ {id:"valeria-lesson-2026-11-16",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-16",start:"11:00",end:"12:00",originalDate:"2026-11-16",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+ {id:"valeria-lesson-2026-11-19",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-19",start:"11:00",end:"12:00",originalDate:"2026-11-19",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+ {id:"valeria-lesson-2026-11-23",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-23",start:"11:00",end:"12:00",originalDate:"2026-11-23",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+ {id:"valeria-lesson-2026-11-30",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-30",start:"11:00",end:"12:00",originalDate:"2026-11-26",originalStart:"11:00",originalEnd:"12:00",status:"Проведено",transferEventId:"valeria-transfer-2026-11-26"},
+ {id:"valeria-lesson-2026-12-03",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-12-03",start:"11:00",end:"12:00",originalDate:"2026-12-03",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+ {id:"valeria-lesson-2026-12-07",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-12-07",start:"11:00",end:"12:00",originalDate:"2026-12-07",originalStart:"11:00",originalEnd:"12:00",status:"Не отмечено"}
+];
 export const vacationPeriods=[];
 export const packageOptions=[8,12];
 export const optionColorPalette=[
@@ -315,9 +334,24 @@ export function resetAppData(){
  studentRecords.splice(0,studentRecords.length,{
   id:"valeria",name:"Валерия",emoji:"",lessonDuration:60,status:"Активный",days:["Пн","Чт"],frequency:2,
   schedule:[{day:"Пн",start:"11:00",end:"12:00"},{day:"Чт",start:"11:00",end:"12:00"}],
-  scheduleStartDate:"",historyStartDate:"",scheduleVersions:[]
+  scheduleStartDate:"2026-11-09",historyStartDate:"2026-11-09",scheduleVersions:[{from:"2026-11-09",schedule:[{day:"Пн",start:"11:00",end:"12:00"},{day:"Чт",start:"11:00",end:"12:00"}]}],
+  packages:[{
+   id:"valeria-package-2026-11",number:1,size:8,status:"Активный",firstLessonDate:"2026-11-09",
+   baseEndDate:"2026-12-18",endDate:"2026-12-18",
+   schedule:[{day:"Пн",start:"11:00",end:"12:00"},{day:"Чт",start:"11:00",end:"12:00"}],
+   transferEvents:[{id:"valeria-transfer-2026-11-26",lessonId:"valeria-lesson-2026-11-30",createdAt:"2026-11-30",affectedLessonIds:["valeria-lesson-2026-11-30"]}]
+  }]
  });
- lessonRecords.splice(0);
+ lessonRecords.splice(0,
+  {id:"valeria-lesson-2026-11-09",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-09",start:"11:00",end:"12:00",originalDate:"2026-11-09",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+  {id:"valeria-lesson-2026-11-12",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-12",start:"11:00",end:"12:00",originalDate:"2026-11-12",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+  {id:"valeria-lesson-2026-11-16",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-16",start:"11:00",end:"12:00",originalDate:"2026-11-16",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+  {id:"valeria-lesson-2026-11-19",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-19",start:"11:00",end:"12:00",originalDate:"2026-11-19",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+  {id:"valeria-lesson-2026-11-23",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-23",start:"11:00",end:"12:00",originalDate:"2026-11-23",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+  {id:"valeria-lesson-2026-11-30",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-30",start:"11:00",end:"12:00",originalDate:"2026-11-26",originalStart:"11:00",originalEnd:"12:00",status:"Проведено",transferEventId:"valeria-transfer-2026-11-26"},
+  {id:"valeria-lesson-2026-12-03",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-12-03",start:"11:00",end:"12:00",originalDate:"2026-12-03",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
+  {id:"valeria-lesson-2026-12-07",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-12-07",start:"11:00",end:"12:00",originalDate:"2026-12-07",originalStart:"11:00",originalEnd:"12:00",status:"Не отмечено"}
+ );
  vacationPeriods.splice(0);
  selectedWorkdays.splice(0,...weekdays.slice(0,5));
  packageOptions.splice(0,packageOptions.length,8,12);
