@@ -4018,6 +4018,8 @@ test("исторические переносы не дублируются, с�
   await history.locator('[data-hist-remaining-status]').first().selectOption("Сгорело");
   await expect(history).toContainText("Переносов: 3");
 
+  // Изменение статуса перерисовывает историю и закрывает раскрытый блок.
+  await history.locator("summary").click();
   await history.locator('[data-hist-add-transfer="pw-historical-transfer-accounting-package"]').click();
   expect(promptCount).toBe(2);
   await expect(history).toContainText("Переносов: 4");
