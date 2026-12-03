@@ -176,7 +176,9 @@ function packageCounts(pkg){
   const burned=(pkg.burnedDates?.length?pkg.burnedDates.length:Number(pkg.burnedCount)||0)+remainingLessons.filter(item=>item.status==="Сгорело").length;
   const remaining=Math.max(0,(Number(pkg.size)||0)-done-burned);
   const transferRecords=Array.isArray(pkg.transferRecords)?pkg.transferRecords:[];
-  const recordedTransfers=Math.max(Number(pkg.transferredCount)||0,transferRecords.length);
+  const legacyDetailedTransfers=transferRecords.filter(item=>item.additional!==true).length;
+  const newDetailedTransfers=transferRecords.filter(item=>item.additional===true).length;
+  const recordedTransfers=Math.max(Number(pkg.transferredCount)||0,legacyDetailedTransfers)+newDetailedTransfers;
   const remainingTransfers=remainingLessons.filter(item=>item.transferCounted===true);
   const transferRecordDates=new Map();
   transferRecords.forEach(item=>transferRecordDates.set(item.actualDate,(transferRecordDates.get(item.actualDate)||0)+1));
@@ -974,7 +976,7 @@ function bindHistoricalPackageEvents(){
   if(originalDate===null)return;
   const actualDate=promptDate("Укажите дату фактического проведения.",formatLocalDate(new Date()));
   if(actualDate===null)return;
-  updateHistoricalPackage(button.dataset.histAddTransfer,pkg=>{pkg.transferRecords=pkg.transferRecords||[];pkg.transferRecords.push({originalDate,actualDate});});
+  updateHistoricalPackage(button.dataset.histAddTransfer,pkg=>{pkg.transferRecords=pkg.transferRecords||[];pkg.transferRecords.push({originalDate,actualDate,additional:true});});
  }));
  host.querySelectorAll("[data-hist-delete-burn]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteBurn,pkg=>{pkg.burnedDates.splice(Number(button.dataset.index),1);})));
  host.querySelectorAll("[data-hist-delete-transfer]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteTransfer,pkg=>{pkg.transferRecords.splice(Number(button.dataset.index),1);})));
