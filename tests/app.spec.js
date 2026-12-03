@@ -880,6 +880,8 @@ test("исторический абонемент сохраняет ручны�
   expect(pkg.burnedDates).toEqual([]);
   expect(pkg.remainingLessons).toHaveLength(4);
   expect(pkg.remainingLessons[0]).toMatchObject({ status: "Проведено", date: "2025-02-04", start: "13:00", end: "14:00", transferCounted: true });
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-historical"]').click();
   await page.locator("#showPackageHistory").click();
   await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 2");
   expect(saved.lessons).toHaveLength(0);
