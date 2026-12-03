@@ -197,6 +197,12 @@ function getPackageEndDate(pkg){
  return formatLocalDate(date);
 }
 
+function isStudentPausedOnDate(date){
+ const activePause=currentStudent.status==="На паузе"&&currentStudent.pauseStartDate&&date>=currentStudent.pauseStartDate;
+ const completedPause=(currentStudent.pausePeriods||[]).some(period=>period.from<=date&&date<=period.to);
+ return Boolean(activePause||completedPause);
+}
+
 function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
  const endDate=getPackageEndDate(pkg);
  if(!endDate||!Array.isArray(pkg.schedule)||!pkg.schedule.length)return null;
@@ -209,8 +215,7 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
   if(date>endDate)return null;
   const day=dayLabels[cursor.getDay()];
   const slot=pkg.schedule.find(item=>item.day===day);
-  const isPaused=(currentStudent.pausePeriods||[]).some(period=>period.from<=date&&date<=period.to);
-  if(!slot||!slot.start||!slot.end||isVacationDate(date)||isPaused)continue;
+  if(!slot||!slot.start||!slot.end||isVacationDate(date)||isStudentPausedOnDate(date))continue;
   const probe={id:"package-transfer-probe",studentId:currentStudent.id,originalDate:date};
   if(hasScheduleConflict(probe,date,slot.start,slot.end,{ignoreStudentScheduleId:currentStudent.id,excludeLessonIds}))continue;
   return {date,start:slot.start,end:slot.end};
@@ -226,8 +231,7 @@ function packageScheduleSlotOnDate(pkg,date,excludeLessonIds){
  const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
  const slot=pkg.schedule.find(item=>item.day===dayLabels[parsed.getDay()]);
  if(!slot||!slot.start||!slot.end)return null;
- const isPaused=(currentStudent.pausePeriods||[]).some(period=>period.from<=date&&date<=period.to);
- if(isPaused||isVacationDate(date))return null;
+ if(isStudentPausedOnDate(date)||isVacationDate(date))return null;
  const probe={id:"package-transfer-probe",studentId:currentStudent.id,originalDate:date};
  if(hasScheduleConflict(probe,date,slot.start,slot.end,{ignoreStudentScheduleId:currentStudent.id,excludeLessonIds}))return null;
  return {date,start:slot.start,end:slot.end};
