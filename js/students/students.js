@@ -220,7 +220,7 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
 
 function packageScheduleSlotOnDate(pkg,date,excludeLessonIds){
  const endDate=getPackageEndDate(pkg);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!endDate||date>endDate)return null;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!endDate||date<pkg.firstLessonDate||date>endDate)return null;
  const parsed=parseLocalDate(date);
  if(!parsed||formatLocalDate(parsed)!==date||!Array.isArray(pkg.schedule)||!pkg.schedule.length)return null;
  const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
