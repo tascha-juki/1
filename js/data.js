@@ -366,8 +366,23 @@ export function applyVacationExtensions(){
     if(isVacationDate(formatLocalDate(cursor)))vacationDays++;
    }
 
+   const pauseVacationDays=new Set();
+   (student.pausePeriods||[]).forEach(period=>{
+    const pauseStart=parseLocalDate(period.from);
+    const pauseEnd=parseLocalDate(period.to);
+    if(!pauseStart||!pauseEnd||pauseStart>pauseEnd)return;
+    const overlapStart=new Date(Math.max(first.getTime(),pauseStart.getTime()));
+    const overlapEnd=new Date(Math.min(baseEnd.getTime(),pauseEnd.getTime()));
+    for(let cursor=overlapStart;cursor<=overlapEnd;cursor.setDate(cursor.getDate()+1)){
+     const date=formatLocalDate(cursor);
+     if(isVacationDate(date))pauseVacationDays.add(date);
+    }
+   });
+
+   const pauseDays=Math.max(0,Number(pkg.pauseExtensionDays)||0);
+   const uniqueExtensionDays=vacationDays+pauseDays-pauseVacationDays.size;
    const end=new Date(baseEnd);
-   end.setDate(end.getDate()+vacationDays+Math.max(0,Number(pkg.pauseExtensionDays)||0));
+   end.setDate(end.getDate()+uniqueExtensionDays);
    pkg.endDate=formatLocalDate(end);
   });
  });
