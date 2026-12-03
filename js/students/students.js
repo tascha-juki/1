@@ -1087,6 +1087,14 @@ function calculateNewPackage(){
   if(!Number.isInteger(duration)||duration<1)throw new Error("Укажите срок действия абонемента в целых днях.");
   const calculated=makePackageDates(firstDate,schedule,count,duration);
   const dates=calculated.dates;
+  if(scheduleSignature(schedule)!==scheduleSignature(currentStudent.schedule||[])){
+   const proceed=confirm("Новое расписание в карточке ученика отличается от расписания абонемента. Продолжить? Новое расписание будет сохранено в карточке ученика с даты первого занятия.");
+   if(!proceed){
+    calculatedPackageDates=[];calculatedPackageEndDate="";renderPackagePreview();
+    document.getElementById("saveNewPackage").disabled=true;
+    return;
+   }
+  }
 
   for(const candidate of dates){
    if(candidate.end&&hasScheduleConflict({studentId:currentStudent.id,originalDate:candidate.date},candidate.date,candidate.start,candidate.end)){
@@ -1115,6 +1123,9 @@ function saveNewPackage(){
  const previousSchedule=(currentStudent.schedule||[]).map(item=>({...item}));
  const previousDays=[...(currentStudent.days||[])];
  const previousFrequency=currentStudent.frequency;
+ const previousScheduleVersions=JSON.parse(JSON.stringify(currentStudent.scheduleVersions||[]));
+ const previousScheduleStartDate=currentStudent.scheduleStartDate||"";
+ const scheduleChanged=scheduleSignature(schedule)!==scheduleSignature(previousSchedule);
  materializeLegacyPackage();
  const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
  const firstDate=document.getElementById("newPackageFirstDate").value;
@@ -1131,6 +1142,19 @@ function saveNewPackage(){
  currentStudent.schedule=schedule.map(item=>({...item}));
  currentStudent.days=schedule.map(item=>item.day);
  currentStudent.frequency=schedule.length;
+ if(scheduleChanged){
+  const versions=(currentStudent.scheduleVersions||[])
+   .filter(version=>version.from<firstDate)
+   .map(version=>({from:version.from,schedule:version.schedule.map(item=>({...item}))}));
+  const baselineDate=currentStudent.scheduleStartDate||currentStudent.historyStartDate||formatLocalDate(new Date());
+  if(!versions.length&&previousSchedule.length&&baselineDate<firstDate){
+   versions.push({from:baselineDate,schedule:previousSchedule.map(item=>({...item}))});
+  }
+  versions.push({from:firstDate,schedule:schedule.map(item=>({...item}))});
+  versions.sort((a,b)=>a.from.localeCompare(b.from));
+  currentStudent.scheduleVersions=versions;
+  currentStudent.scheduleStartDate=firstDate;
+ }
  applyVacationExtensions();
  calculatedPackageDates.forEach((item,index)=>{
   lessonRecords.push({
@@ -1149,6 +1173,8 @@ function saveNewPackage(){
   currentStudent.schedule=previousSchedule;
   currentStudent.days=previousDays;
   currentStudent.frequency=previousFrequency;
+  currentStudent.scheduleVersions=previousScheduleVersions;
+  currentStudent.scheduleStartDate=previousScheduleStartDate;
   return;
  }
  document.getElementById("packageBuilder").classList.remove("open");
