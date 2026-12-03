@@ -17,6 +17,24 @@ async function choosePackageStatus(page, lessonId, value) {
   await picker.locator('[data-package-status-choice="' + value + '"]').click();
 }
 
+async function confirmPackageTransfer(page, lessonId, targetDate) {
+  await choosePackageStatus(page, lessonId, "Перенести на");
+  const dateInput = page.locator('[data-transfer-date-input="' + lessonId + '"]');
+  await expect(dateInput).toBeVisible();
+  await dateInput.fill(targetDate);
+  await page.locator('[data-confirm-package-transfer="' + lessonId + '"]').click();
+}
+
+function nextDateForSchedule(afterDate, schedule) {
+  const date = new Date(afterDate + "T00:00:00");
+  for (let i = 0; i < 60; i++) {
+    date.setDate(date.getDate() + 1);
+    const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][date.getDay()];
+    if (schedule.some(item => item.day === day)) return localDate(date);
+  }
+  throw new Error("Не удалось найти следующую дату расписания");
+}
+
 function nextMonday() {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
@@ -234,11 +252,11 @@ test("пауза сохраняет расписание, продлевает �
   const pausedLessonDate = offsetDate(-4);
   const baseEndDate = offsetDate(20);
   const firstLessonAfterPause = today;
-  const futureTransferDate = offsetDate(1);
   const schedule = [
     { day: "Пн", start: "11:00", end: "12:00" },
     { day: "Чт", start: "11:00", end: "12:00" }
   ];
+  const futureTransferDate = nextDateForSchedule(pausedLessonDate, schedule);
   const fixture = {
     version: 1,
     students: [{
@@ -330,10 +348,7 @@ test("пауза сохраняет расписание, продлевает �
   await page.locator('[data-student-id="pw-pause"]').click();
   await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(2);
 
-  await choosePackageStatus(page, "pw-pause-lesson", "Перенести на");
-  const preview = page.locator('[data-transfer-preview="pw-pause-lesson"]');
-  await expect(preview).toBeVisible();
-  await preview.getByRole("button", { name: "Подтвердить" }).click();
+  await confirmPackageTransfer(page, "pw-pause-lesson", futureTransferDate);
 
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const movedLesson = saved.lessons.find(item => item.id === "pw-pause-lesson");
@@ -429,6 +444,10 @@ test("перенос из карточки абонемента блокируе
     await dialog.accept();
   });
   await choosePackageStatus(page, "pw-transfer-lesson", "Перенести на");
+  const transferDate = page.locator('[data-transfer-date-input="pw-transfer-lesson"]');
+  await expect(transferDate).toBeVisible();
+  await transferDate.fill(targetDate);
+  await page.locator('[data-confirm-package-transfer="pw-transfer-lesson"]').click();
   expect(dialogMessage).toContain("нет подходящей свободной даты");
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -1965,8 +1984,8 @@ test("при начале паузы восстанавливается расп
 test("повторный перенос занятия из карточки абонемента сохраняет исходные дату и время и последний перенос", async ({ page }) => {
   const today = offsetDate(0);
   const originalDate = offsetDate(-1);
-  const firstTransferDate = offsetDate(2);
-  const secondTransferDate = offsetDate(4);
+  const firstTransferDate = offsetDate(6);
+  const secondTransferDate = offsetDate(13);
   const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(originalDate + "T00:00:00").getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
@@ -2018,18 +2037,12 @@ test("повторный перенос занятия из карточки а�
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
 
-  await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Перенести на");
-  let preview = page.locator('[data-transfer-preview="pw-repeat-transfer-lesson"]');
-  await expect(preview).toBeVisible();
-  await preview.getByRole("button", { name: "Подтвердить" }).click();
-
-  const secondMovedDate = new Date(originalDate + "T00:00:00");
-  secondMovedDate.setDate(secondMovedDate.getDate() + 14);
-  await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Запланировано");
-  await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Перенести на");
-  preview = page.locator('[data-transfer-preview="pw-repeat-transfer-lesson"]');
-  await expect(preview).toBeVisible();
-  await preview.getByRole("button", { name: "Подтвердить" }).click();
+  const transferWarnings = [];
+  page.on("dialog", async dialog => { transferWarnings.push(dialog.message()); await dialog.accept(); });
+  await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", firstTransferDate);
+  await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", secondTransferDate);
+  expect(transferWarnings.some(message => message.toLowerCase().includes("лимит переносов"))).toBe(true);
+  const secondMovedDate = new Date(secondTransferDate + "T00:00:00");
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   let lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
@@ -2042,6 +2055,19 @@ test("повторный перенос занятия из карточки а�
     originalEnd: "12:00",
     status: "Перенесено"
   });
+  expect(saved.students.find(item => item.id === "pw-repeat-transfer").packages[0].transferEvents).toHaveLength(2);
+
+  await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", originalDate);
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
+  expect(lesson.date).toBe(originalDate);
+  expect(saved.students.find(item => item.id === "pw-repeat-transfer").packages[0].transferEvents).toHaveLength(0);
+
+  const freshTransferDate = offsetDate(20);
+  await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", freshTransferDate);
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students.find(item => item.id === "pw-repeat-transfer").packages[0].transferEvents).toHaveLength(1);
+  expect(saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson").date).toBe(freshTransferDate);
 
   await page.reload();
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -2151,18 +2177,22 @@ test("перенос из карточки абонемента блокируе
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-overlap-owner"]').click();
+  let conflictMessage = "";
+  page.once("dialog", async dialog => { conflictMessage = dialog.message(); await dialog.accept(); });
   await choosePackageStatus(page, "pw-overlap-moving", "Перенести на");
-  const preview = page.locator('[data-transfer-preview="pw-overlap-moving"]');
-  await expect(preview).toBeVisible();
-  await preview.getByRole("button", { name: "Подтвердить" }).click();
+  const transferDate = page.locator('[data-transfer-date-input="pw-overlap-moving"]');
+  await expect(transferDate).toBeVisible();
+  await transferDate.fill(targetDate);
+  await page.locator('[data-confirm-package-transfer="pw-overlap-moving"]').click();
+  expect(conflictMessage).toContain("свободной даты");
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const moving = saved.lessons.find(item => item.id === "pw-overlap-moving");
   expect(moving).toMatchObject({
-    date: offsetDate(13),
+    date: lessonDate,
     start: "11:00",
     end: "12:00",
-    status: "Перенесено"
+    status: "Не отмечено"
   });
 });
 
@@ -2435,7 +2465,7 @@ test("настройки откатываются, если браузер не 
 
 test("изменения статуса и переноса урока откатываются при ошибке сохранения", async ({ page }) => {
   const lessonDate = offsetDate(-1);
-  const targetDate = offsetDate(2);
+  const targetDate = offsetDate(6);
   const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
@@ -2473,10 +2503,7 @@ test("изменения статуса и переноса урока отка�
   const status = page.locator('[data-package-status="pw-lesson-save-rollback-item"]');
   await choosePackageStatus(page, "pw-lesson-save-rollback-item", "Сгорело");
   await expect(status).toHaveValue("Запланировано");
-  await choosePackageStatus(page, "pw-lesson-save-rollback-item", "Перенести на");
-  const preview = page.locator('[data-transfer-preview="pw-lesson-save-rollback-item"]');
-  await expect(preview).toBeVisible();
-  await preview.getByRole("button", { name: "Подтвердить" }).click();
+  await confirmPackageTransfer(page, "pw-lesson-save-rollback-item", targetDate);
   await expect(status).toHaveValue("Запланировано");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.lessons[0]).toMatchObject({ date: lessonDate, start: "11:00", end: "12:00", status: "Не отмечено" });
@@ -2857,13 +2884,7 @@ test("перенос занятия в карточке абонемента с�
   expect(Math.abs(columnPositions.first - columnPositions.fourth)).toBeLessThan(2);
   expect(columnPositions.fifth).toBeGreaterThan(columnPositions.first);
   expect(Math.abs(columnPositions.fifth - columnPositions.eighth)).toBeLessThan(2);
-  const statusTrigger = packageCard.locator('[data-package-row="pw-package-cascade-lesson-1"] [data-package-status-trigger]');
-  await statusTrigger.click();
-  await expect(packageCard.locator(".package-status-menu").first()).toBeVisible();
-  await packageCard.locator('[data-package-row="pw-package-cascade-lesson-1"] [data-package-status-choice="Перенести на"]').click();
-  const preview = page.locator('[data-transfer-preview="pw-package-cascade-lesson-1"]');
-  await expect(preview).toBeVisible();
-  await preview.getByRole("button", { name: "Подтвердить" }).click();
+  await confirmPackageTransfer(page, "pw-package-cascade-lesson-1", dates[1].date);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const moved = saved.lessons.filter(item => item.packageId === "pw-package-cascade-id").sort((a, b) => a.originalDate.localeCompare(b.originalDate));
   const expectedDates = [...dates.slice(1).map(item => item.date)];
