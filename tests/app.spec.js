@@ -11,6 +11,29 @@ function displayDate(isoDate) {
   return isoDate.split("-").reverse().join(".");
 }
 
+function valeriaFixture({ packages = [], lessons = [], packageOptions = [8, 12] } = {}) {
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  return {
+    version: 1,
+    students: [{
+      id: "valeria", name: "Валерия", status: "Активный",
+      days: ["Пн", "Чт"], frequency: 2, packageSize: 8,
+      schedule, scheduleStartDate: "2026-11-09", historyStartDate: "2026-11-09",
+      scheduleVersions: [{ from: "2026-11-09", schedule }], packages
+    }],
+    lessons, vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions, account: { firstName: "Имя", lastName: "Фамилия", avatarEmoji: "Ф", photoDataUrl: "" },
+    appSettings: {
+      historyPackageMode: "dates", lessonDurationOptions: [45, 60, 90],
+      enabledLessonDurations: [45, 60, 90], scheduleStartTime: "10:00",
+      scheduleEndTime: "23:00", valeriaPackageResetV1: true, valeriaPackagesClearedV2: true
+    }
+  };
+}
+
 async function choosePackageStatus(page, lessonId, value) {
   const picker = page.locator('[data-package-status="' + lessonId + '"]').locator("xpath=..");
   await picker.locator("[data-package-status-trigger]").click();
@@ -1086,6 +1109,7 @@ test("приложение не запускается и не перезапи�
 });
 
 test("приложение предупреждает, если браузер не сохраняет данные аккаунта", async ({ page }) => {
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), valeriaFixture());
   await page.goto("/");
   await page.locator(".account-link").click();
   await expect(page.locator("#account")).toBeVisible();
@@ -2525,6 +2549,7 @@ test("настройки откатываются, если браузер не 
     await dialog.accept();
   });
 
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), valeriaFixture());
   await page.goto("/");
   await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem("teacherCabinetDataV1"));
@@ -2629,6 +2654,7 @@ test("изменения статуса и переноса урока отка�
 test("создание ученика не закрывает форму и не добавляет запись при ошибке сохранения", async ({ page }) => {
   const messages = [];
   page.on("dialog", async dialog => { messages.push(dialog.message()); await dialog.accept(); });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), valeriaFixture());
   await page.goto("/");
   await page.evaluate(() => {
     const originalSetItem = Storage.prototype.setItem;
@@ -3102,6 +3128,7 @@ test("перенос занятия в карточке абонемента с�
 
 
 test("форма добавления абонемента открывается при пустой карточке действующего абонемента", async ({ page }) => {
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), valeriaFixture());
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="valeria"]').click();
