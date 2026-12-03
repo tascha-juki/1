@@ -4363,3 +4363,99 @@ test("исторический periodOnly абонемент загружает�
   await page.locator("#showPackageHistory").click();
   await expect(page.locator("#packageHistoryList")).toContainText("Исторический абонемент");
 });
+
+
+test("выбор даты в мини-календаре переключает доску и календарь на соответствующую рабочую неделю", async ({ page }) => {
+  await page.goto("/");
+  const target = new Date();
+  target.setDate(10);
+  target.setMonth(target.getMonth() + 1);
+  const targetIso = localDate(target);
+  const weekStart = new Date(target);
+  weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+  const expectedDays = ["ПН", "ВТ", "СР", "ЧТ", "ПТ"].map((label, index) => {
+    const date = new Date(weekStart);
+    date.setDate(date.getDate() + index);
+    return label + " " + date.getDate();
+  });
+
+  await page.locator('[data-mini-calendar="home"][data-mini-month="next"]').click();
+  const targetButton = page.locator('[data-select-schedule-date="' + targetIso + '"]');
+  await expect(targetButton).toBeVisible();
+  await targetButton.click();
+
+  await expect(page.locator("#homeMiniCalendar .selected-date")).toHaveAttribute("data-select-schedule-date", targetIso);
+  await expect(page.locator("#boardView .day-title")).toHaveText(expectedDays);
+
+  await page.locator('[data-view="calendar"]').click();
+  await expect(page.locator("#calendarView .time-day-head")).toHaveCount(5);
+  const calendarHeaders = await page.locator("#calendarView .time-day-head").allTextContents();
+  expect(calendarHeaders.map(value => value.replace(/\\s+/g, " ").trim())).toEqual(
+    expectedDays.map(value => value.replace(/^(ПН|ВТ|СР|ЧТ|ПТ) /, (day) => day.toLowerCase() + " "))
+  );
+  await expect(page.locator("#homeMiniCalendar .selected-date")).toHaveAttribute("data-select-schedule-date", targetIso);
+});
+
+test("временной диапазон сохраняется в настройках, а сетка расширяется под занятие целиком", async ({ page }) => {
+  const lessonDate = localDate(mondayOfCurrentWeek());
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-time-range-student",
+      name: "Проверка временной сетки",
+      status: "Неактивный",
+      days: [],
+      frequency: 0,
+      packageSize: 8,
+      schedule: [],
+      packages: []
+    }],
+    lessons: [{
+      id: "pw-time-range-lesson",
+      studentId: "pw-time-range-student",
+      date: lessonDate,
+      start: "07:30",
+      end: "21:30",
+      originalDate: lessonDate,
+      originalStart: "07:30",
+      originalEnd: "21:30",
+      status: "Не отмечено"
+    }],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12],
+    appSettings: {
+      historyPackageMode: "dates",
+      scheduleStartTime: "08:00",
+      scheduleEndTime: "20:00"
+    }
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.locator('[data-page="settings"]').click();
+
+  await expect(page.locator("#scheduleStartTime")).toHaveValue("08:00");
+  await expect(page.locator("#scheduleEndTime")).toHaveValue("20:00");
+  await page.locator("#scheduleStartTime").fill("08:00");
+  await page.locator("#scheduleEndTime").fill("20:00");
+  await page.locator("#saveScheduleTimeRange").click();
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.appSettings.scheduleStartTime).toBe("08:00");
+  expect(saved.appSettings.scheduleEndTime).toBe("20:00");
+
+  await page.locator('[data-page="home"]').click();
+  await page.locator('[data-view="calendar"]').click();
+  await expect(page.locator("#calendarView .time-label").first()).toHaveText("07:00");
+  await expect(page.locator("#calendarView .time-label").last()).toHaveText("21:00");
+  const event = page.locator('#calendarView [data-open-lesson="pw-time-range-lesson"]');
+  await expect(event).toBeVisible();
+  await expect(event).toHaveCSS("top", "30px");
+  await expect(event).toHaveCSS("height", "840px");
+  await expect(page.locator("#calendarView .time-day-column").first()).toHaveCSS("height", "900px");
+
+  await page.reload();
+  await page.locator('[data-page="settings"]').click();
+  await expect(page.locator("#scheduleStartTime")).toHaveValue("08:00");
+  await expect(page.locator("#scheduleEndTime")).toHaveValue("20:00");
+});
