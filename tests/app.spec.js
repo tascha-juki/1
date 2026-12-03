@@ -701,7 +701,9 @@ test("исторический абонемент сохраняет ручны�
   expect(pkg.remainingLessons[0].status).toBe("Проведено");
 
   await page.locator("#packageHistoryList summary").click();
-  await page.locator("#packageHistoryList [data-hist-burn-date]").fill("11.01.2025");
+  const burnedDateInput = page.locator("#packageHistoryList [data-hist-burn-date]");
+  await burnedDateInput.fill("11.01.2025");
+  await burnedDateInput.press("Tab");
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.students[0].packages[0].burnedDates).toEqual(["2025-01-11"]);
 
@@ -2618,7 +2620,7 @@ test("палитра вариантов ограничена девятью цв
   await expect(page.locator("#profilePackageMenu")).toBeVisible();
   await expect(page.locator("#profilePackageMenu [data-option-color-choice]")).toHaveCount(18);
   await page.locator('#profilePackageMenu [data-open-color-palette][aria-label="Изменить цвет варианта 8 занятий"]').click();
-  await page.locator('[data-option-color-choice][data-color-group="packages"][data-color-name="8"][data-color-value="#F8DEC6"]').click();
+  await page.locator('#profilePackageMenu [data-option-color-choice][data-color-group="packages"][data-color-name="8"][data-color-value="#F8DEC6"]').click();
 
   await page.reload();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -2831,9 +2833,8 @@ test("форма добавления абонемента открываетс�
   await page.locator('[data-student-id="valeria"]').click();
 
   await expect(page.locator("#activePackageCard")).toBeEmpty();
-  await expect(page.locator("#student-card .profile-right-column > .package-builder-wrap")).toBeVisible();
-
   await page.locator("#togglePackageBuilder").click();
+  await expect(page.locator("#student-card .profile-right-column > .package-builder-wrap")).toBeVisible();
   await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
 });
 
