@@ -3189,7 +3189,7 @@ test("перенос одного урока не записывает пере�
   const firstDate = offsetDate(-1);
   const secondDate = offsetDate(6);
   const firstTargetDate = offsetDate(13);
-  const secondTargetDate = offsetDate(20);
+  const secondTargetDate = offsetDate(27);
   const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(firstDate + "T00:00:00").getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
