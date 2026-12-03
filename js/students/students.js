@@ -9,7 +9,6 @@ let calculatedPackageDates=[];
 let calculatedPackageEndDate="";
 let packageScheduleDraft=[];
 let activationPromptedFor=null;
-let pendingPackageTransfers=new Map();
 
 function renderStudentGroups(){
  const host=document.getElementById("studentsAll");
@@ -219,16 +218,33 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
  return null;
 }
 
-function buildPackageTransferPlan(pkg,lesson){
+function packageScheduleSlotOnDate(pkg,date,excludeLessonIds){
+ const endDate=getPackageEndDate(pkg);
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!endDate||date>endDate)return null;
+ const parsed=parseLocalDate(date);
+ if(!parsed||formatLocalDate(parsed)!==date||!Array.isArray(pkg.schedule)||!pkg.schedule.length)return null;
+ const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+ const slot=pkg.schedule.find(item=>item.day===dayLabels[parsed.getDay()]);
+ if(!slot||!slot.start||!slot.end)return null;
+ const isPaused=(currentStudent.pausePeriods||[]).some(period=>period.from<=date&&date<=period.to);
+ if(isPaused||isVacationDate(date))return null;
+ const probe={id:"package-transfer-probe",studentId:currentStudent.id,originalDate:date};
+ if(hasScheduleConflict(probe,date,slot.start,slot.end,{ignoreStudentScheduleId:currentStudent.id,excludeLessonIds}))return null;
+ return {date,start:slot.start,end:slot.end};
+}
+
+function buildPackageTransferPlan(pkg,lesson,targetDate){
  const lessons=packageLessons(pkg).slice().sort((a,b)=>(a.originalDate||a.date).localeCompare(b.originalDate||b.date));
  const index=lessons.findIndex(item=>item.id===lesson.id);
  if(index<0)return null;
  const affected=lessons.slice(index).filter(item=>!["Проведено","Сгорело"].includes(item.status));
  if(!affected.length||affected[0].id!==lesson.id)return null;
  const excludedLessonIds=affected.map(item=>item.id);
- const changes=[];
- let afterDate=lesson.date||lesson.originalDate;
- for(const item of affected){
+ const firstSlot=packageScheduleSlotOnDate(pkg,targetDate,excludedLessonIds);
+ if(!firstSlot)return null;
+ const changes=[{lesson:affected[0],...firstSlot}];
+ let afterDate=firstSlot.date;
+ for(const item of affected.slice(1)){
   const slot=nextPackageScheduleSlot(pkg,afterDate,excludedLessonIds);
   if(!slot)return null;
   changes.push({lesson:item,...slot});
@@ -255,23 +271,28 @@ function packageStatusColor(status){
  return "#eee7f5";
 }
 
-function commitPackageTransfer(pkg,lesson,plan){
+function commitPackageTransfer(pkg,lesson,plan,targetDate){
  const lessons=packageLessons(pkg);
  const limit=packageTransferLimit(pkg);
  const events=Array.isArray(pkg.transferEvents)?pkg.transferEvents:[];
- const existingEvent=events.find(item=>item.lessonId===lesson.id);
+ const originalDate=lesson.originalDate||lesson.date;
+ const restoringOriginal=targetDate===originalDate;
  const count=packageTransferCount(pkg,lessons);
- if(limit&&!existingEvent&&count>=limit){
-  alert("Лимит переносов для этого абонемента исчерпан.");
-  renderActivePackage();
-  return;
+ if(!restoringOriginal&&limit&&count>=limit){
+  const accepted=confirm("Лимит переносов для этого абонемента исчерпан. Принудительно подтвердить перенос?");
+  if(!accepted){
+   renderActivePackage();
+   return;
+  }
  }
  const snapshots=plan.map(item=>({lesson:item.lesson,values:{...item.lesson}}));
  const previousEvents=JSON.parse(JSON.stringify(events));
- pkg.transferEvents=events;
- const event=existingEvent||{id:"transfer-"+lesson.id+"-"+Date.now(),lessonId:lesson.id,createdAt:formatLocalDate(new Date())};
- if(!existingEvent)pkg.transferEvents.push(event);
- event.affectedLessonIds=plan.map(item=>item.lesson.id);
+ pkg.transferEvents=restoringOriginal?events.filter(item=>item.lessonId!==lesson.id):events;
+ let event=null;
+ if(!restoringOriginal){
+  event={id:"transfer-"+lesson.id+"-"+Date.now()+"-"+events.length,lessonId:lesson.id,createdAt:formatLocalDate(new Date()),affectedLessonIds:plan.map(item=>item.lesson.id)};
+  pkg.transferEvents.push(event);
+ }
  plan.forEach((item,index)=>{
   const target=item.lesson;
   if(!target.originalDate){target.originalDate=target.date;target.originalStart=target.start;target.originalEnd=target.end;}
@@ -279,8 +300,13 @@ function commitPackageTransfer(pkg,lesson,plan){
   target.start=item.start;
   target.end=item.end;
   if(index===0){
-   target.status="Перенесено";
-   target.transferEventId=event.id;
+   if(restoringOriginal){
+    target.status="Не отмечено";
+    delete target.transferEventId;
+   }else{
+    target.status="Перенесено";
+    target.transferEventId=event.id;
+   }
   }
  });
  if(!saveAppData()){
@@ -308,7 +334,7 @@ function renderPackageStatusPicker(item,selected,statusClass){
 function renderActivePackage(){
  const host=document.getElementById("activePackageCard");
  if(!host||!currentStudent)return;
- pendingPackageTransfers.clear();
+
  const pkg=getActivePackage();
  if(!pkg){
   host.innerHTML="";
@@ -334,8 +360,9 @@ function renderActivePackage(){
   const hasMovedDate=!!item.originalDate&&(item.date!==item.originalDate||item.start!==item.originalStart||item.end!==item.originalEnd);
   const selected=moved?"Перенести на":item.status==="Проведено"?"Проведено":item.status==="Сгорело"?"Сгорело":"Запланировано";
   const currentDate='<span class="package-lesson-moved-date" data-transfer-preview="'+item.id+'" '+(hasMovedDate?"":'hidden')+'>'+(hasMovedDate?formatDisplayDate(item.date):"")+'</span>';
+  const transferControls='<div class="package-transfer-controls" data-transfer-controls="'+item.id+'" hidden><input type="date" aria-label="Новая дата занятия '+item.id+'" data-transfer-date-input="'+item.id+'" value="'+(moved?item.date:"")+'"><button type="button" class="package-transfer-confirm" aria-label="Подтвердить перенос" title="Подтвердить перенос" data-confirm-package-transfer="'+item.id+'">✓</button></div>';
   const statusClass=moved?"moved":selected==="Проведено"?"done":selected==="Сгорело"?"burned":"planned";
-  return '<div class="package-lesson-row" data-package-row="'+item.id+'" data-package-index="'+(index+1)+'"><span class="package-lesson-number">'+(index+1)+'.</span><div class="package-lesson-date"><strong>'+formatDisplayDate(originalDate)+'</strong></div><div class="package-lesson-status">'+renderPackageStatusPicker(item,selected,statusClass)+currentDate+'</div></div>';
+  return '<div class="package-lesson-row" data-package-row="'+item.id+'" data-package-index="'+(index+1)+'"><span class="package-lesson-number">'+(index+1)+'.</span><div class="package-lesson-date"><strong>'+formatDisplayDate(originalDate)+'</strong></div><div class="package-lesson-status">'+renderPackageStatusPicker(item,selected,statusClass)+currentDate+transferControls+'</div></div>';
  }).join("")+'</div>':'<span>Даты занятий пока не рассчитаны.</span>';
  host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents package-size-'+Number(pkg.size)+'"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div></div>';
  renderProfilePackageOptions(pkg.size);
@@ -363,39 +390,37 @@ function renderActivePackage(){
  host.querySelectorAll("[data-package-status]").forEach(select=>select.addEventListener("change",()=>{
   const lesson=lessonRecords.find(item=>item.id===select.dataset.packageStatus);
   if(!lesson)return;
+  const transferControls=host.querySelector('[data-transfer-controls="'+lesson.id+'"]');
   if(select.value==="Перенести на"){
-   const lessonList=packageLessons(pkg);
-   const limit=packageTransferLimit(pkg);
-   const existing=(pkg.transferEvents||[]).some(item=>item.lessonId===lesson.id);
-   if(limit&&!existing&&packageTransferCount(pkg,lessonList)>=limit){
-    alert("Лимит переносов для этого абонемента исчерпан.");
-    renderActivePackage();
-    return;
-   }
-   const plan=buildPackageTransferPlan(pkg,lesson);
-   if(!plan){
-    alert("Нельзя перенести занятие: до окончания абонемента нет подходящей свободной даты по расписанию.");
-    renderActivePackage();
-    return;
-   }
-   pendingPackageTransfers.set(lesson.id,plan);
-   const preview=host.querySelector('[data-transfer-preview="'+lesson.id+'"]');
-   if(preview){
-    preview.innerHTML='<span class="package-transfer-date">→ '+formatDisplayDate(plan[0].date)+'</span><button type="button" class="package-transfer-confirm" aria-label="Подтвердить перенос" title="Подтвердить перенос" data-confirm-package-transfer="'+lesson.id+'">✓</button>';
-    preview.hidden=false;
-    preview.querySelector("[data-confirm-package-transfer]").addEventListener("click",()=>{
-     const pending=pendingPackageTransfers.get(lesson.id);
-     if(pending)commitPackageTransfer(pkg,lesson,pending);
-    });
-   }
+   if(transferControls)transferControls.hidden=false;
    return;
   }
-  pendingPackageTransfers.delete(lesson.id);
+  if(transferControls)transferControls.hidden=true;
   const previous={...lesson};
   lesson.status=select.value==="Запланировано"?"Не отмечено":select.value;
   if(!saveAppData())Object.assign(lesson,previous);
   renderActivePackage();
   refreshSchedule();
+ }));
+ host.querySelectorAll("[data-confirm-package-transfer]").forEach(button=>button.addEventListener("click",()=>{
+  const lesson=lessonRecords.find(item=>item.id===button.dataset.confirmPackageTransfer);
+  const input=host.querySelector('[data-transfer-date-input="'+button.dataset.confirmPackageTransfer+'"]');
+  if(!lesson||!input)return;
+  const targetDate=input.value;
+  if(!targetDate){
+   alert("Укажите дату переноса.");
+   return;
+  }
+  if(targetDate===(lesson.date||lesson.originalDate)){
+   renderActivePackage();
+   return;
+  }
+  const plan=buildPackageTransferPlan(pkg,lesson,targetDate);
+  if(!plan){
+   alert("Нельзя перенести занятие: указанная дата недоступна по расписанию или занята другим занятием.");
+   return;
+  }
+  commitPackageTransfer(pkg,lesson,plan,targetDate);
  }));
 }
 function resizeStudentNotes(){
