@@ -243,7 +243,7 @@ function packageTransferLimit(pkg){
 
 function packageTransferCount(pkg,lessons){
  const events=Array.isArray(pkg.transferEvents)?pkg.transferEvents:[];
- const eventLessonIds=new Set(events.map(item=>item.lessonId));
+ const eventLessonIds=new Set(events.flatMap(item=>[item.lessonId,...(item.affectedLessonIds||[])]));
  const legacyMoved=lessons.filter(item=>item.status==="Перенесено"&&!item.transferEventId&&!eventLessonIds.has(item.id)).length;
  return events.length+legacyMoved;
 }
@@ -272,14 +272,16 @@ function commitPackageTransfer(pkg,lesson,plan){
  const event=existingEvent||{id:"transfer-"+lesson.id+"-"+Date.now(),lessonId:lesson.id,createdAt:formatLocalDate(new Date())};
  if(!existingEvent)pkg.transferEvents.push(event);
  event.affectedLessonIds=plan.map(item=>item.lesson.id);
- plan.forEach(item=>{
+ plan.forEach((item,index)=>{
   const target=item.lesson;
   if(!target.originalDate){target.originalDate=target.date;target.originalStart=target.start;target.originalEnd=target.end;}
   target.date=item.date;
   target.start=item.start;
   target.end=item.end;
-  target.status="Перенесено";
-  target.transferEventId=event.id;
+  if(index===0){
+   target.status="Перенесено";
+   target.transferEventId=event.id;
+  }
  });
  if(!saveAppData()){
   snapshots.forEach(({lesson:target,values})=>{Object.keys(target).forEach(key=>delete target[key]);Object.assign(target,values);});
