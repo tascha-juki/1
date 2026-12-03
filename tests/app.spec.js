@@ -826,8 +826,10 @@ test("исторический абонемент сохраняет ручны�
   await page.locator("#packageHistoryList summary").click();
   await expect(page.locator("#packageHistoryList .historical-remaining-row")).toHaveCount(3);
 
+  await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 1");
   const remainingStatus = page.locator("#packageHistoryList [data-hist-remaining-status]").first();
   await remainingStatus.selectOption("Перенести на");
+  await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 1");
   await page.locator("#packageHistoryList summary").click();
   const transferFields = page.locator("#packageHistoryList .historical-remaining-row").first();
   await transferFields.locator("[data-hist-remaining-date]").fill("03.02.2025");
@@ -837,14 +839,23 @@ test("исторический абонемент сохраняет ручны�
 
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   pkg = saved.students[0].packages[0];
-  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Перенести на", date: "2025-02-03", start: "13:00", end: "14:00" });
+  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Перенести на", date: "2025-02-03", start: "13:00", end: "14:00", transferCounted: true });
   expect(pkg.remainingLessons).toHaveLength(3);
+  await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 2");
+
+  await page.locator("#packageHistoryList summary").click();
+  const savedTransferFields = page.locator("#packageHistoryList .historical-remaining-row").first();
+  await savedTransferFields.locator("[data-hist-remaining-date]").fill("04.02.2025");
+  await savedTransferFields.getByRole("button", { name: "Сохранить" }).click();
+  await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 2");
 
   await page.locator("#packageHistoryList summary").click();
   await page.locator("#packageHistoryList [data-hist-remaining-status]").first().selectOption("Проведено");
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   pkg = saved.students[0].packages[0];
   expect(pkg.remainingLessons[0].status).toBe("Проведено");
+  expect(pkg.remainingLessons[0].transferCounted).toBe(true);
+  await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 2");
 
   await page.locator("#packageHistoryList summary").click();
   const burnedDateInput = page.locator("#packageHistoryList [data-hist-burn-date]");
