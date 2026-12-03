@@ -4391,7 +4391,7 @@ test("выбор даты в мини-календаре переключает 
   await expect(page.locator("#calendarView .time-day-head")).toHaveCount(5);
   const calendarHeaders = await page.locator("#calendarView .time-day-head").allTextContents();
   expect(calendarHeaders.map(value => value.replace(/\\s+/g, " ").trim())).toEqual(
-    expectedDays.map(value => value.replace(/^(ПН|ВТ|СР|ЧТ|ПТ) /, (day) => day.toLowerCase() + " "))
+    expectedDays.map(value => value.replace(/^(ПН|ВТ|СР|ЧТ|ПТ) /, day => day[0] + day[1].toLowerCase()).replace(" ", ""))
   );
   await expect(page.locator("#homeMiniCalendar .selected-date")).toHaveAttribute("data-select-schedule-date", targetIso);
 });
