@@ -393,6 +393,8 @@ function renderActivePackage(){
   const transferControls=host.querySelector('[data-transfer-controls="'+lesson.id+'"]');
   if(select.value==="Перенести на"){
    if(transferControls)transferControls.hidden=false;
+   const datePreview=host.querySelector('[data-transfer-preview="'+lesson.id+'"]');
+   if(datePreview)datePreview.hidden=true;
    return;
   }
   if(transferControls)transferControls.hidden=true;
