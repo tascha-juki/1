@@ -342,7 +342,7 @@ export function resetAppData(){
    transferEvents:[{id:"valeria-transfer-2026-11-26",lessonId:"valeria-lesson-2026-11-30",createdAt:"2026-11-30",affectedLessonIds:["valeria-lesson-2026-11-30"]}]
   }]
  });
- lessonRecords.splice(0,
+ lessonRecords.splice(0,lessonRecords.length,
   {id:"valeria-lesson-2026-11-09",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-09",start:"11:00",end:"12:00",originalDate:"2026-11-09",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
   {id:"valeria-lesson-2026-11-12",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-12",start:"11:00",end:"12:00",originalDate:"2026-11-12",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
   {id:"valeria-lesson-2026-11-16",studentId:"valeria",packageId:"valeria-package-2026-11",date:"2026-11-16",start:"11:00",end:"12:00",originalDate:"2026-11-16",originalStart:"11:00",originalEnd:"12:00",status:"Проведено"},
