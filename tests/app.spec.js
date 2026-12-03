@@ -3062,7 +3062,7 @@ test("при первом открытии старые данные абоне�
     vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
     packageOptions: [8, 12], appSettings: { historyPackageMode: "dates", valeriaPackageResetV1: true }
   };
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.addInitScript(data => { if (!localStorage.getItem("teacherCabinetDataV1")) localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)); }, fixture);
   await page.goto("/");
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
