@@ -1419,7 +1419,7 @@ export function initStudents(openPage){
   const negative=rawValue.trim().startsWith("-");
   const digits=rawValue.replace(/\D/g,"");
   const grouped=digits.replace(/\B(?=(\d{3})+(?!\d))/g," ");
-  const formatted=(negative&&digits?"-":"")+grouped;
+  const formatted=(negative?"-":"")+grouped;
   input.value=formatted;
   let nextCaret=negative?1:0,count=0;
   while(nextCaret<formatted.length&&count<digitsBeforeCaret){
