@@ -4,7 +4,7 @@ import {initSchedule,notifyVacationConflicts} from "./schedule/schedule.js";
 import {initSettings} from "./settings/settings.js";
 import {initAccount} from "./account.js";
 import {initStatistics} from "./statistics.js";
-import {loadAppData,resetAppData} from "./data.js?v=20261202-8";
+import {loadAppData,resetAppData} from "./data.js?v=20261204-1";
 import {initDateInputs} from "./date-inputs.js";
 
 const dataLoad=loadAppData();
