@@ -1,4 +1,4 @@
-import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js?v=20261204-1";
+import {studentRecords,lessonRecords,weekdays,selectedWorkdays,appSettings,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js?v=20261204-1";
 import {parseDateInput,setDateInput} from "../date-inputs.js";
 import {escapeStudentText} from "../utils.js";
 
@@ -140,7 +140,9 @@ function renderCalendar(){
   return '<div class="time-day-column" style="height:'+(hourCount*60)+'px">'+events+'</div>';
  }).join("");
  host.innerHTML='<div class="week-calendar"><div class="time-header" style="grid-template-columns:48px repeat('+visibleDays.length+',minmax(85px,1fr))"><div></div>'+headers+'</div><div class="time-body"><div class="time-labels" style="grid-template-rows:repeat('+hourCount+',60px)">'+labels+'</div><div class="time-columns" style="grid-template-columns:repeat('+visibleDays.length+',minmax(85px,1fr))">'+columns+'</div></div></div>';
-}function renderMiniCalendars(){
+}
+
+function renderMiniCalendars(){
  const now=new Date();
  ["home","student"].forEach(prefix=>{
   const monthDate=miniMonths[prefix]||now;
@@ -165,7 +167,9 @@ function renderCalendar(){
   }).join("");
   host.innerHTML=labels+blanks+dates;
  });
-}function renderStudentHistory(){
+}
+
+function renderStudentHistory(){
  const host=document.getElementById("historyTab");
  const studentId=document.getElementById("student-card").dataset.studentId;
  if(!host||!studentId)return;
