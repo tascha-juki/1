@@ -3207,7 +3207,9 @@ test("абонемент на 12 занятий допускает два пер
   };
 
   await page.addInitScript(data => {
-    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    if (!localStorage.getItem("teacherCabinetDataV1")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+    }
   }, fixture);
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
