@@ -256,7 +256,7 @@ test("пауза сохраняет расписание, продлевает �
     { day: "Пн", start: "11:00", end: "12:00" },
     { day: "Чт", start: "11:00", end: "12:00" }
   ];
-  const futureTransferDate = nextDateForSchedule(pausedLessonDate, schedule);
+  const futureTransferDate = nextDateForSchedule(pauseEnd, schedule);
   const fixture = {
     version: 1,
     students: [{
@@ -2137,6 +2137,7 @@ test("повторный перенос занятия из карточки а�
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
   expect(lesson.date).toBe(originalDate);
+  expect(lesson.status).toBe("Не отмечено");
   expect(saved.students.find(item => item.id === "pw-repeat-transfer").packages[0].transferEvents).toHaveLength(0);
 
   const freshTransferDate = offsetDate(20);
@@ -2162,7 +2163,7 @@ test("повторный перенос занятия из карточки а�
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
   await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Проведено");
   const row = page.locator('[data-package-row="pw-repeat-transfer-lesson"]');
-  const actualDateText = new Date(localDate(secondMovedDate) + "T00:00:00").toLocaleDateString("ru-RU");
+  const actualDateText = new Date(freshTransferDate + "T00:00:00").toLocaleDateString("ru-RU");
   await expect(row).toContainText(actualDateText);
   await expect(row).not.toContainText("→");
   await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Сгорело");
@@ -3213,12 +3214,14 @@ test("абонемент на 12 занятий допускает два пер
   await page.locator('[data-student-id="pw-quota-12"]').click();
 
   const warnings = [];
-  page.on("dialog", async dialog => {
+  const acceptQuotaWarnings = async dialog => {
     warnings.push({ type: dialog.type(), message: dialog.message() });
     await dialog.accept();
-  });
+  };
+  page.on("dialog", acceptQuotaWarnings);
   await confirmPackageTransfer(page, "pw-quota-12-lesson", firstTransferDate);
   await confirmPackageTransfer(page, "pw-quota-12-lesson", secondTransferDate);
+  page.off("dialog", acceptQuotaWarnings);
   expect(warnings).toHaveLength(0);
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
