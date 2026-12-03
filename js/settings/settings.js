@@ -1,4 +1,4 @@
-import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js?v=20261202-8";
+import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js?v=20261204-1";
 import {parseDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js";
 
@@ -58,6 +58,29 @@ function renderVacations(){
 }
 
 export function initSettings(){
+ const scheduleStart=document.getElementById("scheduleStartTime");
+ const scheduleEnd=document.getElementById("scheduleEndTime");
+ const saveScheduleRange=document.getElementById("saveScheduleTimeRange");
+ if(scheduleStart&&scheduleEnd&&saveScheduleRange){
+  scheduleStart.value=appSettings.scheduleStartTime||"10:00";
+  scheduleEnd.value=appSettings.scheduleEndTime||"23:00";
+  saveScheduleRange.addEventListener("click",()=>{
+   const start=scheduleStart.value,end=scheduleEnd.value;
+   if(!start||!end||start>=end){alert("Время окончания должно быть позже времени начала.");return;}
+   const previousStart=appSettings.scheduleStartTime,previousEnd=appSettings.scheduleEndTime;
+   appSettings.scheduleStartTime=start;
+   appSettings.scheduleEndTime=end;
+   if(!saveAppData()){
+    appSettings.scheduleStartTime=previousStart;
+    appSettings.scheduleEndTime=previousEnd;
+    scheduleStart.value=previousStart||"10:00";
+    scheduleEnd.value=previousEnd||"23:00";
+    return;
+   }
+   refreshSchedule();
+  });
+ }
+
  const historyMode=document.getElementById("historyPackageMode");
  if(historyMode){
   historyMode.value=appSettings.historyPackageMode||"dates";
