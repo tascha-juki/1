@@ -567,6 +567,59 @@ test("продление за отпуск считает только дни в
 });
 
 
+test("совпадающие дни отпуска преподавателя и паузы ученика продлевают абонемент только один раз", async ({ page }) => {
+  const firstLessonDate = offsetDate(-10);
+  const baseEndDate = offsetDate(10);
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-overlapping-pause-vacation",
+      name: "Проверка совпадения паузы и отпуска",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      scheduleStartDate: firstLessonDate,
+      scheduleVersions: [],
+      pausePeriods: [{ from: offsetDate(-1), to: offsetDate(2) }],
+      packages: [{
+        id: "pw-overlapping-pause-vacation-package",
+        number: 1,
+        size: 8,
+        status: "Активный",
+        firstLessonDate,
+        baseEndDate,
+        endDate: baseEndDate,
+        pauseExtensionDays: 4,
+        schedule: [{ day: "Пн", start: "11:00", end: "12:00" }]
+      }]
+    }],
+    lessons: [],
+    vacations: [{ from: offsetDate(-2), to: offsetDate(0) }],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  await page.goto("/");
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let pkg = saved.students[0].packages[0];
+  // 3 vacation days + 4 pause days - 2 overlapping days = 5 extension days.
+  expect(pkg.endDate).toBe(offsetDate(15));
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students[0].packages[0];
+  expect(pkg.endDate).toBe(offsetDate(15));
+});
+
 test("изменение статуса занятия в абонементе синхронизируется с расписанием и остатком", async ({ page }) => {
   const today = offsetDate(0);
   const mondayOffset = -((new Date(today + "T00:00:00").getDay() + 6) % 7);
