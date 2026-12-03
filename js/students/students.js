@@ -417,7 +417,7 @@ function renderActivePackage(){
   }
   const plan=buildPackageTransferPlan(pkg,lesson,targetDate);
   if(!plan){
-   alert("Нельзя перенести занятие: указанная дата недоступна по расписанию или занята другим занятием.");
+   alert("Нельзя перенести занятие: нет подходящей свободной даты по расписанию. Проверьте выбранную дату и конфликты.");
    return;
   }
   commitPackageTransfer(pkg,lesson,plan,targetDate);
