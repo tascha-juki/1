@@ -2703,8 +2703,10 @@ test("обычное расписание сохраняется с выбран
   await rows.nth(0).locator('[data-schedule-day-choice="0"][data-day="Вт"]').click();
   await rows.nth(1).locator("[data-schedule-day-trigger]").click();
   await rows.nth(1).locator('[data-schedule-day-choice="1"][data-day="Пт"]').click();
-  await page.locator("#studentScheduleEditor [data-schedule-start]").fill("15:00");
-  await page.locator("#studentScheduleEditor [data-schedule-end]").fill("16:00");
+  await rows.nth(0).locator("[data-schedule-start]").fill("15:00");
+  await rows.nth(0).locator("[data-schedule-end]").fill("16:00");
+  await rows.nth(1).locator("[data-schedule-start]").fill("15:00");
+  await rows.nth(1).locator("[data-schedule-end]").fill("16:00");
   await page.locator("#saveStudentSchedule").click();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -3110,7 +3112,7 @@ test("форма добавления абонемента открываетс�
   await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
 });
 
-test("карточка ученика не показывает даты и кнопки управления расписанием или историей", async ({ page }) => {
+test("карточка ученика не показывает даты и кнопку создания истории, но позволяет сохранить расписание", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator("#studentsAll [data-student-id]").first().click();
@@ -3119,7 +3121,7 @@ test("карточка ученика не показывает даты и кн
   await expect(page.locator("#studentScheduleEditor .student-schedule-row")).toHaveCount(2);
   await expect(page.locator("#scheduleStartDate")).toHaveCount(0);
   await expect(page.locator("#historyStartDate")).toHaveCount(0);
-  await expect(page.locator("#saveStudentSchedule")).toHaveCount(0);
+  await expect(page.locator("#saveStudentSchedule")).toBeVisible();
   await expect(page.locator("#generateStudentHistory")).toHaveCount(0);
 
   await page.locator("#togglePackageBuilder").click();
