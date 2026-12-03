@@ -3770,3 +3770,131 @@ test("перенос не изменяет другое занятие друг�
   expect(new Set(mainSaved.map(item => item.date)).size).toBe(mainSaved.length);
   expect(otherSaved).toMatchObject({ date: dates[2], status: "Не отмечено" });
 });
+
+
+function savedPackageValidationFixture(pkg) {
+  return {
+    version: 1,
+    students: [{
+      id: "validation-student",
+      name: "Проверка структуры абонемента",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      packages: [pkg]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+}
+
+const invalidSavedPackageCases = [
+  {
+    name: "повторяющиеся даты сгорания в сохранённом абонементе",
+    package: {
+      id: "duplicate-burned-dates",
+      historical: true,
+      status: "Исторический",
+      size: 8,
+      firstLessonDate: "2026-01-05",
+      endDate: "2026-02-13",
+      paymentDate: "2026-01-01",
+      price: 8000,
+      completedCount: 2,
+      burnedDates: ["2026-01-12", "2026-01-12"],
+      transferRecords: [],
+      remainingLessons: []
+    }
+  },
+  {
+    name: "повторяющиеся первоначальные даты переноса в сохранённом абонементе",
+    package: {
+      id: "duplicate-transfer-dates",
+      historical: true,
+      status: "Исторический",
+      size: 8,
+      firstLessonDate: "2026-01-05",
+      endDate: "2026-02-13",
+      paymentDate: "2026-01-01",
+      price: 8000,
+      completedCount: 2,
+      burnedDates: [],
+      transferRecords: [
+        { originalDate: "2026-01-12", actualDate: "2026-01-14" },
+        { originalDate: "2026-01-12", actualDate: "2026-01-19" }
+      ],
+      remainingLessons: []
+    }
+  },
+  {
+    name: "несогласованное количество оставшихся занятий и счётчиков",
+    package: {
+      id: "inconsistent-remaining-count",
+      historical: true,
+      status: "Исторический",
+      size: 8,
+      firstLessonDate: "2026-01-05",
+      endDate: "2026-02-13",
+      paymentDate: "2026-01-01",
+      price: 8000,
+      completedCount: 2,
+      burnedCount: 1,
+      transferredCount: 0,
+      burnedDates: [],
+      transferRecords: [],
+      remainingLessons: [
+        { id: "remaining-1", status: "Осталось" },
+        { id: "remaining-2", status: "Осталось" },
+        { id: "remaining-3", status: "Осталось" },
+        { id: "remaining-4", status: "Осталось" }
+      ]
+    }
+  },
+  {
+    name: "исторический абонемент только с периодом без обязательных дат",
+    package: {
+      id: "period-only-missing-dates",
+      historical: true,
+      periodOnly: true,
+      status: "Исторический"
+    }
+  },
+  {
+    name: "несоответствие типа periodOnly и статуса исторического абонемента",
+    package: {
+      id: "period-only-wrong-status",
+      historical: true,
+      periodOnly: true,
+      status: "Активный",
+      firstLessonDate: "2026-01-05",
+      endDate: "2026-02-13",
+      paymentDate: "2026-01-01"
+    }
+  }
+];
+
+for (const item of invalidSavedPackageCases) {
+  test("загрузка блокируется, если " + item.name, async ({ page }) => {
+    const invalid = JSON.stringify(savedPackageValidationFixture(item.package));
+    await page.addInitScript(raw => localStorage.setItem("teacherCabinetDataV1", raw), invalid);
+    let message = "";
+    page.once("dialog", async dialog => {
+      message = dialog.message();
+      await dialog.dismiss();
+    });
+
+    await page.goto("/");
+    expect(message).toContain("расписании или абонементе");
+    const storage = await page.evaluate(() => ({
+      current: localStorage.getItem("teacherCabinetDataV1"),
+      backup: localStorage.getItem("teacherCabinetDataV1.backup")
+    }));
+    expect(storage.current).toBe(invalid);
+    expect(storage.backup).toBe(invalid);
+    await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toBeVisible();
+  });
+}
