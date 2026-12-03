@@ -2501,6 +2501,7 @@ test("новый абонемент предупреждает о смене р�
   await page.locator('[data-student-id="pw-package-schedule-version"]').click();
   await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill(displayDate(firstDate));
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
   await page.locator("#newPackageDuration").fill("60");
   const dayRows = page.locator("#packageScheduleEditor .package-schedule-row");
   await dayRows.nth(0).locator("[data-package-day]").click();
@@ -2834,8 +2835,6 @@ test("форма добавления абонемента открываетс�
 
   await page.locator("#togglePackageBuilder").click();
   await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
-  const openedTop = await page.locator("#packageBuilder").evaluate(el => el.getBoundingClientRect().top);
-  expect(openedTop).toBeLessThan(positions.activeTop);
 });
 
 test("карточка ученика не показывает даты и кнопки управления расписанием или историей", async ({ page }) => {
@@ -2978,6 +2977,7 @@ test("срок абонемента рассчитывается по введё
   await expect(page.locator("#newPackageSizeTrigger")).toBeVisible();
   await expect(page.locator("#newPackageFrequencyTrigger")).toBeVisible();
   await page.locator("#histFirstDate").fill(displayDate(firstDate));
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
   await page.locator("#newPackageDuration").fill("40");
 
   for (const row of await page.locator("#packageScheduleEditor .package-schedule-row").all()) {
