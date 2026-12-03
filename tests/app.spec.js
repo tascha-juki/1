@@ -4448,7 +4448,7 @@ test("временной диапазон сохраняется в настро
   await page.locator('[data-view="calendar"]').click();
   await expect(page.locator("#calendarView .time-label").first()).toHaveText("07:00");
   await expect(page.locator("#calendarView .time-label").last()).toHaveText("21:00");
-  const event = page.locator('#calendarView [data-open-lesson="pw-time-range-lesson"]');
+  const event = page.locator('#calendarView .calendar-event[data-open-lesson="pw-time-range-lesson"]');
   await expect(event).toBeVisible();
   await expect(event).toHaveCSS("top", "30px");
   await expect(event).toHaveCSS("height", "840px");
