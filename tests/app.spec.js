@@ -3487,9 +3487,17 @@ test("последующие занятия при переносе пропус
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-pause-cascade"]').click();
-  await confirmPackageTransfer(page, lessons[0].id, dates[1]);
 
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let pauseBoundaryWarning = "";
+  page.once("dialog", async dialog => { pauseBoundaryWarning = dialog.message(); await dialog.accept(); });
+  await confirmPackageTransfer(page, lessons[0].id, pauseTo);
+  expect(pauseBoundaryWarning).toContain("нет подходящей свободной даты");
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons.find(item => item.id === lessons[0].id).date).toBe(firstDate);
+  expect(saved.students[0].packages[0].transferEvents || []).toHaveLength(0);
+
+  await confirmPackageTransfer(page, lessons[0].id, dates[1]);
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => a.originalDate.localeCompare(b.originalDate));
   const firstAfterPause = nextDateForSchedule(pauseTo, schedule);
   expect(moved.map(item => item.date)).toEqual([dates[1], firstAfterPause, nextDateForSchedule(firstAfterPause, schedule), nextDateForSchedule(nextDateForSchedule(firstAfterPause, schedule), schedule)]);
