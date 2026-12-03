@@ -4550,7 +4550,7 @@ test("занятия отображаются по дате и времени, �
     vacations: [],
     workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
     packageOptions: [8, 12],
-    appSettings: { scheduleStartTime: "08:00", scheduleEndTime: "20:00" }
+    appSettings: { historyPackageMode: "dates", scheduleStartTime: "08:00", scheduleEndTime: "20:00" }
   };
 
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
