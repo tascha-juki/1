@@ -139,8 +139,9 @@ function validateSavedData(saved){
    if(["firstLessonDate","baseEndDate","endDate","paymentDate"].some(key=>pkg[key]!==undefined&&pkg[key]!==null&&!isValidDateValue(pkg[key])))return true;
    if(pkg.schedule!==undefined&&!isValidSchedule(pkg.schedule))return true;
    if(pkg.id&&student.packages.filter(item=>item&&item.id===pkg.id).length>1)return true;
-   if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))))return true;
-   if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))))return true;
+   if(pkg.periodOnly&&!isValidDateValue(pkg.firstLessonDate))return true;
+   if(pkg.burnedDates!==undefined&&(!Array.isArray(pkg.burnedDates)||pkg.burnedDates.some(date=>!isValidDateValue(date))||new Set(pkg.burnedDates).size!==pkg.burnedDates.length))return true;
+   if(pkg.transferRecords!==undefined&&(!Array.isArray(pkg.transferRecords)||pkg.transferRecords.some(item=>!item||typeof item!=="object"||Array.isArray(item)||!isValidDateValue(item.originalDate)||!isValidDateValue(item.actualDate))||new Set(pkg.transferRecords.map(item=>item.originalDate)).size!==pkg.transferRecords.length))return true;
    if(pkg.transferEvents!==undefined&&(!Array.isArray(pkg.transferEvents)||pkg.transferEvents.some(item=>!item||typeof item!=="object"||Array.isArray(item)||typeof item.id!=="string"||!item.id.trim()||typeof item.lessonId!=="string"||!item.lessonId.trim()||(item.createdAt!==undefined&&!isValidDateValue(item.createdAt))||(item.affectedLessonIds!==undefined&&(!Array.isArray(item.affectedLessonIds)||item.affectedLessonIds.some(id=>typeof id!=="string"||!id.trim()))))))return true;
    if(pkg.remainingLessons&&new Set(pkg.remainingLessons.filter(item=>item&&typeof item.id==="string").map(item=>item.id)).size!==pkg.remainingLessons.filter(item=>item&&typeof item.id==="string").length)return true;
    if(pkg.remainingLessons!==undefined&&(!Array.isArray(pkg.remainingLessons)||pkg.remainingLessons.some(item=>{
@@ -151,6 +152,11 @@ function validateSavedData(saved){
     if(item.end!==undefined&&!isValidTime(item.end))return true;
     return false;
    })))return true;
+   if(pkg.historical&&!pkg.periodOnly&&Array.isArray(pkg.remainingLessons)){
+    const completed=Number(pkg.completedCount)||0;
+    const burned=pkg.burnedDates?.length?pkg.burnedDates.length:Number(pkg.burnedCount)||0;
+    if(completed+burned+pkg.remainingLessons.length!==Number(pkg.size))return true;
+   }
    return false;
   })))return true;
   if(student.pausePeriods!==undefined&&(!Array.isArray(student.pausePeriods)||student.pausePeriods.some((period,index,periods)=>!period||!isValidDateValue(period.from)||!isValidDateValue(period.to)||period.from>period.to||(index>0&&periods[index-1].from>=period.from))))return true;
@@ -199,6 +205,20 @@ export function loadAppData(){
   let saved;
   try{saved=JSON.parse(raw);}
   catch(error){return preserveInvalidData(raw,"Сохранённые данные не удалось прочитать: файл повреждён.",error);}
+  if(Array.isArray(saved?.students)){
+   saved.students.forEach(student=>{
+    if(!Array.isArray(student?.packages))return;
+    student.packages.forEach(pkg=>{
+     if(pkg?.periodOnly!==true)return;
+     pkg.status="Завершён";
+     if(!pkg.endDate&&isValidDateValue(pkg.firstLessonDate)){
+      const endDate=new Date(pkg.firstLessonDate+"T00:00:00");
+      endDate.setDate(endDate.getDate()+39);
+      pkg.endDate=formatLocalDate(endDate);
+     }
+    });
+   });
+  }
   const validationError=validateSavedData(saved);
   if(validationError)return preserveInvalidData(raw,validationError);
   if(Array.isArray(saved.students)){
