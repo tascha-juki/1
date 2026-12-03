@@ -4459,3 +4459,47 @@ test("временной диапазон сохраняется в настро
   await expect(page.locator("#scheduleStartTime")).toHaveValue("08:00");
   await expect(page.locator("#scheduleEndTime")).toHaveValue("20:00");
 });
+
+
+test("рабочие дни управляют колонками доски и календаря, а оставшиеся колонки растягиваются и сохраняются", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#boardView .day")).toHaveCount(5);
+
+  await page.locator('[data-page="settings"]').click();
+  await expect(page.locator('[data-workday="Пн"]')).toBeChecked();
+  await expect(page.locator('[data-workday="Вт"]')).toBeChecked();
+  await page.locator('[data-workday="Вт"]').uncheck();
+  await page.locator('[data-workday="Сб"]').check();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.workdays).toEqual(["Пн", "Ср", "Чт", "Пт", "Сб"]);
+
+  await page.locator('[data-page="home"]').click();
+  const boardDays = page.locator("#boardView .day");
+  await expect(boardDays).toHaveCount(5);
+  const boardLabels = await page.locator("#boardView .day-title").allTextContents();
+  expect(boardLabels.map(value => value.trim().slice(0, 2))).toEqual(["ПН", "СР", "ЧТ", "ПТ", "СБ"]);
+
+  const boardWidths = await boardDays.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width));
+  expect(Math.max(...boardWidths) - Math.min(...boardWidths)).toBeLessThan(2);
+  const boardHostWidth = await page.locator("#boardView").evaluate(element => element.clientWidth);
+  expect(boardWidths.reduce((sum, width) => sum + width, 0)).toBeGreaterThanOrEqual(boardHostWidth - 2);
+
+  await page.locator('[data-view="calendar"]').click();
+  await expect(page.locator("#calendarView .time-day-head")).toHaveCount(5);
+  await expect(page.locator("#calendarView .time-day-column")).toHaveCount(5);
+  const calendarLabels = await page.locator("#calendarView .time-day-head strong").allTextContents();
+  expect(calendarLabels).toEqual(["Пн", "Ср", "Чт", "Пт", "Сб"]);
+
+  const calendarWidths = await page.locator("#calendarView .time-day-column").evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width));
+  expect(Math.max(...calendarWidths) - Math.min(...calendarWidths)).toBeLessThan(2);
+
+  await page.reload();
+  await page.locator('[data-page="settings"]').click();
+  await expect(page.locator('[data-workday="Вт"]')).not.toBeChecked();
+  await expect(page.locator('[data-workday="Сб"]')).toBeChecked();
+  await page.locator('[data-page="home"]').click();
+  await expect(page.locator("#boardView .day")).toHaveCount(5);
+  await page.locator('[data-view="calendar"]').click();
+  await expect(page.locator("#calendarView .time-day-head")).toHaveCount(5);
+});
