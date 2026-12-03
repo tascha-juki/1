@@ -43,7 +43,7 @@ function closestOptionColor(color){
  },{color:optionColorPalette[0],distance:Infinity}).color;
 }
 export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
-export const appSettings={historyPackageMode:"dates",lessonDurationOptions:[45,60,90],enabledLessonDurations:[45,60,90],valeriaPackageResetV1:true,valeriaPackagesClearedV2:true};
+export const appSettings={historyPackageMode:"dates",lessonDurationOptions:[45,60,90],enabledLessonDurations:[45,60,90],scheduleStartTime:"10:00",scheduleEndTime:"23:00",valeriaPackageResetV1:true,valeriaPackagesClearedV2:true};
 
 const STORAGE_KEY="teacherCabinetDataV1";
 const BACKUP_KEY="teacherCabinetDataV1.backup";
@@ -194,6 +194,9 @@ function validateSavedData(saved){
  if(saved.appSettings!==undefined&&(!saved.appSettings||typeof saved.appSettings!=="object"||Array.isArray(saved.appSettings)||!["dates","detailed"].includes(saved.appSettings.historyPackageMode)||
   (saved.appSettings.lessonDurationOptions!==undefined&&(!Array.isArray(saved.appSettings.lessonDurationOptions)||saved.appSettings.lessonDurationOptions.some(value=>!Number.isInteger(Number(value))||Number(value)<1)||new Set(saved.appSettings.lessonDurationOptions.map(Number)).size!==saved.appSettings.lessonDurationOptions.length))||
   (saved.appSettings.enabledLessonDurations!==undefined&&(!Array.isArray(saved.appSettings.enabledLessonDurations)||saved.appSettings.enabledLessonDurations.some(value=>!Number.isInteger(Number(value))||Number(value)<1)||new Set(saved.appSettings.enabledLessonDurations.map(Number)).size!==saved.appSettings.enabledLessonDurations.length||saved.appSettings.enabledLessonDurations.some(value=>!(saved.appSettings.lessonDurationOptions||[45,60,90]).map(Number).includes(Number(value)))))))return "Общие настройки приложения имеют неверный формат.";
+ if(saved.appSettings?.scheduleStartTime!==undefined&&!isValidTime(saved.appSettings.scheduleStartTime))return "Время начала сетки имеет неверный формат.";
+ if(saved.appSettings?.scheduleEndTime!==undefined&&!isValidTime(saved.appSettings.scheduleEndTime))return "Время окончания сетки имеет неверный формат.";
+ if(saved.appSettings?.scheduleStartTime!==undefined&&saved.appSettings?.scheduleEndTime!==undefined&&saved.appSettings.scheduleStartTime>=saved.appSettings.scheduleEndTime)return "Время окончания сетки должно быть позже времени начала.";
  return "";
 }
 
@@ -239,6 +242,8 @@ export function loadAppData(){
    appSettings.historyPackageMode=saved.appSettings.historyPackageMode==="detailed"?"detailed":"dates";
    appSettings.lessonDurationOptions=(saved.appSettings.lessonDurationOptions||[45,60,90]).map(Number);
    appSettings.enabledLessonDurations=(saved.appSettings.enabledLessonDurations||[45,60,90]).map(Number);
+   appSettings.scheduleStartTime=saved.appSettings.scheduleStartTime||"10:00";
+   appSettings.scheduleEndTime=saved.appSettings.scheduleEndTime||"23:00";
    appSettings.valeriaPackageResetV1=saved.appSettings.valeriaPackageResetV1===true;
    appSettings.valeriaPackagesClearedV2=saved.appSettings.valeriaPackagesClearedV2===true;
   }
@@ -322,7 +327,7 @@ export function resetAppData(){
   packages:{"8":"#eee7f5","12":"#eee7f5"}
  });
  Object.assign(accountData,{firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""});
- Object.assign(appSettings,{historyPackageMode:"dates",lessonDurationOptions:[45,60,90],enabledLessonDurations:[45,60,90],valeriaPackageResetV1:true,valeriaPackagesClearedV2:true});
+ Object.assign(appSettings,{historyPackageMode:"dates",lessonDurationOptions:[45,60,90],enabledLessonDurations:[45,60,90],scheduleStartTime:"10:00",scheduleEndTime:"23:00",valeriaPackageResetV1:true,valeriaPackagesClearedV2:true});
  return saveAppData();
 }
 
