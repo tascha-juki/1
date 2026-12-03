@@ -4404,8 +4404,8 @@ test("временной диапазон сохраняется в настро
       id: "pw-time-range-student",
       name: "Проверка временной сетки",
       status: "Неактивный",
-      days: [],
-      frequency: 0,
+      days: ["Пн"],
+      frequency: 1,
       packageSize: 8,
       schedule: [],
       packages: []
