@@ -1,7 +1,7 @@
 import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js?v=20261204-1";
 import {escapeStudentText} from "../utils.js";
 import {formatDateInput,parseDateInput,setDateInput} from "../date-inputs.js";
-import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js";
+import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js?v=20261204-1";
 
 let currentStudent=studentRecords[0];
 let navigateToPage;
