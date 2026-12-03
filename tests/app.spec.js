@@ -4507,3 +4507,85 @@ test("рабочие дни управляют колонками доски и 
   await page.locator('[data-view="calendar"]').click();
   await expect(page.locator("#calendarView .time-day-head")).toHaveCount(5);
 });
+
+
+test("занятия отображаются по дате и времени, а карточка и значок статуса открывают нужное занятие", async ({ page }) => {
+  const monday = mondayOfCurrentWeek();
+  const tuesday = new Date(monday);
+  tuesday.setDate(tuesday.getDate() + 1);
+  const mondayIso = localDate(monday);
+  const tuesdayIso = localDate(tuesday);
+  const students = [
+    { id: "pw-display-late", name: "Позднее занятие", status: "Неактивный" },
+    { id: "pw-display-early", name: "Раннее занятие", status: "Неактивный" },
+    { id: "pw-display-next", name: "Занятие во вторник", status: "Неактивный" }
+  ].map(student => ({
+    ...student,
+    days: [],
+    frequency: 0,
+    packageSize: 8,
+    schedule: [],
+    packages: []
+  }));
+  const fixture = {
+    version: 1,
+    students,
+    lessons: [
+      {
+        id: "pw-display-late-lesson", studentId: "pw-display-late", date: mondayIso,
+        start: "11:00", end: "12:30", originalDate: mondayIso,
+        originalStart: "11:00", originalEnd: "12:30", status: "Не отмечено"
+      },
+      {
+        id: "pw-display-early-lesson", studentId: "pw-display-early", date: mondayIso,
+        start: "09:00", end: "10:00", originalDate: mondayIso,
+        originalStart: "09:00", originalEnd: "10:00", status: "Не отмечено"
+      },
+      {
+        id: "pw-display-tuesday-lesson", studentId: "pw-display-next", date: tuesdayIso,
+        start: "13:15", end: "14:00", originalDate: tuesdayIso,
+        originalStart: "13:15", originalEnd: "14:00", status: "Не отмечено"
+      }
+    ],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12],
+    appSettings: { scheduleStartTime: "08:00", scheduleEndTime: "20:00" }
+  };
+
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+
+  const boardMonday = page.locator("#boardView .day").filter({ hasText: "ПН" });
+  await expect(boardMonday.locator(".lesson-card strong")).toHaveText(["Раннее занятие", "Позднее занятие"]);
+  const boardTuesday = page.locator("#boardView .day").filter({ hasText: "ВТ" });
+  await expect(boardTuesday.locator(".lesson-card strong")).toHaveText(["Занятие во вторник"]);
+
+  const lateBoardCard = page.locator('#boardView .lesson-card[data-open-lesson="pw-display-late-lesson"]');
+  await lateBoardCard.click();
+  await expect(page.locator("#lessonModal")).toHaveClass(/open/);
+  await expect(page.locator("#lessonModalTitle")).toHaveText("Позднее занятие");
+  await expect(page.locator("#lessonNewStart")).toHaveValue("11:00");
+  await expect(page.locator("#lessonNewEnd")).toHaveValue("12:30");
+  await page.getByRole("button", { name: "Закрыть" }).click();
+
+  await page.locator('[data-view="calendar"]').click();
+  const earlyEvent = page.locator('#calendarView .calendar-event[data-open-lesson="pw-display-early-lesson"]');
+  const lateEvent = page.locator('#calendarView .calendar-event[data-open-lesson="pw-display-late-lesson"]');
+  const tuesdayEvent = page.locator('#calendarView .calendar-event[data-open-lesson="pw-display-tuesday-lesson"]');
+  await expect(earlyEvent).toBeVisible();
+  await expect(lateEvent).toBeVisible();
+  await expect(tuesdayEvent).toBeVisible();
+  await expect(earlyEvent).toHaveCSS("top", "60px");
+  await expect(earlyEvent).toHaveCSS("height", "60px");
+  await expect(lateEvent).toHaveCSS("top", "180px");
+  await expect(lateEvent).toHaveCSS("height", "90px");
+  await expect(tuesdayEvent).toHaveCSS("top", "315px");
+  await expect(tuesdayEvent).toHaveCSS("height", "45px");
+
+  await tuesdayEvent.locator(".lesson-status").click();
+  await expect(page.locator("#lessonModal")).toHaveClass(/open/);
+  await expect(page.locator("#lessonModalTitle")).toHaveText("Занятие во вторник");
+  await expect(page.locator("#lessonNewStart")).toHaveValue("13:15");
+  await expect(page.locator("#lessonNewEnd")).toHaveValue("14:00");
+});
