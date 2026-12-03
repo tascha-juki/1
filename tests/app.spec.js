@@ -2127,16 +2127,41 @@ test("повторный перенос занятия из карточки а�
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
 
   const transferWarnings = [];
-  page.on("dialog", async dialog => { transferWarnings.push({ type: dialog.type(), message: dialog.message() }); await dialog.accept(); });
+  const acceptTransferWarnings = async dialog => {
+    transferWarnings.push({ type: dialog.type(), message: dialog.message() });
+    await dialog.accept();
+  };
+  page.on("dialog", acceptTransferWarnings);
   await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", firstTransferDate);
+  page.off("dialog", acceptTransferWarnings);
+
+  let declinedWarning;
+  page.once("dialog", async dialog => {
+    declinedWarning = { type: dialog.type(), message: dialog.message() };
+    await dialog.dismiss();
+  });
   await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", secondTransferDate);
-  expect(transferWarnings).toHaveLength(1);
-  expect(transferWarnings[0].type).toBe("confirm");
-  expect(transferWarnings[0].message.toLowerCase()).toContain("лимит переносов");
-  const secondMovedDate = new Date(secondTransferDate + "T00:00:00");
+  expect(declinedWarning?.type).toBe("confirm");
+  expect(declinedWarning?.message.toLowerCase()).toContain("лимит переносов");
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   let lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
+  expect(lesson.date).toBe(firstTransferDate);
+  expect(saved.students.find(item => item.id === "pw-repeat-transfer").packages[0].transferEvents).toHaveLength(1);
+
+  let acceptedWarning;
+  page.once("dialog", async dialog => {
+    acceptedWarning = { type: dialog.type(), message: dialog.message() };
+    await dialog.accept();
+  });
+  await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", secondTransferDate);
+  expect(acceptedWarning?.type).toBe("confirm");
+  expect(acceptedWarning?.message.toLowerCase()).toContain("лимит переносов");
+  expect(transferWarnings).toHaveLength(0);
+  const secondMovedDate = new Date(secondTransferDate + "T00:00:00");
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
   expect(lesson).toMatchObject({
     date: localDate(secondMovedDate),
     start: "11:00",
