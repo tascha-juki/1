@@ -879,7 +879,9 @@ test("исторический абонемент сохраняет ручны�
   expect(pkg.transferRecords).toEqual([{ originalDate: "2025-01-13", actualDate: "2025-01-15" }]);
   expect(pkg.burnedDates).toEqual([]);
   expect(pkg.remainingLessons).toHaveLength(4);
-  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Проведено", date: "2025-02-03", start: "13:00", end: "14:00" });
+  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Проведено", date: "2025-02-04", start: "13:00", end: "14:00", transferCounted: true });
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 2");
   expect(saved.lessons).toHaveLength(0);
 });
 
