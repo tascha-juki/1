@@ -1329,6 +1329,7 @@ export function initStudents(openPage){
  renderDaysMenu();
  renderStatusMenu();
  document.getElementById("studentDaysTrigger").addEventListener("click",()=>document.getElementById("studentDayOptions").classList.toggle("open"));
+ document.getElementById("saveStudentSchedule").addEventListener("click",saveStudentSchedule);
  document.getElementById("studentDaysMenu").addEventListener("click",event=>{
   const choice=event.target.closest("[data-day-choice]");
   if(!choice)return;
