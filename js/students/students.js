@@ -175,9 +175,19 @@ function packageCounts(pkg){
   const done=(Number(pkg.completedCount)||0)+remainingLessons.filter(item=>item.status==="Проведено").length;
   const burned=(pkg.burnedDates?.length?pkg.burnedDates.length:Number(pkg.burnedCount)||0)+remainingLessons.filter(item=>item.status==="Сгорело").length;
   const remaining=Math.max(0,(Number(pkg.size)||0)-done-burned);
-  const recordedTransfers=pkg.transferRecords?.length?pkg.transferRecords.length:Number(pkg.transferredCount)||0;
-  const remainingTransfers=remainingLessons.filter(item=>item.transferCounted===true).length;
-  return {lessons:[],done,burned,used:done+burned,remaining,transferred:recordedTransfers+remainingTransfers};
+  const transferRecords=Array.isArray(pkg.transferRecords)?pkg.transferRecords:[];
+  const recordedTransfers=Math.max(Number(pkg.transferredCount)||0,transferRecords.length);
+  const remainingTransfers=remainingLessons.filter(item=>item.transferCounted===true);
+  const transferRecordDates=new Map();
+  transferRecords.forEach(item=>transferRecordDates.set(item.actualDate,(transferRecordDates.get(item.actualDate)||0)+1));
+  let additionalRemainingTransfers=0;
+  remainingTransfers.forEach(item=>{
+   const date=item.date;
+   const matchingRecords=transferRecordDates.get(date)||0;
+   if(date&&matchingRecords>0)transferRecordDates.set(date,matchingRecords-1);
+   else additionalRemainingTransfers++;
+  });
+  return {lessons:[],done,burned,used:done+burned,remaining,transferred:recordedTransfers+additionalRemainingTransfers};
  }
  const lessons=packageLessons(pkg);
  const done=lessons.filter(item=>item.status==="Проведено").length;
@@ -937,9 +947,9 @@ function updateHistoricalPackage(pkgId,mutate){
  const datesValid=burnedDates.every(validDate)&&transfers.every(item=>validDate(item.originalDate)&&validDate(item.actualDate));
  const uniqueBurned=new Set(burnedDates).size===burnedDates.length;
  const uniqueTransfers=new Set(transfers.map(item=>item.originalDate)).size===transfers.length;
- if(counts.done+counts.burned>Number(pkg.size)||transfers.length>counts.done||!datesValid||!uniqueBurned||!uniqueTransfers){
+ if(counts.done+counts.burned>Number(pkg.size)||counts.transferred>counts.done||!datesValid||!uniqueBurned||!uniqueTransfers){
   Object.assign(pkg,JSON.parse(before));
-  alert(counts.done+counts.burned>Number(pkg.size)?"Проведённые и сгоревшие занятия не могут превышать общее количество занятий.":transfers.length>counts.done?"Количество перенесённых занятий не может превышать количество проведённых: переносы входят в проведённые.":"Проверьте даты: они должны быть заполнены, корректны и не повторяться.");
+  alert(counts.done+counts.burned>Number(pkg.size)?"Проведённые и сгоревшие занятия не могут превышать общее количество занятий.":counts.transferred>counts.done?"Количество перенесённых занятий не может превышать количество проведённых: переносы входят в проведённые.":"Проверьте даты: они должны быть заполнены, корректны и не повторяться.");
   return false;
  }
  if(!saveAppData())return false;
@@ -960,12 +970,11 @@ function bindHistoricalPackageEvents(){
  host.querySelectorAll("[data-hist-add-transfer]").forEach(button=>button.addEventListener("click",()=>{
   const pkg=(currentStudent.packages||[]).find(item=>item.id===button.dataset.histAddTransfer);
   if(!pkg)return;
-  if(!pkg.transferRecords?.length&&Number(pkg.transferredCount)>0){alert("Переносы этого абонемента сохранены общим количеством. Нельзя смешивать количество без дат и отдельные даты.");return}
   const originalDate=promptDate("Укажите первоначальную дату занятия.",formatLocalDate(new Date()));
   if(originalDate===null)return;
   const actualDate=promptDate("Укажите дату фактического проведения.",formatLocalDate(new Date()));
   if(actualDate===null)return;
-  updateHistoricalPackage(button.dataset.histAddTransfer,pkg=>{pkg.transferRecords=pkg.transferRecords||[];pkg.transferredCount=null;pkg.transferRecords.push({originalDate,actualDate});});
+  updateHistoricalPackage(button.dataset.histAddTransfer,pkg=>{pkg.transferRecords=pkg.transferRecords||[];pkg.transferRecords.push({originalDate,actualDate});});
  }));
  host.querySelectorAll("[data-hist-delete-burn]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteBurn,pkg=>{pkg.burnedDates.splice(Number(button.dataset.index),1);})));
  host.querySelectorAll("[data-hist-delete-transfer]").forEach(button=>button.addEventListener("click",()=>updateHistoricalPackage(button.dataset.histDeleteTransfer,pkg=>{pkg.transferRecords.splice(Number(button.dataset.index),1);})));
