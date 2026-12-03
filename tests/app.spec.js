@@ -4482,8 +4482,12 @@ test("рабочие дни управляют колонками доски и 
 
   const boardWidths = await boardDays.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width));
   expect(Math.max(...boardWidths) - Math.min(...boardWidths)).toBeLessThan(2);
-  const boardHostWidth = await page.locator("#boardView").evaluate(element => element.clientWidth);
-  expect(boardWidths.reduce((sum, width) => sum + width, 0)).toBeGreaterThanOrEqual(boardHostWidth - 2);
+  const boardLayout = await page.locator("#boardView").evaluate(element => ({
+    width: element.clientWidth,
+    gap: parseFloat(getComputedStyle(element).columnGap) || 0
+  }));
+  const boardTotalWidth = boardWidths.reduce((sum, width) => sum + width, 0) + boardLayout.gap * (boardWidths.length - 1);
+  expect(boardTotalWidth).toBeGreaterThanOrEqual(boardLayout.width - 2);
 
   await page.locator('[data-view="calendar"]').click();
   await expect(page.locator("#calendarView .time-day-head")).toHaveCount(5);
