@@ -2595,3 +2595,11 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 #activePackageCard .package-transfer-controls{display:flex;flex:1 1 0;max-width:42%;align-items:center;gap:4px;min-width:0}
 #activePackageCard .package-transfer-controls[hidden]{display:none}
 #activePackageCard .package-transfer-controls input[type=date]{flex:1 1 0;min-width:0;width:100%;height:25px;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--text);font:400 10px/1.2 Arial,sans-serif}
+
+/* Selected date in the schedule mini-calendar and time-range settings */
+#homeMiniCalendar .mini-day{width:100%;border:1px solid transparent;border-radius:7px;background:transparent;padding:6px 0;color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+#homeMiniCalendar .mini-day.today{background:var(--soft);color:var(--accent-dark);font-weight:700}
+#homeMiniCalendar .mini-day.selected-date{border:2px solid var(--accent);padding:5px 0}
+.schedule-time-range{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px}
+.schedule-time-range label{display:grid;gap:6px;color:var(--muted);font-size:13px}
+.schedule-time-range input{min-width:145px}
