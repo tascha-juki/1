@@ -1406,7 +1406,7 @@ export function initStudents(openPage){
  });
  document.getElementById("packageScheduleEditor").addEventListener("input",event=>{const row=event.target.closest(".package-schedule-row");if(event.target.matches("[data-package-start]"))updatePackageEndTime(row);invalidatePackagePreview();});
  document.getElementById("packageScheduleEditor").addEventListener("change",invalidatePackagePreview);
- ["newPackageSize","newPackageFirstDate","newPackageDuration","newPackagePrice"].forEach(id=>{
+ ["newPackageSize","newPackageFirstDate","newPackageDuration"].forEach(id=>{
   const field=document.getElementById(id);
   field.addEventListener("input",invalidatePackagePreview);
   field.addEventListener("change",invalidatePackagePreview);
