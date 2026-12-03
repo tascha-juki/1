@@ -1414,11 +1414,14 @@ export function initStudents(openPage){
  document.getElementById("newPackagePrice").addEventListener("input",event=>{
   const input=event.target;
   const caret=input.selectionStart??input.value.length;
-  const digitsBeforeCaret=input.value.slice(0,caret).replace(/\D/g,"").length;
-  const digits=input.value.replace(/\D/g,"");
-  const formatted=digits.replace(/\B(?=(\d{3})+(?!\d))/g," ");
+  const rawValue=input.value;
+  const digitsBeforeCaret=rawValue.slice(0,caret).replace(/\D/g,"").length;
+  const negative=rawValue.trim().startsWith("-");
+  const digits=rawValue.replace(/\D/g,"");
+  const grouped=digits.replace(/\B(?=(\d{3})+(?!\d))/g," ");
+  const formatted=(negative&&digits?"-":"")+grouped;
   input.value=formatted;
-  let nextCaret=0,count=0;
+  let nextCaret=negative?1:0,count=0;
   while(nextCaret<formatted.length&&count<digitsBeforeCaret){
    if(/\d/.test(formatted[nextCaret]))count++;
    nextCaret++;
