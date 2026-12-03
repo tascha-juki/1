@@ -458,6 +458,80 @@ test("перенос из карточки абонемента блокируе
   expect(lesson.status).toBe("Не отмечено");
 });
 
+test("перенос на дату вне обычного расписания не сохраняется", async ({ page }) => {
+  const lessonDate = offsetDate(-1);
+  const invalidTargetDate = offsetDate(5);
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()];
+  const schedule = [{ day, start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-transfer-invalid-day",
+      name: "Проверка даты вне расписания",
+      status: "Активный",
+      days: [day],
+      frequency: 1,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      packages: [{
+        id: "pw-transfer-invalid-day-package",
+        size: 8,
+        status: "Активный",
+        firstLessonDate: lessonDate,
+        baseEndDate: offsetDate(39),
+        endDate: offsetDate(39),
+        schedule
+      }]
+    }],
+    lessons: [{
+      id: "pw-transfer-invalid-day-lesson",
+      studentId: "pw-transfer-invalid-day",
+      packageId: "pw-transfer-invalid-day-package",
+      date: lessonDate,
+      start: "11:00",
+      end: "12:00",
+      originalDate: lessonDate,
+      originalStart: "11:00",
+      originalEnd: "12:00",
+      status: "Не отмечено"
+    }],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-transfer-invalid-day"]').click();
+
+  let warning = "";
+  page.once("dialog", async dialog => {
+    warning = dialog.message();
+    await dialog.accept();
+  });
+  await choosePackageStatus(page, "pw-transfer-invalid-day-lesson", "Перенести на");
+  const dateInput = page.locator('[data-transfer-date-input="pw-transfer-invalid-day-lesson"]');
+  await expect(dateInput).toBeVisible();
+  await dateInput.fill(invalidTargetDate);
+  await page.locator('[data-confirm-package-transfer="pw-transfer-invalid-day-lesson"]').click();
+  expect(warning).toContain("нет подходящей свободной даты");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons[0]).toMatchObject({
+    date: lessonDate,
+    start: "11:00",
+    end: "12:00",
+    status: "Не отмечено"
+  });
+  expect(saved.students[0].packages[0].transferEvents || []).toHaveLength(0);
+});
+
+
 test("отмена снятия паузы не меняет статус, даты и абонемент", async ({ page }) => {
   const today = offsetDate(0);
   const pauseStart = offsetDate(-3);
@@ -2038,10 +2112,12 @@ test("повторный перенос занятия из карточки а�
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
 
   const transferWarnings = [];
-  page.on("dialog", async dialog => { transferWarnings.push(dialog.message()); await dialog.accept(); });
+  page.on("dialog", async dialog => { transferWarnings.push({ type: dialog.type(), message: dialog.message() }); await dialog.accept(); });
   await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", firstTransferDate);
   await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", secondTransferDate);
-  expect(transferWarnings.some(message => message.toLowerCase().includes("лимит переносов"))).toBe(true);
+  expect(transferWarnings).toHaveLength(1);
+  expect(transferWarnings[0].type).toBe("confirm");
+  expect(transferWarnings[0].message.toLowerCase()).toContain("лимит переносов");
   const secondMovedDate = new Date(secondTransferDate + "T00:00:00");
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
