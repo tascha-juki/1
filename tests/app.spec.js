@@ -3836,6 +3836,15 @@ const invalidSavedPackageCases = [
     }
   },
   {
+    name: "periodOnly абонемент без даты начала",
+    package: {
+      id: "period-only-missing-start",
+      historical: true,
+      periodOnly: true,
+      status: "Активный"
+    }
+  },
+  {
     name: "несогласованное количество оставшихся занятий и счётчиков",
     package: {
       id: "inconsistent-remaining-count",
@@ -3936,13 +3945,16 @@ test("исторический periodOnly абонемент загружает�
     id: "period-only-start-date",
     historical: true,
     periodOnly: true,
-    status: "Исторический",
+    status: "Активный",
     firstLessonDate: "2026-01-05"
   };
   const fixture = savedPackageValidationFixture(pkg);
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toHaveCount(0);
+  const normalized = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")).students[0].packages[0]);
+  expect(normalized.status).toBe("Завершён");
+  expect(normalized.endDate).toBe("2026-02-13");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="validation-student"]').click();
   await page.locator("#showPackageHistory").click();
