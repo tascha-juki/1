@@ -175,7 +175,9 @@ function packageCounts(pkg){
   const done=(Number(pkg.completedCount)||0)+remainingLessons.filter(item=>item.status==="Проведено").length;
   const burned=(pkg.burnedDates?.length?pkg.burnedDates.length:Number(pkg.burnedCount)||0)+remainingLessons.filter(item=>item.status==="Сгорело").length;
   const remaining=Math.max(0,(Number(pkg.size)||0)-done-burned);
-  return {lessons:[],done,burned,used:done+burned,remaining,transferred:pkg.transferRecords?.length?pkg.transferRecords.length:Number(pkg.transferredCount)||0};
+  const recordedTransfers=pkg.transferRecords?.length?pkg.transferRecords.length:Number(pkg.transferredCount)||0;
+  const remainingTransfers=remainingLessons.filter(item=>item.transferCounted===true).length;
+  return {lessons:[],done,burned,used:done+burned,remaining,transferred:recordedTransfers+remainingTransfers};
  }
  const lessons=packageLessons(pkg);
  const done=lessons.filter(item=>item.status==="Проведено").length;
@@ -976,7 +978,7 @@ function bindHistoricalPackageEvents(){
   if(!row)return;
   const date=parseDateInput(row.querySelector("[data-hist-remaining-date]").value),start=row.querySelector("[data-hist-remaining-start]").value,end=row.querySelector("[data-hist-remaining-end]").value;
   if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса.");return}
-  updateHistoricalPackage(id,pkg=>{const item=pkg.remainingLessons[index];item.date=date;item.start=start;item.end=end;});
+  updateHistoricalPackage(id,pkg=>{const item=pkg.remainingLessons[index];item.date=date;item.start=start;item.end=end;if(item.status==="Перенести на")item.transferCounted=true;});
  }));
 }
 
