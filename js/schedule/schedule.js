@@ -1,9 +1,10 @@
-import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js?v=20261202-8";
+import {studentRecords,lessonRecords,weekdays,selectedWorkdays,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js?v=20261204-1";
 import {parseDateInput,setDateInput} from "../date-inputs.js";
 import {escapeStudentText} from "../utils.js";
 
 let activeLessonId=null;
 const miniMonths={home:new Date(),student:new Date()};
+let activeScheduleDate=new Date();
 const statusMeta={
  "Не отмечено":{symbol:"·",className:"unmarked"},
  "Проведено":{symbol:"✓",className:"done"},
@@ -31,7 +32,7 @@ function isStudentPausedOnDate(student,date){
 
 function ensureWeekLessons(){
  let changed=false;
- const start=mondayOf(new Date());
+ const start=mondayOf(activeScheduleDate);
  for(let i=0;i<7;i++){
   const date=formatLocalDate(addDays(start,i));
   studentRecords.forEach(student=>{
@@ -91,7 +92,7 @@ function lessonCard(lesson){
 
 function renderBoard(){
  const host=document.getElementById("boardView");
- const start=mondayOf(new Date());
+ const start=mondayOf(activeScheduleDate);
  const visibleDays=weekdays.filter(day=>selectedWorkdays.includes(day));
  host.style.gridTemplateColumns="repeat("+visibleDays.length+",minmax(105px,1fr))";
  host.innerHTML=visibleDays.map(day=>{
@@ -105,33 +106,41 @@ function renderBoard(){
 
 function renderCalendar(){
  const host=document.getElementById("calendarView");
- const start=mondayOf(new Date());
- const hours=Array.from({length:13},(_,i)=>i+10);
+ const start=mondayOf(activeScheduleDate);
  const visibleDays=weekdays.filter(day=>selectedWorkdays.includes(day));
- const headers=visibleDays.map((day,index)=>{
+ const weekDates=visibleDays.map(day=>formatLocalDate(addDays(start,weekdays.indexOf(day))));
+ const weekLessons=lessonRecords.filter(item=>weekDates.includes(item.date));
+ const configuredStart=(appSettings.scheduleStartTime||"10:00").split(":").map(Number);
+ const configuredEnd=(appSettings.scheduleEndTime||"23:00").split(":").map(Number);
+ let gridStart=Math.floor((configuredStart[0]*60+configuredStart[1])/60)*60;
+ let gridEnd=Math.ceil((configuredEnd[0]*60+configuredEnd[1])/60)*60;
+ weekLessons.forEach(lesson=>{
+  const [sh,sm]=lesson.start.split(":").map(Number),[eh,em]=lesson.end.split(":").map(Number);
+  gridStart=Math.min(gridStart,Math.floor((sh*60+sm)/60)*60);
+  gridEnd=Math.max(gridEnd,Math.ceil((eh*60+em)/60)*60);
+ });
+ if(gridEnd<=gridStart)gridEnd=gridStart+60;
+ const hourCount=(gridEnd-gridStart)/60;
+ const hours=Array.from({length:hourCount},(_,i)=>gridStart/60+i);
+ const headers=visibleDays.map(day=>{
   const date=addDays(start,weekdays.indexOf(day));
   return '<div class="time-day-head '+(formatLocalDate(date)===formatLocalDate(new Date())?"is-today":"")+'"><strong>'+day+'</strong><span>'+date.getDate()+'</span></div>';
  }).join("");
- const labels=hours.map(hour=>'<div class="time-label">'+String(hour).padStart(2,"0")+':00</div>').join("");
+ const labels=hours.map(hour=>'<div class="time-label">'+String(hour%24).padStart(2,"0")+':00</div>').join("");
  const columns=visibleDays.map(day=>{
-  const index=weekdays.indexOf(day);
-  const date=formatLocalDate(addDays(start,index));
+  const date=formatLocalDate(addDays(start,weekdays.indexOf(day)));
   const events=lessonRecords.filter(item=>item.date===date&&!isStudentPausedOnDate(studentRecords.find(student=>student.id===item.studentId)||{},date)).map(lesson=>{
    const student=studentRecords.find(item=>item.id===lesson.studentId);
    if(!student)return "";
    const [sh,sm]=lesson.start.split(":").map(Number),[eh,em]=lesson.end.split(":").map(Number);
-   const top=((sh-10)*60+sm),height=Math.max(28,(eh*60+em)-(sh*60+sm));
+   const top=(sh*60+sm)-gridStart,height=Math.max(28,(eh*60+em)-(sh*60+sm));
    const meta=statusMeta[lesson.status]||statusMeta["Не отмечено"];
    return '<div class="calendar-event '+meta.className+(isVacationConflict(lesson)?" vacation-conflict":"")+'" data-open-lesson="'+lesson.id+'" style="top:'+top+'px;height:'+height+'px">'+statusButton(lesson)+'<strong>'+escapeStudentText(student.name)+'</strong><small>'+lesson.start+'–'+lesson.end+'</small></div>';
   }).join("");
-  return '<div class="time-day-column">'+events+'</div>';
+  return '<div class="time-day-column" style="height:'+(hourCount*60)+'px">'+events+'</div>';
  }).join("");
- host.innerHTML='<div class="week-calendar"><div class="time-header" style="grid-template-columns:48px repeat('+visibleDays.length+',minmax(85px,1fr))"><div></div>'+headers+'</div><div class="time-body"><div class="time-labels">'+labels+'</div><div class="time-columns" style="grid-template-columns:repeat('+visibleDays.length+',minmax(85px,1fr))">'+columns+'</div></div></div>';
-}
-
-
-
-function renderMiniCalendars(){
+ host.innerHTML='<div class="week-calendar"><div class="time-header" style="grid-template-columns:48px repeat('+visibleDays.length+',minmax(85px,1fr))"><div></div>'+headers+'</div><div class="time-body"><div class="time-labels" style="grid-template-rows:repeat('+hourCount+',60px)">'+labels+'</div><div class="time-columns" style="grid-template-columns:repeat('+visibleDays.length+',minmax(85px,1fr))">'+columns+'</div></div></div>';
+}function renderMiniCalendars(){
  const now=new Date();
  ["home","student"].forEach(prefix=>{
   const monthDate=miniMonths[prefix]||now;
@@ -146,14 +155,17 @@ function renderMiniCalendars(){
   const labels=weekdays.map(day=>"<span>"+day+"</span>").join("");
   const blanks=Array.from({length:offset},()=>"<span></span>").join("");
   const dates=Array.from({length:count},(_,index)=>{
-   const day=index+1;
-   const isToday=year===now.getFullYear()&&month===now.getMonth()&&day===now.getDate();
+   const day=index+1,date=new Date(year,month,day),iso=formatLocalDate(date);
+   const isToday=iso===formatLocalDate(now);
+   if(prefix==="home"){
+    const isSelected=iso===formatLocalDate(activeScheduleDate);
+    return '<button type="button" class="mini-day '+(isToday?"today ":"")+(isSelected?"selected-date":"")+'" data-select-schedule-date="'+iso+'" aria-pressed="'+isSelected+'">'+day+'</button>';
+   }
    return '<span class="'+(isToday?"today":"")+'">'+day+"</span>";
   }).join("");
   host.innerHTML=labels+blanks+dates;
  });
-}
-function renderStudentHistory(){
+}function renderStudentHistory(){
  const host=document.getElementById("historyTab");
  const studentId=document.getElementById("student-card").dataset.studentId;
  if(!host||!studentId)return;
@@ -253,6 +265,15 @@ export function initSchedule(){
   miniMonths[prefix]=new Date(current.getFullYear(),current.getMonth()+direction,1);
   renderMiniCalendars();
  }));
+ document.getElementById("homeMiniCalendar").addEventListener("click",event=>{
+  const button=event.target.closest("[data-select-schedule-date]");
+  if(!button)return;
+  const date=parseLocalDate(button.dataset.selectScheduleDate);
+  if(!date)return;
+  activeScheduleDate=date;
+  miniMonths.home=new Date(date.getFullYear(),date.getMonth(),1);
+  renderSchedule();
+ });
  document.addEventListener("open-student-lesson",event=>openLesson(event.detail.id));
  document.getElementById("closeLessonModal").addEventListener("click",closeLesson);
  document.getElementById("lessonModal").addEventListener("click",event=>{if(event.target.id==="lessonModal")closeLesson()});
