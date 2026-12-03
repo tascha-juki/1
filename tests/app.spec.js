@@ -3955,6 +3955,95 @@ test("исторический абонемент учитывает занят�
   expect(saved.students[0].packages[0].remainingLessons).toHaveLength(5);
 });
 
+test("исторические переносы не дублируются, старый счётчик сохраняется, а новые переносы добавляются", async ({ page }) => {
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-historical-transfer-accounting",
+      name: "Проверка учёта исторических переносов",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      packages: [{
+        id: "pw-historical-transfer-accounting-package",
+        historical: true,
+        status: "Исторический",
+        firstLessonDate: "2025-01-01",
+        endDate: "2025-02-10",
+        size: 8,
+        price: 8000,
+        completedCount: 4,
+        burnedCount: 0,
+        transferredCount: 3,
+        burnedDates: [],
+        transferRecords: [
+          { originalDate: "2025-01-08", actualDate: "2025-01-15" }
+        ],
+        remainingLessons: [
+          { id: "pw-historical-transfer-duplicate", status: "Проведено", date: "2025-01-15", start: "11:00", end: "12:00", transferCounted: true },
+          { id: "pw-historical-transfer-left-1", status: "Осталось" },
+          { id: "pw-historical-transfer-left-2", status: "Осталось" },
+          { id: "pw-historical-transfer-left-3", status: "Осталось" }
+        ]
+      }]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  let promptCount = 0;
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt") {
+      promptCount += 1;
+      await dialog.accept(promptCount === 1 ? "20.01.2025" : "22.01.2025");
+    } else {
+      await dialog.accept();
+    }
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-historical-transfer-accounting"]').click();
+  await page.locator("#showPackageHistory").click();
+
+  const history = page.locator("#packageHistoryList");
+  await expect(history).toContainText("Переносов: 3");
+
+  await history.locator("summary").click();
+  await history.locator('[data-hist-remaining-status]').first().selectOption("Сгорело");
+  await expect(history).toContainText("Переносов: 3");
+
+  await history.locator('[data-hist-add-transfer="pw-historical-transfer-accounting-package"]').click();
+  expect(promptCount).toBe(2);
+  await expect(history).toContainText("Переносов: 4");
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let pkg = saved.students[0].packages[0];
+  expect(pkg.transferredCount).toBe(3);
+  expect(pkg.transferRecords).toHaveLength(2);
+  expect(pkg.transferRecords[1]).toMatchObject({
+    originalDate: "2025-01-20",
+    actualDate: "2025-01-22",
+    additional: true
+  });
+  expect(pkg.remainingLessons[0].transferCounted).toBe(true);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-historical-transfer-accounting"]').click();
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 4");
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students[0].packages[0];
+  expect(pkg.transferredCount).toBe(3);
+  expect(pkg.transferRecords).toHaveLength(2);
+});
+
 test("исторический periodOnly абонемент загружается с обязательной датой начала без обязательной даты окончания", async ({ page }) => {
   const pkg = {
     id: "period-only-start-date",
