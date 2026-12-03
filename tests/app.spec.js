@@ -3995,7 +3995,7 @@ test("исторические переносы не дублируются, с�
     packageOptions: [8, 12]
   };
 
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.addInitScript(data => { if (!localStorage.getItem("teacherCabinetDataV1")) localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)); }, fixture);
   let promptCount = 0;
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt") {
