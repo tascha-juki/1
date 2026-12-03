@@ -2970,6 +2970,7 @@ test("перенос занятия в карточке абонемента с�
   while (!schedule.some(item => item.day === ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][last.getDay()])) last.setDate(last.getDate() + 1);
   expectedDates.push(localDate(last));
   expect(moved.map(item => item.date)).toEqual(expectedDates);
+  expect(new Set(moved.map(item => item.date)).size).toBe(moved.length);
   expect(moved.map(item => item.status)).toEqual([
     "Перенесено",
     ...Array(moved.length - 1).fill("Не отмечено")
@@ -3628,4 +3629,136 @@ test("проведённые и сгоревшие занятия не сдви�
   expect(byId[lessons[1].id]).toMatchObject({ date: dates[1], status: "Проведено" });
   expect(byId[lessons[2].id]).toMatchObject({ date: dates[2], status: "Сгорело" });
   expect(byId[lessons[3].id]).toMatchObject({ date: nextDateForSchedule(targetDate, schedule), status: "Не отмечено" });
+});
+
+
+test("перенос непосредственно на дату отпуска преподавателя не сохраняется", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const targetDate = nextDateForSchedule(firstDate, schedule);
+  const packageId = "pw-direct-vacation-transfer-package";
+  const lesson = {
+    id: "pw-direct-vacation-transfer-lesson",
+    studentId: "pw-direct-vacation-transfer",
+    packageId,
+    date: firstDate,
+    start: "11:00",
+    end: "12:00",
+    originalDate: firstDate,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  };
+  const fixture = cascadeFixture({
+    studentId: "pw-direct-vacation-transfer",
+    packageId,
+    firstDate,
+    endDate: offsetDate(45),
+    schedule,
+    lessons: [lesson],
+    vacations: [{ from: targetDate, to: targetDate }]
+  });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-direct-vacation-transfer"]').click();
+
+  let warning = "";
+  page.once("dialog", async dialog => { warning = dialog.message(); await dialog.accept(); });
+  await confirmPackageTransfer(page, lesson.id, targetDate);
+  expect(warning).toContain("нет подходящей свободной даты");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons[0]).toMatchObject({ date: firstDate, status: "Не отмечено" });
+  expect(saved.students[0].packages[0].transferEvents || []).toHaveLength(0);
+});
+
+test("перенос не изменяет другое занятие другого абонемента того же ученика", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const dates = scheduledDatesFrom(firstDate, schedule, 6);
+  const studentId = "pw-other-package-cascade";
+  const packageId = "pw-other-package-cascade-main";
+  const otherPackageId = "pw-other-package-cascade-other";
+  const mainLessons = dates.slice(0, 3).map((date, index) => ({
+    id: "pw-other-package-main-" + (index + 1),
+    studentId,
+    packageId,
+    date,
+    start: "11:00",
+    end: "12:00",
+    originalDate: date,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  }));
+  const otherLesson = {
+    id: "pw-other-package-fixed-lesson",
+    studentId,
+    packageId: otherPackageId,
+    date: dates[2],
+    start: "11:00",
+    end: "12:00",
+    originalDate: dates[2],
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  };
+  const fixture = {
+    version: 1,
+    students: [{
+      id: studentId,
+      name: "Другой абонемент того же ученика",
+      status: "Активный",
+      days: ["Пн", "Чт"],
+      frequency: 2,
+      packageSize: 8,
+      schedule,
+      scheduleStartDate: firstDate,
+      scheduleVersions: [{ from: firstDate, schedule }],
+      packages: [
+        {
+          id: packageId,
+          number: 1,
+          size: 8,
+          status: "Активный",
+          firstLessonDate: firstDate,
+          baseEndDate: offsetDate(60),
+          endDate: offsetDate(60),
+          schedule
+        },
+        {
+          id: otherPackageId,
+          number: 2,
+          size: 8,
+          status: "Завершён",
+          firstLessonDate: firstDate,
+          baseEndDate: offsetDate(60),
+          endDate: offsetDate(60),
+          schedule
+        }
+      ]
+    }],
+    lessons: [...mainLessons, otherLesson],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="' + studentId + '"]').click();
+  await confirmPackageTransfer(page, mainLessons[0].id, dates[1]);
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const mainSaved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const otherSaved = saved.lessons.find(item => item.id === otherLesson.id);
+  expect(mainSaved.map(item => item.date)).toEqual([dates[1], dates[3], dates[4]]);
+  expect(new Set(mainSaved.map(item => item.date)).size).toBe(mainSaved.length);
+  expect(otherSaved).toMatchObject({ date: dates[2], status: "Не отмечено" });
 });
