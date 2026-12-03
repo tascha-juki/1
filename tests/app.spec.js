@@ -3357,3 +3357,275 @@ test("перенос одного урока не записывает пере�
   expect(lesson2.transferEventId).toBeTruthy();
   expect(lesson1.transferEventId).not.toBe(lesson2.transferEventId);
 });
+
+
+function scheduledDatesFrom(firstDate, schedule, count) {
+  const dates = [];
+  const cursor = new Date(firstDate + "T00:00:00");
+  while (dates.length < count) {
+    const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][cursor.getDay()];
+    if (schedule.some(item => item.day === day)) dates.push(localDate(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return dates;
+}
+
+function cascadeFixture({ studentId, packageId, firstDate, endDate, schedule, lessons, status = "Активный", pauseStartDate = "", pausePeriods = [], vacations = [] }) {
+  return {
+    version: 1,
+    students: [{
+      id: studentId,
+      name: "Проверка последовательного переноса",
+      status,
+      days: status === "На паузе" ? [] : schedule.map(item => item.day),
+      frequency: status === "На паузе" ? 0 : schedule.length,
+      packageSize: 8,
+      schedule: status === "На паузе" ? [] : schedule,
+      scheduleStartDate: firstDate,
+      scheduleVersions: [{ from: firstDate, schedule: status === "На паузе" ? [] : schedule }],
+      pauseStartDate,
+      pausePeriods,
+      packages: [{
+        id: packageId,
+        number: 1,
+        size: 8,
+        status: "Активный",
+        firstLessonDate: firstDate,
+        baseEndDate: endDate,
+        endDate,
+        schedule
+      }]
+    }],
+    lessons,
+    vacations,
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+}
+
+test("перенос на дату внутри действующей паузы не сохраняется", async ({ page }) => {
+  const firstDate = nextMonday();
+  const targetDate = nextDateForSchedule(firstDate, [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ]);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const packageId = "pw-active-pause-package";
+  const lesson = {
+    id: "pw-active-pause-lesson",
+    studentId: "pw-active-pause",
+    packageId,
+    date: firstDate,
+    start: "11:00",
+    end: "12:00",
+    originalDate: firstDate,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  };
+  const fixture = cascadeFixture({
+    studentId: "pw-active-pause",
+    packageId,
+    firstDate,
+    endDate: offsetDate(45),
+    schedule,
+    lessons: [lesson],
+    status: "На паузе",
+    pauseStartDate: firstDate
+  });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-active-pause"]').click();
+
+  let warning = "";
+  page.once("dialog", async dialog => { warning = dialog.message(); await dialog.accept(); });
+  await confirmPackageTransfer(page, lesson.id, targetDate);
+  expect(warning).toContain("нет подходящей свободной даты");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons[0]).toMatchObject({ date: firstDate, status: "Не отмечено" });
+  expect(saved.students[0].packages[0].transferEvents || []).toHaveLength(0);
+});
+
+test("последующие занятия при переносе пропускают завершённый период паузы", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const dates = scheduledDatesFrom(firstDate, schedule, 7);
+  const packageId = "pw-pause-cascade-package";
+  const lessons = dates.slice(0, 4).map((date, index) => ({
+    id: "pw-pause-cascade-" + (index + 1),
+    studentId: "pw-pause-cascade",
+    packageId,
+    date,
+    start: "11:00",
+    end: "12:00",
+    originalDate: date,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  }));
+  const pauseFrom = dates[2];
+  const pauseTo = dates[3];
+  const fixture = cascadeFixture({
+    studentId: "pw-pause-cascade",
+    packageId,
+    firstDate,
+    endDate: offsetDate(60),
+    schedule,
+    lessons,
+    pausePeriods: [{ from: pauseFrom, to: pauseTo }]
+  });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-cascade"]').click();
+  await confirmPackageTransfer(page, lessons[0].id, dates[1]);
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const firstAfterPause = nextDateForSchedule(pauseTo, schedule);
+  expect(moved.map(item => item.date)).toEqual([dates[1], firstAfterPause, nextDateForSchedule(firstAfterPause, schedule), nextDateForSchedule(nextDateForSchedule(firstAfterPause, schedule), schedule)]);
+  expect(moved.every(item => !(item.date >= pauseFrom && item.date <= pauseTo))).toBe(true);
+});
+
+test("последующие занятия при переносе пропускают отпуск преподавателя", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const dates = scheduledDatesFrom(firstDate, schedule, 7);
+  const packageId = "pw-vacation-cascade-package";
+  const lessons = dates.slice(0, 4).map((date, index) => ({
+    id: "pw-vacation-cascade-" + (index + 1),
+    studentId: "pw-vacation-cascade",
+    packageId,
+    date,
+    start: "11:00",
+    end: "12:00",
+    originalDate: date,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  }));
+  const vacationFrom = dates[2];
+  const vacationTo = dates[3];
+  const fixture = cascadeFixture({
+    studentId: "pw-vacation-cascade",
+    packageId,
+    firstDate,
+    endDate: offsetDate(60),
+    schedule,
+    lessons,
+    vacations: [{ from: vacationFrom, to: vacationTo }]
+  });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-vacation-cascade"]').click();
+  await confirmPackageTransfer(page, lessons[0].id, dates[1]);
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const firstAfterVacation = nextDateForSchedule(vacationTo, schedule);
+  expect(moved.map(item => item.date)).toEqual([dates[1], firstAfterVacation, nextDateForSchedule(firstAfterVacation, schedule), nextDateForSchedule(nextDateForSchedule(firstAfterVacation, schedule), schedule)]);
+  expect(moved.every(item => !(item.date >= vacationFrom && item.date <= vacationTo))).toBe(true);
+});
+
+test("если до конца абонемента не хватает дат, весь перенос отменяется без частичного сохранения", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const dates = scheduledDatesFrom(firstDate, schedule, 4);
+  const packageId = "pw-atomic-transfer-package";
+  const lessons = dates.slice(0, 3).map((date, index) => ({
+    id: "pw-atomic-transfer-" + (index + 1),
+    studentId: "pw-atomic-transfer",
+    packageId,
+    date,
+    start: "11:00",
+    end: "12:00",
+    originalDate: date,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: "Не отмечено"
+  }));
+  const fixture = cascadeFixture({
+    studentId: "pw-atomic-transfer",
+    packageId,
+    firstDate,
+    endDate: dates[2],
+    schedule,
+    lessons
+  });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-atomic-transfer"]').click();
+
+  let warning = "";
+  page.once("dialog", async dialog => { warning = dialog.message(); await dialog.accept(); });
+  await confirmPackageTransfer(page, lessons[0].id, dates[1]);
+  expect(warning).toContain("нет подходящей свободной даты");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons).toEqual(lessons);
+  expect(saved.students[0].packages[0].transferEvents || []).toHaveLength(0);
+  await page.reload();
+  const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(reloaded.lessons).toEqual(lessons);
+  expect(reloaded.students[0].packages[0].transferEvents || []).toHaveLength(0);
+});
+
+test("проведённые и сгоревшие занятия не сдвигаются вместе с незавершёнными", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const dates = scheduledDatesFrom(firstDate, schedule, 7);
+  const packageId = "pw-fixed-status-cascade-package";
+  const statuses = ["Не отмечено", "Проведено", "Сгорело", "Не отмечено"];
+  const lessons = dates.slice(0, 4).map((date, index) => ({
+    id: "pw-fixed-status-cascade-" + (index + 1),
+    studentId: "pw-fixed-status-cascade",
+    packageId,
+    date,
+    start: "11:00",
+    end: "12:00",
+    originalDate: date,
+    originalStart: "11:00",
+    originalEnd: "12:00",
+    status: statuses[index]
+  }));
+  const targetDate = dates[5];
+  const fixture = cascadeFixture({
+    studentId: "pw-fixed-status-cascade",
+    packageId,
+    firstDate,
+    endDate: offsetDate(60),
+    schedule,
+    lessons
+  });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-fixed-status-cascade"]').click();
+  await confirmPackageTransfer(page, lessons[0].id, targetDate);
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const byId = Object.fromEntries(saved.lessons.map(item => [item.id, item]));
+  expect(byId[lessons[0].id]).toMatchObject({ date: targetDate, status: "Перенесено" });
+  expect(byId[lessons[1].id]).toMatchObject({ date: dates[1], status: "Проведено" });
+  expect(byId[lessons[2].id]).toMatchObject({ date: dates[2], status: "Сгорело" });
+  expect(byId[lessons[3].id]).toMatchObject({ date: nextDateForSchedule(targetDate, schedule), status: "Не отмечено" });
+});
