@@ -2549,13 +2549,8 @@ test("настройки откатываются, если браузер не 
     await dialog.accept();
   });
 
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), valeriaFixture());
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), valeriaFixture({ packageOptions: [8, 12, 16] }));
   await page.goto("/");
-  await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem("teacherCabinetDataV1"));
-    saved.packageOptions = [8, 12, 16];
-    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(saved));
-  });
   await page.reload();
   await page.locator('[data-page="settings"]').click();
 
