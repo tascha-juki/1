@@ -4932,8 +4932,7 @@ test("первое занятие legacy-абонемента определяе
   await page.goto("/");
   await page.locator('[data-page="students"]').click();
   await page.locator('[data-student-id="pw-legacy-date-order"]').click();
-  await expect(page.locator("#activePackageCard")).toContainText("15.11.2026");
-  await expect(page.locator("#activePackageCard")).not.toContainText("02.12.2026");
+  await expect(page.locator("#activePackageCard .active-package-subtitle")).toHaveText("15.11.2026 — 24.12.2026");
 });
 
 test("после паузы нельзя восстановить расписание с датой первого занятия в прошлом", async ({ page }) => {
