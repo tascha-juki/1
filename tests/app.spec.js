@@ -4,11 +4,20 @@ function localDate(value) {
   const year = value.getFullYear();
   const month = String(value.getMonth() + 1).padStart(2, "0");
   const day = String(value.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return `${day}.${month}.${year}`;
 }
 
-function displayDate(isoDate) {
-  return isoDate.split("-").reverse().join(".");
+function displayDate(dateValue) {
+  return dateValue;
+}
+
+function parseDateValue(value) {
+  const [day, month, year] = value.split(".").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function compareDateValues(a, b) {
+  return parseDateValue(a).getTime() - parseDateValue(b).getTime();
 }
 
 function valeriaFixture({ packages = [], lessons = [], packageOptions = [8, 12] } = {}) {
@@ -21,8 +30,8 @@ function valeriaFixture({ packages = [], lessons = [], packageOptions = [8, 12] 
     students: [{
       id: "valeria", name: "Валерия", status: "Активный",
       days: ["Пн", "Чт"], frequency: 2, packageSize: 8,
-      schedule, scheduleStartDate: "2026-11-09", historyStartDate: "2026-11-09",
-      scheduleVersions: [{ from: "2026-11-09", schedule }], packages
+      schedule, scheduleStartDate: "09.11.2026", historyStartDate: "09.11.2026",
+      scheduleVersions: [{ from: "09.11.2026", schedule }], packages
     }],
     lessons, vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
     packageOptions, account: { firstName: "Имя", lastName: "Фамилия", avatarEmoji: "Ф", photoDataUrl: "" },
@@ -51,7 +60,7 @@ async function confirmPackageTransfer(page, lessonId, targetDate) {
 }
 
 function nextDateForSchedule(afterDate, schedule) {
-  const date = new Date(afterDate + "T00:00:00");
+  const date = parseDateValue(afterDate);
   for (let i = 0; i < 60; i++) {
     date.setDate(date.getDate() + 1);
     const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][date.getDay()];
@@ -104,14 +113,14 @@ test("первое открытие загружает актуальные ст
     { day: "Чт", start: "11:00", end: "12:00" }
   ];
   const expectedDates = [
-    ["2026-11-09", "2026-11-09", "Проведено"],
-    ["2026-11-12", "2026-11-12", "Проведено"],
-    ["2026-11-16", "2026-11-16", "Проведено"],
-    ["2026-11-19", "2026-11-19", "Проведено"],
-    ["2026-11-23", "2026-11-23", "Проведено"],
-    ["2026-11-30", "2026-11-26", "Проведено"],
-    ["2026-12-03", "2026-12-03", "Проведено"],
-    ["2026-12-07", "2026-12-07", "Не отмечено"]
+    ["09.11.2026", "09.11.2026", "Проведено"],
+    ["12.11.2026", "12.11.2026", "Проведено"],
+    ["16.11.2026", "16.11.2026", "Проведено"],
+    ["19.11.2026", "19.11.2026", "Проведено"],
+    ["23.11.2026", "23.11.2026", "Проведено"],
+    ["30.11.2026", "26.11.2026", "Проведено"],
+    ["03.12.2026", "03.12.2026", "Проведено"],
+    ["07.12.2026", "07.12.2026", "Не отмечено"]
   ];
 
   const firstLoad = await readInitialData();
@@ -123,28 +132,28 @@ test("первое открытие загружает актуальные ст
     frequency: 2,
     packageSize: 8,
     schedule: expectedSchedule,
-    scheduleStartDate: "2026-11-09",
-    historyStartDate: "2026-11-09"
+    scheduleStartDate: "09.11.2026",
+    historyStartDate: "09.11.2026"
   });
   expect(firstLoad.student.packages).toHaveLength(1);
   expect(firstLoad.student.packages[0]).toMatchObject({
     id: "valeria-package-2026-11",
     size: 8,
     status: "Активный",
-    firstLessonDate: "2026-11-09",
-    baseEndDate: "2026-12-18",
-    endDate: "2026-12-18"
+    firstLessonDate: "09.11.2026",
+    baseEndDate: "18.12.2026",
+    endDate: "18.12.2026"
   });
   expect(firstLoad.student.packages[0].transferEvents).toEqual([{
     id: "valeria-transfer-2026-11-26",
     lessonId: "valeria-lesson-2026-11-30",
-    createdAt: "2026-11-30",
+    createdAt: "30.11.2026",
     affectedLessonIds: ["valeria-lesson-2026-11-30"]
   }]);
   expect(firstLoad.lessons).toHaveLength(8);
   expect(firstLoad.lessons.map(item => [item.date, item.originalDate, item.status])).toEqual(expectedDates);
   expect(firstLoad.lessons.every(item => item.packageId === "valeria-package-2026-11")).toBe(true);
-  expect(firstLoad.lessons.find(item => item.date === "2026-11-30").transferEventId).toBe("valeria-transfer-2026-11-26");
+  expect(firstLoad.lessons.find(item => item.date === "30.11.2026").transferEventId).toBe("valeria-transfer-2026-11-26");
 
   await page.getByRole("button", { name: "Ученики" }).click();
   await expect(page.locator('[data-student-id="valeria"]')).toContainText("Валерия");
@@ -477,9 +486,9 @@ test("перенос из карточки абонемента блокируе
   const today = offsetDate(0);
   const lessonDate = offsetDate(-1);
   const targetDate = offsetDate(6);
-  const targetDay = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(targetDate + "T00:00:00").getDay()];
+  const targetDay = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(targetDate).getDay()];
   const firstSchedule = [
-    { day: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()], start: "11:00", end: "12:00" }
+    { day: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(lessonDate).getDay()], start: "11:00", end: "12:00" }
   ];
   const otherSchedule = [{ day: targetDay, start: "11:00", end: "12:00" }];
   const fixture = {
@@ -570,7 +579,7 @@ test("перенос из карточки абонемента блокируе
 test("перенос на дату вне обычного расписания не сохраняется", async ({ page }) => {
   const lessonDate = offsetDate(-1);
   const invalidTargetDate = offsetDate(5);
-  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()];
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(lessonDate).getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
     version: 1,
@@ -825,7 +834,7 @@ test("совпадающие дни отпуска преподавателя и
 
 test("изменение статуса занятия в абонементе синхронизируется с расписанием и остатком", async ({ page }) => {
   const today = offsetDate(0);
-  const mondayOffset = -((new Date(today + "T00:00:00").getDay() + 6) % 7);
+  const mondayOffset = -((parseDateValue(today).getDay() + 6) % 7);
   const lessonDate = offsetDate(mondayOffset);
   const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }];
   const fixture = {
@@ -879,9 +888,9 @@ test("исторический абонемент сохраняет ручны�
       frequency: 1,
       packageSize: 8,
       schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
-      scheduleStartDate: "2030-01-01",
-      historyStartDate: "2030-01-01",
-      scheduleVersions: [{ from: "2030-01-01", schedule: [{ day: "Пн", start: "11:00", end: "12:00" }] }],
+      scheduleStartDate: "01.01.2030",
+      historyStartDate: "01.01.2030",
+      scheduleVersions: [{ from: "01.01.2030", schedule: [{ day: "Пн", start: "11:00", end: "12:00" }] }],
       packages: []
     }],
     lessons: [],
@@ -922,12 +931,12 @@ test("исторический абонемент сохраняет ручны�
   let pkg = student.packages[0];
   expect(pkg.status).toBe("Исторический");
   expect(pkg.historical).toBe(true);
-  expect(pkg.firstLessonDate).toBe("2025-01-06");
-  expect(pkg.endDate).toBe("2025-02-01");
+  expect(pkg.firstLessonDate).toBe("06.01.2025");
+  expect(pkg.endDate).toBe("01.02.2025");
   expect(pkg.price).toBe(8000);
   expect(pkg.completedCount).toBe(4);
-  expect(pkg.burnedDates).toEqual(["2025-01-10"]);
-  expect(pkg.transferRecords).toEqual([{ originalDate: "2025-01-13", actualDate: "2025-01-15" }]);
+  expect(pkg.burnedDates).toEqual(["10.01.2025"]);
+  expect(pkg.transferRecords).toEqual([{ originalDate: "13.01.2025", actualDate: "15.01.2025" }]);
   expect(pkg.transferredCount).toBeNull();
   expect(pkg.remainingLessons).toHaveLength(3);
   expect(saved.lessons).toHaveLength(0);
@@ -949,7 +958,7 @@ test("исторический абонемент сохраняет ручны�
 
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   pkg = saved.students[0].packages[0];
-  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Перенести на", date: "2025-02-03", start: "13:00", end: "14:00", transferCounted: true });
+  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Перенести на", date: "03.02.2025", start: "13:00", end: "14:00", transferCounted: true });
   expect(pkg.remainingLessons).toHaveLength(3);
   await expect(page.locator("#packageHistoryList")).toContainText("Переносов: 2");
 
@@ -972,7 +981,7 @@ test("исторический абонемент сохраняет ручны�
   await burnedDateInput.fill("11.01.2025");
   await burnedDateInput.press("Tab");
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  expect(saved.students[0].packages[0].burnedDates).toEqual(["2025-01-11"]);
+  expect(saved.students[0].packages[0].burnedDates).toEqual(["11.01.2025"]);
 
   await page.locator("#packageHistoryList summary").click();
   await page.locator("#packageHistoryList [data-hist-delete-burn]").click();
@@ -986,10 +995,10 @@ test("исторический абонемент сохраняет ручны�
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   pkg = saved.students[0].packages[0];
   expect(pkg.historical).toBe(true);
-  expect(pkg.transferRecords).toEqual([{ originalDate: "2025-01-13", actualDate: "2025-01-15" }]);
+  expect(pkg.transferRecords).toEqual([{ originalDate: "13.01.2025", actualDate: "15.01.2025" }]);
   expect(pkg.burnedDates).toEqual([]);
   expect(pkg.remainingLessons).toHaveLength(4);
-  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Проведено", date: "2025-02-04", start: "13:00", end: "14:00", transferCounted: true });
+  expect(pkg.remainingLessons[0]).toMatchObject({ status: "Проведено", date: "04.02.2025", start: "13:00", end: "14:00", transferCounted: true });
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-historical"]').click();
   await page.locator("#showPackageHistory").click();
@@ -1012,8 +1021,8 @@ test("исторический абонемент не позволяет доб
         id: "pw-historical-transfer-limit-package",
         historical: true,
         status: "Исторический",
-        firstLessonDate: "2025-01-06",
-        endDate: "2025-02-01",
+        firstLessonDate: "06.01.2025",
+        endDate: "01.02.2025",
         size: 2,
         price: 2000,
         completedCount: 0,
@@ -1078,7 +1087,7 @@ test("исторический абонемент нельзя сохранит�
       frequency: 1,
       packageSize: 8,
       schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
-      scheduleStartDate: "2025-01-01",
+      scheduleStartDate: "01.01.2025",
       scheduleVersions: [],
       packages: []
     }],
@@ -1351,7 +1360,7 @@ test("повреждённая версия расписания внутри у
       frequency: 1,
       packageSize: 8,
       schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
-      scheduleVersions: [{ from: "2025-01-06", schedule: [{ day: "Пн", start: "не время", end: "12:00" }] }],
+      scheduleVersions: [{ from: "06.01.2025", schedule: [{ day: "Пн", start: "не время", end: "12:00" }] }],
       packages: []
     }],
     lessons: [],
@@ -1570,9 +1579,9 @@ test("занятие без обязательного времени выявл
     lessons: [{
       id: "broken-lesson",
       studentId: "valeria",
-      date: "2025-01-06",
+      date: "06.01.2025",
       end: "12:00",
-      originalDate: "2025-01-06",
+      originalDate: "06.01.2025",
       originalStart: "11:00",
       originalEnd: "12:00",
       status: "Не отмечено"
@@ -1613,7 +1622,7 @@ test("повреждённая структура исторического а�
         size: 8,
         completedCount: 2,
         burnedDates: [],
-        transferRecords: [{ originalDate: "2025-01-06", actualDate: "не дата" }],
+        transferRecords: [{ originalDate: "06.01.2025", actualDate: "не дата" }],
         remainingLessons: []
       }]
     }],
@@ -1694,8 +1703,8 @@ test("повторяющиеся дни расписания, нарушенны
         packageSize: 8,
         schedule: validSchedule,
         scheduleVersions: [
-          { from: "2026-02-02", schedule: validSchedule },
-          { from: "2026-01-05", schedule: validSchedule }
+          { from: "02.02.2026", schedule: validSchedule },
+          { from: "05.01.2026", schedule: validSchedule }
         ]
       },
       lessons: []
@@ -1713,7 +1722,7 @@ test("повторяющиеся дни расписания, нарушенны
       lessons: [{
         id: "invalid-lesson-status",
         studentId: "unknown-lesson-status",
-        date: "2026-02-02",
+        date: "02.02.2026",
         start: "11:00",
         end: "12:00",
         status: "Отменено"
@@ -1761,8 +1770,8 @@ test("повторяющиеся идентификаторы учеников, 
     },
     {
       students: [{ ...baseStudent }], lessons: [
-        { id: "same-lesson", studentId: baseStudent.id, date: "2026-02-02", start: "11:00", end: "12:00" },
-        { id: "same-lesson", studentId: baseStudent.id, date: "2026-02-09", start: "11:00", end: "12:00" }
+        { id: "same-lesson", studentId: baseStudent.id, date: "02.02.2026", start: "11:00", end: "12:00" },
+        { id: "same-lesson", studentId: baseStudent.id, date: "09.02.2026", start: "11:00", end: "12:00" }
       ], expected: "повторяющиеся идентификаторы"
     }
   ];
@@ -1792,8 +1801,8 @@ test("ссылки занятий на учеников и абонементы 
   });
   const lesson = (studentId, packageId) => ({
     id: "lesson-link-check", studentId, ...(packageId ? { packageId } : {}),
-    date: "2026-02-02", start: "11:00", end: "12:00",
-    originalDate: "2026-02-02", originalStart: "11:00", originalEnd: "12:00",
+    date: "02.02.2026", start: "11:00", end: "12:00",
+    originalDate: "02.02.2026", originalStart: "11:00", originalEnd: "12:00",
     status: "Не отмечено"
   });
   const regularPackage = id => ({ id, status: "Активный", size: 8 });
@@ -1855,9 +1864,9 @@ test("ссылки занятий на учеников и абонементы 
 
 test("некорректные даты начала расписания, истории и паузы выявляются до загрузки", async ({ page }) => {
   const cases = [
-    { scheduleStartDate: "2026-02-30" },
+    { scheduleStartDate: "30.02.2026" },
     { historyStartDate: "вчера" },
-    { pauseStartDate: "2026-13-01" }
+    { pauseStartDate: "01.13.2026" }
   ];
   for (const [index, fields] of cases.entries()) {
     const target = index === 0 ? page : await page.context().newPage();
@@ -1913,10 +1922,10 @@ test("некорректный исходный интервал перенес�
       lessons: [{
         id: "invalid-original-time-" + index,
         studentId: baseStudent.id,
-        date: "2026-02-02",
+        date: "02.02.2026",
         start: "13:00",
         end: "14:00",
-        originalDate: "2026-02-02",
+        originalDate: "02.02.2026",
         ...fields,
         status: "Перенесено"
       }],
@@ -1948,8 +1957,8 @@ test("периоды паузы должны быть сохранены в хр
       schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
       packages: [],
       pausePeriods: [
-        { from: "2026-03-10", to: "2026-03-12" },
-        { from: "2026-02-10", to: "2026-02-12" }
+        { from: "10.03.2026", to: "12.03.2026" },
+        { from: "10.02.2026", to: "12.02.2026" }
       ]
     }],
     lessons: [],
@@ -2184,7 +2193,7 @@ test("повторный перенос занятия из карточки а�
   const originalDate = offsetDate(-1);
   const firstTransferDate = offsetDate(6);
   const secondTransferDate = offsetDate(13);
-  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(originalDate + "T00:00:00").getDay()];
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(originalDate).getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
     version: 1,
@@ -2267,7 +2276,7 @@ test("повторный перенос занятия из карточки а�
   expect(acceptedWarning?.type).toBe("confirm");
   expect(acceptedWarning?.message.toLowerCase()).toContain("лимит переносов");
   expect(transferWarnings).toHaveLength(0);
-  const secondMovedDate = new Date(secondTransferDate + "T00:00:00");
+  const secondMovedDate = parseDateValue(secondTransferDate);
 
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
@@ -2312,7 +2321,7 @@ test("повторный перенос занятия из карточки а�
   await page.locator('[data-student-id="pw-repeat-transfer"]').click();
   await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Проведено");
   const row = page.locator('[data-package-row="pw-repeat-transfer-lesson"]');
-  const actualDateText = new Date(freshTransferDate + "T00:00:00").toLocaleDateString("ru-RU");
+  const actualDateText = parseDateValue(freshTransferDate).toLocaleDateString("ru-RU");
   await expect(row).toContainText(actualDateText);
   await expect(row).not.toContainText("→");
   await choosePackageStatus(page, "pw-repeat-transfer-lesson", "Сгорело");
@@ -2324,7 +2333,7 @@ test("повторный перенос занятия из карточки а�
 
 test("перенос из карточки абонемента блокируется при пересечении с другим разовым занятием", async ({ page }) => {
   const lessonDate = offsetDate(-1);
-  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()];
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(lessonDate).getDay()];
   const targetDate = offsetDate(6);
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
@@ -2664,7 +2673,7 @@ test("настройки откатываются, если браузер не 
   await page.locator("#addVacation").click();
   await expect(page.locator("#vacFrom")).toHaveValue(displayDate(from));
   await expect(page.locator("#vacTo")).toHaveValue(displayDate(to));
-  await expect(page.locator("#vacationList")).not.toContainText(new Date(from + "T00:00:00").toLocaleDateString("ru-RU"));
+  await expect(page.locator("#vacationList")).not.toContainText(parseDateValue(from).toLocaleDateString("ru-RU"));
 
   const packageInput = page.locator("#newPackageOption");
   await packageInput.fill("20");
@@ -2688,7 +2697,7 @@ test("настройки откатываются, если браузер не 
 test("изменения статуса и переноса урока откатываются при ошибке сохранения", async ({ page }) => {
   const lessonDate = offsetDate(-1);
   const targetDate = offsetDate(6);
-  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(lessonDate + "T00:00:00").getDay()];
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(lessonDate).getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
     version: 1,
@@ -2840,8 +2849,8 @@ test("новый абонемент предупреждает о смене р�
   const firstDate = offsetDate(daysUntilTuesday);
   const secondDate = offsetDate(daysUntilTuesday + 3);
   const dayLabels = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
-  const firstDay = dayLabels[new Date(firstDate + "T00:00:00").getDay()];
-  const secondDay = dayLabels[new Date(secondDate + "T00:00:00").getDay()];
+  const firstDay = dayLabels[parseDateValue(firstDate).getDay()];
+  const secondDay = dayLabels[parseDateValue(secondDate).getDay()];
   const oldSchedule = [
     { day: "Пн", start: "10:00", end: "11:00" },
     { day: "Чт", start: "10:00", end: "11:00" }
@@ -2911,7 +2920,7 @@ test("новый абонемент предупреждает о смене р�
   expect(student.scheduleStartDate).toBe(firstDate);
   const createdPackage = student.packages.at(-1);
   expect(saved.lessons.filter(item => item.studentId === student.id && item.packageId === createdPackage.id)).toHaveLength(8);
-  expect(saved.lessons.filter(item => item.packageId === createdPackage.id).every(item => item.date >= firstDate)).toBe(true);
+  expect(saved.lessons.filter(item => item.packageId === createdPackage.id).every(item => compareDateValues(item.date, firstDate) >= 0)).toBe(true);
 });
 
 
@@ -3019,14 +3028,14 @@ test("карточка абонемента показывает 12 заняти
     { day: "Пт", start: "11:00", end: "12:00" }
   ];
   const dates = [];
-  const cursor = new Date(firstDate + "T00:00:00");
+  const cursor = parseDateValue(firstDate);
   while (dates.length < 12) {
     const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][cursor.getDay()];
     const slot = schedule.find(item => item.day === day);
     if (slot) dates.push({ date: localDate(cursor), start: slot.start, end: slot.end });
     cursor.setDate(cursor.getDate() + 1);
   }
-  const end = new Date(firstDate + "T00:00:00");
+  const end = parseDateValue(firstDate);
   end.setDate(end.getDate() + 39);
   const fixture = {
     version: 1,
@@ -3107,14 +3116,14 @@ test("перенос занятия в карточке абонемента с�
     { day: "Чт", start: "11:00", end: "12:00" }
   ];
   const dates = [];
-  const cursor = new Date(firstDate + "T00:00:00");
+  const cursor = parseDateValue(firstDate);
   while (dates.length < 8) {
     const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][cursor.getDay()];
     const slot = schedule.find(item => item.day === day);
     if (slot) dates.push({ date: localDate(cursor), start: slot.start, end: slot.end });
     cursor.setDate(cursor.getDate() + 1);
   }
-  const end = new Date(firstDate + "T00:00:00");
+  const end = parseDateValue(firstDate);
   end.setDate(end.getDate() + 39);
   const endDate = localDate(end);
   const fixture = {
@@ -3186,7 +3195,7 @@ test("перенос занятия в карточке абонемента с�
   expect(Math.abs(columnPositions.fifth - columnPositions.eighth)).toBeLessThan(2);
   await confirmPackageTransfer(page, "pw-package-cascade-lesson-1", dates[1].date);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  const moved = saved.lessons.filter(item => item.packageId === "pw-package-cascade-id").sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const moved = saved.lessons.filter(item => item.packageId === "pw-package-cascade-id").sort((a, b) => acompareDateValues(.originalDate.localeCompare(b.originalDate)));
   const expectedDates = [...dates.slice(1).map(item => item.date)];
   const last = new Date(dates[7].date + "T00:00:00");
   last.setDate(last.getDate() + 1);
@@ -3258,14 +3267,14 @@ test("при первом открытии старые данные абоне�
       goals: "Сохранить заметку",
       packages: [{
         id: "valeria-old-package", number: 1, size: 12, price: 12000,
-        status: "Активный", firstLessonDate: "2026-10-01",
-        baseEndDate: "2026-11-09", endDate: "2026-11-09", schedule
+        status: "Активный", firstLessonDate: "01.10.2026",
+        baseEndDate: "09.11.2026", endDate: "09.11.2026", schedule
       }]
     }],
     lessons: [{
       id: "valeria-old-lesson", studentId: "valeria", packageId: "valeria-old-package",
-      date: "2026-10-05", start: "11:00", end: "12:00",
-      originalDate: "2026-10-05", originalStart: "11:00", originalEnd: "12:00",
+      date: "05.10.2026", start: "11:00", end: "12:00",
+      originalDate: "05.10.2026", originalStart: "11:00", originalEnd: "12:00",
       status: "Проведено"
     }],
     vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
@@ -3317,7 +3326,7 @@ test("новый ученик создаётся без абонемента и 
 
 test("срок абонемента рассчитывается по введённой длительности, включая первый день", async ({ page }) => {
   const firstDate = nextMonday();
-  const expectedEnd = new Date(firstDate + "T00:00:00");
+  const expectedEnd = parseDateValue(firstDate);
   expectedEnd.setDate(expectedEnd.getDate() + 39);
   const expectedEndDate = localDate(expectedEnd);
   const fixture = {
@@ -3381,7 +3390,7 @@ test("срок абонемента рассчитывается по введё
   expect(student.packages[0].baseEndDate).toBe(expectedEndDate);
   const lessons = saved.lessons.filter(item => item.packageId === student.packages[0].id);
   expect(lessons).toHaveLength(8);
-  expect(lessons.every(item => item.date >= firstDate && item.date <= expectedEndDate)).toBe(true);
+  expect(lessons.every(item => item.date >= firstDate && compareDateValues(item.date, expectedEndDate) <= 0)).toBe(true);
 });
 
 
@@ -3390,7 +3399,7 @@ test("абонемент на 12 занятий допускает два пер
   const firstTransferDate = offsetDate(6);
   const secondTransferDate = offsetDate(13);
   const thirdTransferDate = offsetDate(20);
-  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(originalDate + "T00:00:00").getDay()];
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(originalDate).getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
     version: 1,
@@ -3496,7 +3505,7 @@ test("перенос одного урока не записывает пере�
   const secondDate = offsetDate(6);
   const firstTargetDate = offsetDate(13);
   const secondTargetDate = offsetDate(27);
-  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][new Date(firstDate + "T00:00:00").getDay()];
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(firstDate).getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
   const fixture = {
     version: 1,
@@ -3586,7 +3595,7 @@ test("перенос одного урока не записывает пере�
 
 function scheduledDatesFrom(firstDate, schedule, count) {
   const dates = [];
-  const cursor = new Date(firstDate + "T00:00:00");
+  const cursor = parseDateValue(firstDate);
   while (dates.length < count) {
     const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][cursor.getDay()];
     if (schedule.some(item => item.day === day)) dates.push(localDate(cursor));
@@ -3722,10 +3731,10 @@ test("последующие занятия при переносе пропус
 
   await confirmPackageTransfer(page, lessons[0].id, dates[1]);
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => acompareDateValues(.originalDate.localeCompare(b.originalDate)));
   const firstAfterPause = nextDateForSchedule(pauseTo, schedule);
   expect(moved.map(item => item.date)).toEqual([dates[1], firstAfterPause, nextDateForSchedule(firstAfterPause, schedule), nextDateForSchedule(nextDateForSchedule(firstAfterPause, schedule), schedule)]);
-  expect(moved.every(item => !(item.date >= pauseFrom && item.date <= pauseTo))).toBe(true);
+  expect(moved.every(item => !(compareDateValues(item.date, pauseFrom) >= 0 && compareDateValues(item.date, pauseTo) <= 0))).toBe(true);
 });
 
 test("последующие занятия при переносе пропускают отпуск преподавателя", async ({ page }) => {
@@ -3766,10 +3775,10 @@ test("последующие занятия при переносе пропус
   await confirmPackageTransfer(page, lessons[0].id, dates[1]);
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => acompareDateValues(.originalDate.localeCompare(b.originalDate)));
   const firstAfterVacation = nextDateForSchedule(vacationTo, schedule);
   expect(moved.map(item => item.date)).toEqual([dates[1], firstAfterVacation, nextDateForSchedule(firstAfterVacation, schedule), nextDateForSchedule(nextDateForSchedule(firstAfterVacation, schedule), schedule)]);
-  expect(moved.every(item => !(item.date >= vacationFrom && item.date <= vacationTo))).toBe(true);
+  expect(moved.every(item => !(compareDateValues(item.date, vacationFrom) >= 0 && compareDateValues(item.date, vacationTo) <= 0))).toBe(true);
 });
 
 test("если до конца абонемента не хватает дат, весь перенос отменяется без частичного сохранения", async ({ page }) => {
@@ -4186,7 +4195,7 @@ test("перенос не изменяет другое занятие друг�
   await confirmPackageTransfer(page, mainLessons[0].id, dates[1]);
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  const mainSaved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => a.originalDate.localeCompare(b.originalDate));
+  const mainSaved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => acompareDateValues(.originalDate.localeCompare(b.originalDate)));
   const otherSaved = saved.lessons.find(item => item.id === otherLesson.id);
   expect(mainSaved.map(item => item.date)).toEqual([dates[1], dates[3], dates[4]]);
   expect(new Set(mainSaved.map(item => item.date)).size).toBe(mainSaved.length);
@@ -4222,12 +4231,12 @@ const invalidSavedPackageCases = [
       historical: true,
       status: "Исторический",
       size: 8,
-      firstLessonDate: "2026-01-05",
-      endDate: "2026-02-13",
-      paymentDate: "2026-01-01",
+      firstLessonDate: "05.01.2026",
+      endDate: "13.02.2026",
+      paymentDate: "01.01.2026",
       price: 8000,
       completedCount: 2,
-      burnedDates: ["2026-01-12", "2026-01-12"],
+      burnedDates: ["12.01.2026", "12.01.2026"],
       transferRecords: [],
       remainingLessons: [
         { id: "burn-remaining-1", status: "Осталось" },
@@ -4244,15 +4253,15 @@ const invalidSavedPackageCases = [
       historical: true,
       status: "Исторический",
       size: 8,
-      firstLessonDate: "2026-01-05",
-      endDate: "2026-02-13",
-      paymentDate: "2026-01-01",
+      firstLessonDate: "05.01.2026",
+      endDate: "13.02.2026",
+      paymentDate: "01.01.2026",
       price: 8000,
       completedCount: 2,
       burnedDates: [],
       transferRecords: [
-        { originalDate: "2026-01-12", actualDate: "2026-01-14" },
-        { originalDate: "2026-01-12", actualDate: "2026-01-19" }
+        { originalDate: "12.01.2026", actualDate: "14.01.2026" },
+        { originalDate: "12.01.2026", actualDate: "19.01.2026" }
       ],
       remainingLessons: Array.from({ length: 6 }, (_, index) => ({ id: "transfer-remaining-" + index, status: "Осталось" }))
     }
@@ -4273,9 +4282,9 @@ const invalidSavedPackageCases = [
       historical: true,
       status: "Исторический",
       size: 8,
-      firstLessonDate: "2026-01-05",
-      endDate: "2026-02-13",
-      paymentDate: "2026-01-01",
+      firstLessonDate: "05.01.2026",
+      endDate: "13.02.2026",
+      paymentDate: "01.01.2026",
       price: 8000,
       completedCount: 2,
       burnedCount: 1,
@@ -4319,15 +4328,15 @@ test("исторический абонемент учитывает занят�
     historical: true,
     status: "Исторический",
     size: 8,
-    firstLessonDate: "2026-01-05",
-    endDate: "2026-02-13",
-    paymentDate: "2026-01-01",
+    firstLessonDate: "05.01.2026",
+    endDate: "13.02.2026",
+    paymentDate: "01.01.2026",
     price: 8000,
     completedCount: 2,
     burnedCount: 1,
     transferredCount: 0,
     burnedDates: [],
-    transferRecords: [{ originalDate: "2026-01-12", actualDate: "2026-01-14" }],
+    transferRecords: [{ originalDate: "12.01.2026", actualDate: "14.01.2026" }],
     remainingLessons: [
       { id: "count-done-1", status: "Проведено" },
       { id: "count-done-2", status: "Проведено" },
@@ -4376,8 +4385,8 @@ test("исторические переносы не дублируются, с�
         id: "pw-historical-transfer-accounting-package",
         historical: true,
         status: "Исторический",
-        firstLessonDate: "2025-01-01",
-        endDate: "2025-02-10",
+        firstLessonDate: "01.01.2025",
+        endDate: "10.02.2025",
         size: 8,
         price: 8000,
         completedCount: 4,
@@ -4385,10 +4394,10 @@ test("исторические переносы не дублируются, с�
         transferredCount: 3,
         burnedDates: [],
         transferRecords: [
-          { originalDate: "2025-01-08", actualDate: "2025-01-15" }
+          { originalDate: "08.01.2025", actualDate: "15.01.2025" }
         ],
         remainingLessons: [
-          { id: "pw-historical-transfer-duplicate", status: "Проведено", date: "2025-01-15", start: "11:00", end: "12:00", transferCounted: true },
+          { id: "pw-historical-transfer-duplicate", status: "Проведено", date: "15.01.2025", start: "11:00", end: "12:00", transferCounted: true },
           { id: "pw-historical-transfer-left-1", status: "Осталось" },
           { id: "pw-historical-transfer-left-2", status: "Осталось" },
           { id: "pw-historical-transfer-left-3", status: "Осталось" }
@@ -4435,8 +4444,8 @@ test("исторические переносы не дублируются, с�
   expect(pkg.transferredCount).toBe(3);
   expect(pkg.transferRecords).toHaveLength(2);
   expect(pkg.transferRecords[1]).toMatchObject({
-    originalDate: "2025-01-20",
-    actualDate: "2025-01-22",
+    originalDate: "20.01.2025",
+    actualDate: "22.01.2025",
     additional: true
   });
   expect(pkg.remainingLessons[0].transferCounted).toBe(true);
@@ -4458,7 +4467,7 @@ test("исторический periodOnly абонемент загружает�
     historical: true,
     periodOnly: true,
     status: "Активный",
-    firstLessonDate: "2026-01-05"
+    firstLessonDate: "05.01.2026"
   };
   const fixture = savedPackageValidationFixture(pkg);
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
@@ -4466,7 +4475,7 @@ test("исторический periodOnly абонемент загружает�
   await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toHaveCount(0);
   const normalized = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")).students[0].packages[0]);
   expect(normalized.status).toBe("Завершён");
-  expect(normalized.endDate).toBe("2026-02-13");
+  expect(normalized.endDate).toBe("13.02.2026");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="validation-student"]').click();
   await page.locator("#showPackageHistory").click();
@@ -4895,7 +4904,7 @@ test("восстановленное расписание не применяе�
   expect(student.days).toEqual([]);
   expect(student.frequency).toBe(0);
   expect(student.scheduleVersions.at(-1)).toEqual({ from: today, schedule: [] });
-  expect(saved.lessons.filter(item => item.studentId === "pw-pause-pending" && item.date >= tomorrow)).toHaveLength(0);
+  expect(saved.lessons.filter(item => item.studentId === "pw-pause-pending" && compareDateValues(item.date, tomorrow) >= 0)).toHaveLength(0);
 
   await page.locator("#saveStudentSchedule").click();
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
