@@ -4954,6 +4954,6 @@ test("все даты хранятся в формате ДД.ММ.ГГГГ и �
   expect(result.chronologicalOrder).toEqual([true, true]);
   expect(result.dateValues.length).toBeGreaterThan(0);
   for (const item of result.dateValues) {
-    expect(item.value).toMatch(/^\\d{2}\\.\\d{2}\\.\\d{4}$/);
+    expect(item.value).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
   }
 });
