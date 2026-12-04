@@ -1,4 +1,4 @@
-import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,applyVacationExtensions} from "../data.js?v=20261204-1";
+import {themes,studentRecords,vacationPeriods,weekdays,selectedWorkdays,packageOptions,appSettings,saveAppData,formatDisplayDate,compareDateValues,applyVacationExtensions} from "../data.js?v=20261204-1";
 import {parseDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts} from "../schedule/schedule.js?v=20261204-1";
 
@@ -48,7 +48,7 @@ function renderPackageOptions(){
 function renderVacations(){
  const html=vacationPeriods
   .slice()
-  .sort((a,b)=>a.from.localeCompare(b.from))
+  .sort((a,b)=>compareDateValues(a.from,b.from))
   .map(item=>"<p>• "+formatDate(item.from)+(item.from===item.to?"":" — "+formatDate(item.to))+"</p>")
   .join("")||'<p class="muted">Даты отпуска не добавлены.</p>';
  const settingsList=document.getElementById("vacationList");
@@ -118,8 +118,8 @@ export function initSettings(){
  document.getElementById("addVacation").addEventListener("click",()=>{
   const from=parseDateInput(document.getElementById("vacFrom").value),to=parseDateInput(document.getElementById("vacTo").value);
   if(!from||!to){alert("Укажите обе корректные даты отпуска в формате ДД.ММ.ГГГГ.");return}
-  if(from>to){alert("Дата окончания отпуска не может быть раньше даты начала.");return}
-  if(vacationPeriods.some(v=>from<=v.to&&to>=v.from)){
+  if(compareDateValues(from,to)>0){alert("Дата окончания отпуска не может быть раньше даты начала.");return}
+  if(vacationPeriods.some(v=>compareDateValues(from,v.to)<=0&&compareDateValues(to,v.from)>=0)){
    alert("Этот период пересекается с уже добавленным отпуском.");
    return;
   }
