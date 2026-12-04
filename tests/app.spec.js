@@ -3731,7 +3731,7 @@ test("последующие занятия при переносе пропус
 
   await confirmPackageTransfer(page, lessons[0].id, dates[1]);
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => acompareDateValues(.originalDate.localeCompare(b.originalDate)));
+  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => compareDateValues(a.originalDate, b.originalDate));
   const firstAfterPause = nextDateForSchedule(pauseTo, schedule);
   expect(moved.map(item => item.date)).toEqual([dates[1], firstAfterPause, nextDateForSchedule(firstAfterPause, schedule), nextDateForSchedule(nextDateForSchedule(firstAfterPause, schedule), schedule)]);
   expect(moved.every(item => !(compareDateValues(item.date, pauseFrom) >= 0 && compareDateValues(item.date, pauseTo) <= 0))).toBe(true);
@@ -3775,7 +3775,7 @@ test("последующие занятия при переносе пропус
   await confirmPackageTransfer(page, lessons[0].id, dates[1]);
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => acompareDateValues(.originalDate.localeCompare(b.originalDate)));
+  const moved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => compareDateValues(a.originalDate, b.originalDate));
   const firstAfterVacation = nextDateForSchedule(vacationTo, schedule);
   expect(moved.map(item => item.date)).toEqual([dates[1], firstAfterVacation, nextDateForSchedule(firstAfterVacation, schedule), nextDateForSchedule(nextDateForSchedule(firstAfterVacation, schedule), schedule)]);
   expect(moved.every(item => !(compareDateValues(item.date, vacationFrom) >= 0 && compareDateValues(item.date, vacationTo) <= 0))).toBe(true);
@@ -4195,7 +4195,7 @@ test("перенос не изменяет другое занятие друг�
   await confirmPackageTransfer(page, mainLessons[0].id, dates[1]);
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  const mainSaved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => acompareDateValues(.originalDate.localeCompare(b.originalDate)));
+  const mainSaved = saved.lessons.filter(item => item.packageId === packageId).sort((a, b) => compareDateValues(a.originalDate, b.originalDate));
   const otherSaved = saved.lessons.find(item => item.id === otherLesson.id);
   expect(mainSaved.map(item => item.date)).toEqual([dates[1], dates[3], dates[4]]);
   expect(new Set(mainSaved.map(item => item.date)).size).toBe(mainSaved.length);
