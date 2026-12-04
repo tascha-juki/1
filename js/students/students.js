@@ -651,7 +651,8 @@ function saveStudentSchedule(){
  const today=formatLocalDate(new Date());
  const enteredDate=getProfileDateFieldValue("scheduleStartDate");
  if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГГГ.");return}
- let effectiveDate=enteredDate||today;
+ // При восстановлении после паузы поле может отсутствовать: используем выбранную дату, сохранённую при подтверждении возобновления.
+ let effectiveDate=enteredDate||currentStudent.scheduleStartDate||today;
  if(changed&&effectiveDate<today)effectiveDate=today;
  const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=today&&item.status==="Не отмечено");
  if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
