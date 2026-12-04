@@ -685,6 +685,7 @@ test("отмена снятия паузы не меняет статус, да�
     }
   }, fixture);
 
+  let firstLessonPromptDefault = "";
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
       await dialog.dismiss();
@@ -2016,6 +2017,7 @@ test("активный ученик без расписания после па�
   await expect(page.locator("#studentStatus")).toHaveValue("На паузе");
   await page.locator("#studentStatus").selectOption("Активный");
   await expect(page.locator("#studentStatus")).toHaveValue("Активный");
+  expect(firstLessonPromptDefault).toBe(displayDate(today));
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   let student = saved.students.find(item => item.id === "pw-pause-no-restore");
@@ -4870,6 +4872,7 @@ test("восстановленное расписание не применяе�
     if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
       await dialog.accept(displayDate(today));
     } else if (dialog.type() === "prompt" && dialog.message().includes("первого занятия после паузы")) {
+      firstLessonPromptDefault = dialog.defaultValue();
       await dialog.accept(displayDate(tomorrow));
     } else {
       await dialog.accept();
