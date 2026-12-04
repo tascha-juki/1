@@ -378,7 +378,7 @@ function renderActivePackage(){
   const hasMovedDate=!!item.originalDate&&(item.date!==item.originalDate||item.start!==item.originalStart||item.end!==item.originalEnd);
   const selected=moved?"Перенести на":item.status==="Проведено"?"Проведено":item.status==="Сгорело"?"Сгорело":"Запланировано";
   const currentDate='<span class="package-lesson-moved-date" data-transfer-preview="'+item.id+'" '+(hasMovedDate?"":'hidden')+'>'+(hasMovedDate?formatDisplayDate(item.date):"")+'</span>';
-  const transferControls='<div class="package-transfer-controls" data-transfer-controls="'+item.id+'" hidden><input type="date" aria-label="Новая дата занятия '+item.id+'" data-transfer-date-input="'+item.id+'" value="'+(moved?item.date:"")+'"><button type="button" class="package-transfer-confirm" aria-label="Подтвердить перенос" title="Подтвердить перенос" data-confirm-package-transfer="'+item.id+'">✓</button></div>';
+  const transferControls='<div class="package-transfer-controls" data-transfer-controls="'+item.id+'" hidden><input type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ" data-date-input aria-label="Новая дата занятия '+item.id+'" data-transfer-date-input="'+item.id+'" value="'+(moved?formatDateInput(item.date):"")+'"><button type="button" class="package-transfer-confirm" aria-label="Подтвердить перенос" title="Подтвердить перенос" data-confirm-package-transfer="'+item.id+'">✓</button></div>';
   const statusClass=moved?"moved":selected==="Проведено"?"done":selected==="Сгорело"?"burned":"planned";
   return '<div class="package-lesson-row" data-package-row="'+item.id+'" data-package-index="'+(index+1)+'"><span class="package-lesson-number">'+(index+1)+'.</span><div class="package-lesson-date"><strong>'+formatDisplayDate(originalDate)+'</strong></div><div class="package-lesson-status">'+renderPackageStatusPicker(item,selected,statusClass)+currentDate+transferControls+'</div></div>';
  }).join("")+'</div>':'<span>Даты занятий пока не рассчитаны.</span>';
@@ -426,9 +426,9 @@ function renderActivePackage(){
   const lesson=lessonRecords.find(item=>item.id===button.dataset.confirmPackageTransfer);
   const input=host.querySelector('[data-transfer-date-input="'+button.dataset.confirmPackageTransfer+'"]');
   if(!lesson||!input)return;
-  const targetDate=input.value;
+  const targetDate=parseDateInput(input.value);
   if(!targetDate){
-   alert("Укажите дату переноса.");
+   alert("Укажите дату переноса в формате ДД.ММ.ГГГГ.");
    return;
   }
   if(targetDate===(lesson.date||lesson.originalDate)){
