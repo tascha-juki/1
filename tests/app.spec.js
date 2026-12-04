@@ -3390,7 +3390,7 @@ test("срок абонемента рассчитывается по введё
   expect(student.packages[0].baseEndDate).toBe(expectedEndDate);
   const lessons = saved.lessons.filter(item => item.packageId === student.packages[0].id);
   expect(lessons).toHaveLength(8);
-  expect(lessons.every(item => item.date >= firstDate && compareDateValues(item.date, expectedEndDate) <= 0)).toBe(true);
+  expect(lessons.every(item => compareDateValues(item.date, firstDate) >= 0 && compareDateValues(item.date, expectedEndDate) <= 0)).toBe(true);
 });
 
 
