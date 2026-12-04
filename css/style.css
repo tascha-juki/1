@@ -2603,3 +2603,9 @@ main{flex:1;min-width:0;padding:24px 28px}.page-head{display:flex;align-items:ce
 .schedule-time-range{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px}
 .schedule-time-range label{display:grid;gap:6px;color:var(--muted);font-size:13px}
 .schedule-time-range input{min-width:145px}
+
+
+/* Keep the expanded transfer controls inside their own lesson row. */
+#activePackageCard .package-lesson-status:has(.package-transfer-controls:not([hidden])){flex-wrap:wrap!important}
+#activePackageCard .package-transfer-controls{flex:1 1 100%;max-width:100%}
+#activePackageCard .package-transfer-controls input[type="text"]{flex:1 1 0;min-width:0;width:100%;height:25px;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--text);font:400 10px/1.2 Arial,sans-serif}
