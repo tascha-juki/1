@@ -1193,7 +1193,7 @@ function saveNewPackage(){
    .filter(version=>compareDateValues(version.from,firstDate)<0)
    .map(version=>({from:version.from,schedule:version.schedule.map(item=>({...item}))}));
   const baselineDate=currentStudent.scheduleStartDate||currentStudent.historyStartDate||formatLocalDate(new Date());
-  if(!versions.length&&previousSchedule.length&&baselineDate<firstDate){
+  if(!versions.length&&previousSchedule.length&&compareDateValues(baselineDate,firstDate)<0){
    versions.push({from:baselineDate,schedule:previousSchedule.map(item=>({...item}))});
   }
   versions.push({from:firstDate,schedule:schedule.map(item=>({...item}))});
