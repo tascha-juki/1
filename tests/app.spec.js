@@ -4917,6 +4917,66 @@ test("восстановленное расписание не применяе�
 });
 
 
+
+test("первое занятие legacy-абонемента определяется по календарному порядку дат", async ({ page }) => {
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-legacy-date-order", name: "Проверка старого абонемента", status: "Активный",
+      days: [], frequency: 0, packageSize: 8, schedule: [], packages: []
+    }],
+    lessons: [
+      { id: "pw-legacy-december", studentId: "pw-legacy-date-order", date: "02.12.2026", originalDate: "02.12.2026", status: "Проведено" },
+      { id: "pw-legacy-november", studentId: "pw-legacy-date-order", date: "15.11.2026", originalDate: "15.11.2026", status: "Проведено" }
+    ],
+    vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-legacy-date-order"]').click();
+  await expect(page.locator("#activePackageCard")).toContainText("15.11.2026");
+  await expect(page.locator("#activePackageCard")).not.toContainText("02.12.2026");
+});
+
+test("после паузы нельзя восстановить расписание с датой первого занятия в прошлом", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-2);
+  const pastDate = offsetDate(-15);
+  const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-past-first-lesson", name: "Проверка прошедшей даты", status: "На паузе",
+      pauseStartDate: pauseStart, pauseScheduleSnapshot: schedule,
+      days: [], frequency: 0, packageSize: 8, schedule: [],
+      scheduleStartDate: offsetDate(-20),
+      scheduleVersions: [{ from: offsetDate(-20), schedule: [] }]
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
+      await dialog.accept(displayDate(today));
+    } else if (dialog.type() === "prompt" && dialog.message().includes("первого занятия после паузы")) {
+      await dialog.accept(displayDate(pastDate));
+    } else {
+      await dialog.accept();
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-past-first-lesson"]').click();
+  await page.locator("#studentStatus").selectOption("Активный");
+  await expect(page.locator("#studentStatus")).toHaveValue("На паузе");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-pause-past-first-lesson");
+  expect(student.status).toBe("На паузе");
+  expect(student.pauseStartDate).toBe(pauseStart);
+  expect(student.pausePeriods || []).toHaveLength(0);
+});
+
 test("все даты хранятся в формате ДД.ММ.ГГГГ и корректно сравниваются", async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem("teacherCabinetDataV1"));
   await page.goto("/");
