@@ -2019,7 +2019,6 @@ test("активный ученик без расписания после па�
   await expect(page.locator("#studentStatus")).toHaveValue("На паузе");
   await page.locator("#studentStatus").selectOption("Активный");
   await expect(page.locator("#studentStatus")).toHaveValue("Активный");
-  expect(firstLessonPromptDefault).toBe(displayDate(today));
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   let student = saved.students.find(item => item.id === "pw-pause-no-restore");
@@ -4720,6 +4719,7 @@ test("будущая дата начала паузы отклоняется б�
     packageOptions: [8, 12]
   };
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  let firstLessonPromptDefault = "";
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt") await dialog.accept(displayDate(future));
     else await dialog.accept();
@@ -4885,6 +4885,7 @@ test("восстановленное расписание не применяе�
   await page.locator('[data-student-id="pw-pause-pending"]').click();
   await page.locator("#studentStatus").selectOption("Активный");
   await expect(page.locator("#studentStatus")).toHaveValue("Активный");
+  expect(firstLessonPromptDefault).toBe(displayDate(today));
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   let student = saved.students.find(item => item.id === "pw-pause-pending");
