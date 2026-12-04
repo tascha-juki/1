@@ -3195,9 +3195,9 @@ test("перенос занятия в карточке абонемента с�
   expect(Math.abs(columnPositions.fifth - columnPositions.eighth)).toBeLessThan(2);
   await confirmPackageTransfer(page, "pw-package-cascade-lesson-1", dates[1].date);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  const moved = saved.lessons.filter(item => item.packageId === "pw-package-cascade-id").sort((a, b) => acompareDateValues(.originalDate.localeCompare(b.originalDate)));
+  const moved = saved.lessons.filter(item => item.packageId === "pw-package-cascade-id").sort((a, b) => compareDateValues(a.originalDate, b.originalDate));
   const expectedDates = [...dates.slice(1).map(item => item.date)];
-  const last = new Date(dates[7].date + "T00:00:00");
+  const last = parseDateValue(dates[7].date);
   last.setDate(last.getDate() + 1);
   while (!schedule.some(item => item.day === ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][last.getDay()])) last.setDate(last.getDate() + 1);
   expectedDates.push(localDate(last));
@@ -3380,7 +3380,7 @@ test("срок абонемента рассчитывается по введё
 
   await page.getByRole("button", { name: "Рассчитать абонемент" }).click();
   await expect(page.locator("#packagePreview")).toContainText("Последний день действия");
-  await expect(page.locator("#packagePreview")).toContainText(expectedEndDate.split("-").reverse().join("."));
+  await expect(page.locator("#packagePreview")).toContainText(expectedEndDate);
   await page.getByRole("button", { name: "Сохранить абонемент" }).click();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
