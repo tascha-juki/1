@@ -72,6 +72,90 @@ function mondayOfCurrentWeek() {
   return date;
 }
 
+test("первое открытие загружает актуальные стартовые данные Валерии без потерь", async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem("teacherCabinetDataV1"));
+  await page.goto("/");
+
+  const readInitialData = () => page.evaluate(async () => {
+    const data = await import("/js/data.js?v=20261204-1");
+    const student = data.studentRecords.find(item => item.id === "valeria");
+    const lessons = data.lessonRecords.filter(item => item.studentId === "valeria");
+    return {
+      student: {
+        name: student.name,
+        status: student.status,
+        lessonDuration: student.lessonDuration,
+        days: student.days,
+        frequency: student.frequency,
+        packageSize: student.packageSize,
+        schedule: student.schedule,
+        scheduleStartDate: student.scheduleStartDate,
+        historyStartDate: student.historyStartDate,
+        packages: student.packages
+      },
+      lessons
+    };
+  });
+
+  const expectedSchedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const expectedDates = [
+    ["2026-11-09", "2026-11-09", "Проведено"],
+    ["2026-11-12", "2026-11-12", "Проведено"],
+    ["2026-11-16", "2026-11-16", "Проведено"],
+    ["2026-11-19", "2026-11-19", "Проведено"],
+    ["2026-11-23", "2026-11-23", "Проведено"],
+    ["2026-11-30", "2026-11-26", "Проведено"],
+    ["2026-12-03", "2026-12-03", "Проведено"],
+    ["2026-12-07", "2026-12-07", "Не отмечено"]
+  ];
+
+  const firstLoad = await readInitialData();
+  expect(firstLoad.student).toMatchObject({
+    name: "Валерия",
+    status: "Активный",
+    lessonDuration: 60,
+    days: ["Пн", "Чт"],
+    frequency: 2,
+    packageSize: 8,
+    schedule: expectedSchedule,
+    scheduleStartDate: "2026-11-09",
+    historyStartDate: "2026-11-09"
+  });
+  expect(firstLoad.student.packages).toHaveLength(1);
+  expect(firstLoad.student.packages[0]).toMatchObject({
+    id: "valeria-package-2026-11",
+    size: 8,
+    status: "Активный",
+    firstLessonDate: "2026-11-09",
+    baseEndDate: "2026-12-18",
+    endDate: "2026-12-18"
+  });
+  expect(firstLoad.student.packages[0].transferEvents).toEqual([{
+    id: "valeria-transfer-2026-11-26",
+    lessonId: "valeria-lesson-2026-11-30",
+    createdAt: "2026-11-30",
+    affectedLessonIds: ["valeria-lesson-2026-11-30"]
+  }]);
+  expect(firstLoad.lessons).toHaveLength(8);
+  expect(firstLoad.lessons.map(item => [item.date, item.originalDate, item.status])).toEqual(expectedDates);
+  expect(firstLoad.lessons.every(item => item.packageId === "valeria-package-2026-11")).toBe(true);
+  expect(firstLoad.lessons.find(item => item.date === "2026-11-30").transferEventId).toBe("valeria-transfer-2026-11-26");
+
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await expect(page.locator('[data-student-id="valeria"]')).toContainText("Валерия");
+  await page.locator('[data-student-id="valeria"]').click();
+  await expect(page.locator("#activePackageCard .package-lesson-row")).toHaveCount(8);
+  await expect(page.locator('#activePackageCard [data-package-row="valeria-lesson-2026-11-30"]')).toContainText("26.11.2026");
+  await expect(page.locator('#activePackageCard [data-transfer-preview="valeria-lesson-2026-11-30"]')).toHaveText("30.11.2026");
+
+  await page.reload();
+  const afterReload = await readInitialData();
+  expect(afterReload).toEqual(firstLoad);
+});
+
 test("приложение открывается, страницы и режимы расписания доступны", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
