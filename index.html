@@ -119,7 +119,7 @@
    <div class="panel"><h2>История абонементов</h2><p class="muted">Выберите, какие данные можно вносить для абонементов, период действия которых полностью завершился.</p><label class="history-mode-setting">Режим заполнения исторических абонементов<select id="historyPackageMode"><option value="dates">Только даты начала и окончания</option><option value="detailed">Подробное описание: занятия, стоимость, статусы и переносы</option></select></label></div>
    <div class="panel"><h2>Цвет интерфейса</h2><div class="theme-options"><button class="theme-choice" data-theme="lilac"><i class="swatch" style="--swatch:#8b70ad"></i>Лиловый</button><button class="theme-choice" data-theme="blue"><i class="swatch" style="--swatch:#77a9d8"></i>Голубой</button><button class="theme-choice" data-theme="mint"><i class="swatch" style="--swatch:#58b69f"></i>Мятный</button></div></div>
    <div class="panel"><h2>Правила переносов и отмен</h2><textarea placeholder="Пропишите свои правила"></textarea></div>
-   <div class="panel"><h2>Отпуск преподавателя</h2><div class="vacation-row"><label>С<input type="text" id="vacFrom" data-date-input inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ"></label><label>До<input type="text" id="vacTo" data-date-input inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ"></label><button class="btn primary" id="addVacation">Добавить отпуск</button></div><div class="vacation-list" id="vacationList"></div></div>
+   <div class="panel"><h2>Отпуск преподавателя</h2><div class="vacation-row"><label>С<input type="text" id="vacFrom" data-date-input inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ"></label><label>До<input type="text" id="vacTo" data-date-input inputmode="numeric" autocomplete="off" maxlength="10" placeholder="ДД.ММ.ГГГГ"></label><button class="btn primary" id="addVacation">Добавить отпуск</button><button class="btn" type="button" id="cancelVacationEdit" hidden>Отмена</button></div><div class="vacation-list" id="vacationList"></div></div>
   </div>
  </section>
 
@@ -144,6 +144,6 @@
  </div>
 </main>
 </div>
-<script type="module" src="js/app.js?v=20261204-1"></script>
+<script type="module" src="js/app.js?v=20261204-2"></script>
 </body>
 </html>
