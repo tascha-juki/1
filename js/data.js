@@ -121,7 +121,6 @@ export function isValidDateValue(value){
  const date=new Date(year,month-1,day);
  return date.getFullYear()===year&&date.getMonth()===month-1&&date.getDate()===day;
 }
-}
 
 function isValidTime(value){
  return typeof value==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -243,7 +242,7 @@ export function loadAppData(){
   raw=localStorage.getItem(STORAGE_KEY);
   if(!raw){lastSavedSnapshot=currentDataSnapshot();return {status:"empty"};}
   let saved;
-  try{saved=JSON.parse(raw);}
+  try{saved=normalizeStoredDateValues(JSON.parse(raw));}
   catch(error){return preserveInvalidData(raw,"Сохранённые данные не удалось прочитать: файл повреждён.",error);}
   if(Array.isArray(saved?.students)){
    saved.students.forEach(student=>{
