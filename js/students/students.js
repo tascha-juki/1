@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js?v=20261204-1";
+import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isValidDateValue,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js?v=20261204-1";
 import {escapeStudentText} from "../utils.js";
 import {formatDateInput,parseDateInput,setDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js?v=20261204-1";
@@ -212,8 +212,8 @@ function getPackageEndDate(pkg){
 }
 
 function isStudentPausedOnDate(date){
- const activePause=currentStudent.status==="На паузе"&&currentStudent.pauseStartDate&&date>=currentStudent.pauseStartDate;
- const completedPause=(currentStudent.pausePeriods||[]).some(period=>period.from<=date&&date<=period.to);
+ const activePause=currentStudent.status==="На паузе"&&currentStudent.pauseStartDate&&compareDateValues(date,currentStudent.pauseStartDate)>=0;
+ const completedPause=(currentStudent.pausePeriods||[]).some(period=>compareDateValues(period.from,date)<=0&&compareDateValues(date,period.to)<=0);
  return Boolean(activePause||completedPause);
 }
 
@@ -226,7 +226,7 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
  for(let guard=0;guard<370;guard++){
   cursor.setDate(cursor.getDate()+1);
   const date=formatLocalDate(cursor);
-  if(date>endDate)return null;
+  if(compareDateValues(date,endDate)>0)return null;
   const day=dayLabels[cursor.getDay()];
   const slot=pkg.schedule.find(item=>item.day===day);
   if(!slot||!slot.start||!slot.end||isVacationDate(date)||isStudentPausedOnDate(date))continue;
@@ -252,7 +252,7 @@ function packageScheduleSlotOnDate(pkg,date,excludeLessonIds){
 }
 
 function buildPackageTransferPlan(pkg,lesson,targetDate){
- const lessons=packageLessons(pkg).slice().sort((a,b)=>(a.originalDate||a.date).localeCompare(b.originalDate||b.date));
+ const lessons=packageLessons(pkg).slice().sort((a,b)=>compareDateValues(a.originalDate||a.date,b.originalDate||b.date));
  const index=lessons.findIndex(item=>item.id===lesson.id);
  if(index<0)return null;
  const affected=lessons.slice(index).filter(item=>!["Проведено","Сгорело"].includes(item.status));
@@ -362,7 +362,7 @@ function renderActivePackage(){
   return;
  }
  const counts=packageCounts(pkg);
- const lessons=counts.lessons.slice().sort((a,b)=>(a.originalDate||a.date).localeCompare(b.originalDate||b.date));
+ const lessons=counts.lessons.slice().sort((a,b)=>compareDateValues(a.originalDate||a.date,b.originalDate||b.date));
  const price=pkg.price===null||pkg.price===""||pkg.price===undefined?"Не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.";
  const endDate=getPackageEndDate(pkg);
  const period=pkg.firstLessonDate?(formatDisplayDate(pkg.firstLessonDate)+(endDate?" — "+formatDisplayDate(endDate):"")):"Дата начала не указана";
@@ -483,20 +483,20 @@ function changeStudentStatus(nextStatus){
  if(nextStatus==="На паузе"&&previousStatus!=="На паузе"){
   const start=promptDate("Укажите дату начала паузы.",today);
   if(start===null){document.getElementById("studentStatus").value=previousStatus;return}
-  if(!isValidPauseDate(start)||start>today){alert("Укажите корректную дату начала паузы — не позднее сегодняшнего дня.");document.getElementById("studentStatus").value=previousStatus;return}
+  if(!isValidPauseDate(start)||compareDateValues(start,today)>0){alert("Укажите корректную дату начала паузы — не позднее сегодняшнего дня.");document.getElementById("studentStatus").value=previousStatus;return}
   const savedVersions=currentStudent.scheduleVersions||[];
   const effectiveVersion=savedVersions
-   .filter(version=>version.from<=start)
-   .sort((a,b)=>a.from.localeCompare(b.from))
+   .filter(version=>compareDateValues(version.from,start)<=0)
+   .sort((a,b)=>compareDateValues(a.from,b.from))
    .at(-1);
   let snapshot=(effectiveVersion?.schedule||[]).map(item=>({...item}));
   const versions=savedVersions
-   .filter(version=>version.from<start)
+   .filter(version=>compareDateValues(version.from,start)<0)
    .map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
   if(!savedVersions.length&&currentStudent.schedule?.length){
    const firstDate=currentStudent.scheduleStartDate||currentStudent.historyStartDate||start;
-   if(firstDate<start)snapshot=currentStudent.schedule.map(item=>({...item}));
-   if(firstDate<start)versions.push({from:firstDate,schedule:snapshot.map(item=>({...item}))});
+   if(compareDateValues(firstDate,start)<0)snapshot=currentStudent.schedule.map(item=>({...item}));
+   if(compareDateValues(firstDate,start)<0)versions.push({from:firstDate,schedule:snapshot.map(item=>({...item}))});
   }
   versions.push({from:start,schedule:[]});
   currentStudent.pauseScheduleSnapshot=snapshot;
@@ -518,7 +518,7 @@ function changeStudentStatus(nextStatus){
   const start=currentStudent.pauseStartDate;
   const end=promptDate("Укажите дату окончания паузы.",today);
   if(end===null){document.getElementById("studentStatus").value=previousStatus;return}
-  if(!isValidPauseDate(end)||!start||end<start||end>today){
+  if(!isValidPauseDate(end)||!start||compareDateValues(end,start)<0||compareDateValues(end,today)>0){
    alert("Дата окончания должна быть корректной и не раньше даты начала паузы.");
    document.getElementById("studentStatus").value=previousStatus;
    return;
@@ -548,10 +548,10 @@ function changeStudentStatus(nextStatus){
   currentStudent.pauseStartDate="";
   currentStudent.status="Активный";
   currentStudent.scheduleVersions=(currentStudent.scheduleVersions||[])
-   .filter(version=>version.from<today)
+   .filter(version=>compareDateValues(version.from,today)<0)
    .map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
   currentStudent.scheduleVersions.push({from:today,schedule:[]});
-  currentStudent.scheduleVersions.sort((a,b)=>a.from.localeCompare(b.from));
+  currentStudent.scheduleVersions.sort((a,b)=>compareDateValues(a.from,b.from));
   currentStudent.schedule=[];
   currentStudent.days=[];
   currentStudent.frequency=0;
@@ -586,7 +586,7 @@ function changeStudentStatus(nextStatus){
 function renderStudentVacations(){
  const host=document.getElementById("studentVacationDates");
  if(!host)return;
- const periods=vacationPeriods.slice().sort((a,b)=>a.from.localeCompare(b.from));
+ const periods=vacationPeriods.slice().sort((a,b)=>compareDateValues(a.from,b.from));
  host.innerHTML=periods.length?periods.map(item=>'<p>'+formatDisplayDate(item.from)+(item.from===item.to?"":" — "+formatDisplayDate(item.to))+'</p>').join(""):'<p class="muted">Даты отпуска не добавлены.</p>';
 }
 
@@ -653,27 +653,27 @@ function saveStudentSchedule(){
  if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГГГ.");return}
  // При восстановлении после паузы поле может отсутствовать: используем выбранную дату, сохранённую при подтверждении возобновления.
  let effectiveDate=enteredDate||currentStudent.scheduleStartDate||today;
- if(changed&&effectiveDate<today)effectiveDate=today;
- const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&item.date>=today&&item.status==="Не отмечено");
+ if(changed&&compareDateValues(effectiveDate,today)<0)effectiveDate=today;
+ const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&compareDateValues(item.date,today)>=0&&item.status==="Не отмечено");
  if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
   const answer=promptDate("С какой даты применить новое расписание?",effectiveDate);
   if(answer===null)return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
-  const parsed=new Date(answer+"T00:00:00");
+  const parsed=parseLocalDate(answer);
   if(Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer){alert("Укажите существующую календарную дату.");return}
-  if(answer<today){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
+  if(compareDateValues(answer,today)<0){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
   effectiveDate=answer;
  }
- if(changed&&effectiveDate<today){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
+ if(changed&&compareDateValues(effectiveDate,today)<0){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
  const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:version.schedule}));
  if(!versions.length){
   let firstDate=getProfileDateFieldValue("historyStartDate");
   if(firstDate===null){alert("Введите дату заполнения истории в формате ДД.ММ.ГГГГ.");return}
   firstDate=firstDate||currentStudent.historyStartDate||currentStudent.scheduleStartDate||effectiveDate;
-  if(changed&&firstDate>=effectiveDate){
+  if(changed&&compareDateValues(firstDate,effectiveDate)>=0){
    const answer=promptDate("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
    if(answer===null)return;
-   const parsed=new Date(answer+"T00:00:00");
+   const parsed=parseLocalDate(answer);
    if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)||Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer||answer>=effectiveDate){alert("Укажите корректную дату начала прежнего расписания, которая раньше даты нового расписания.");return}
    firstDate=answer;
   }
@@ -681,17 +681,17 @@ function saveStudentSchedule(){
   currentStudent.historyStartDate=firstDate;
  }
  if(changed){
-  versions.sort((a,b)=>a.from.localeCompare(b.from));
+  versions.sort((a,b)=>compareDateValues(a.from,b.from));
   const latest=versions[versions.length-1];
-  if(effectiveDate<latest.from){alert("Дата нового расписания не может быть раньше начала последней версии.");return}
+  if(compareDateValues(effectiveDate,latest.from)<0){alert("Дата нового расписания не может быть раньше начала последней версии.");return}
   if(effectiveDate===latest.from)latest.schedule=schedule;
   else versions.push({from:effectiveDate,schedule});
   for(let i=lessonRecords.length-1;i>=0;i--){
    const lesson=lessonRecords[i];
-   if(lesson.studentId===currentStudent.id&&lesson.date>=effectiveDate&&lesson.status==="Не отмечено"&&!lesson.packageId&&!(currentStudent.pausePeriods||[]).some(period=>lesson.date>=period.from&&lesson.date<=period.to))lessonRecords.splice(i,1);
+   if(lesson.studentId===currentStudent.id&&compareDateValues(lesson.date,effectiveDate)>=0&&lesson.status==="Не отмечено"&&!lesson.packageId&&!(currentStudent.pausePeriods||[]).some(period=>compareDateValues(lesson.date,period.from)>=0&&compareDateValues(lesson.date,period.to)<=0))lessonRecords.splice(i,1);
   }
  }
- versions.sort((a,b)=>a.from.localeCompare(b.from));
+ versions.sort((a,b)=>compareDateValues(a.from,b.from));
  currentStudent.scheduleVersions=versions;
  currentStudent.schedule=schedule;
  currentStudent.days=schedule.map(item=>item.day);
@@ -717,8 +717,8 @@ function fillStudentHistory(){
  const fromDate=enteredFromDate||currentStudent.historyStartDate;
  if(!(currentStudent.scheduleVersions||[]).length){alert("Сначала сохраните дату начала действия расписания.");return}
  if(!fromDate){alert("Укажите дату, с которой заполнить историю занятий.");return}
- if(fromDate>formatLocalDate(new Date())){alert("Дата начала истории не может быть в будущем.");return}
- const firstVersion=currentStudent.scheduleVersions.slice().sort((a,b)=>a.from.localeCompare(b.from))[0];
+ if(compareDateValues(fromDate,formatLocalDate(new Date()))>0){alert("Дата начала истории не может быть в будущем.");return}
+ const firstVersion=currentStudent.scheduleVersions.slice().sort((a,b)=>compareDateValues(a.from,b.from))[0];
  if(fromDate<firstVersion.from){alert("Нельзя заполнить историю раньше начала сохранённой версии расписания.");return}
  const confirmed=confirm("Приложение рассчитает занятия по расписанию с "+formatDisplayDate(fromDate)+" по сегодня, пропустит даты отпуска и предложит отметить все найденные занятия как «Проведено». Продолжить?");
  if(!confirmed)return;
@@ -783,7 +783,7 @@ function readPackageSchedule(){
 }
 
 function makePackageDates(firstDate,schedule,count,duration){
- const start=new Date(firstDate+"T00:00:00");
+ const start=parseLocalDate(firstDate);
  if(Number.isNaN(start.getTime())||formatLocalDate(start)!==firstDate)throw new Error("Укажите корректную дату первого занятия.");
  if(!Number.isInteger(duration)||duration<1)throw new Error("Укажите срок действия абонемента в целых днях.");
  const end=new Date(start);
@@ -888,10 +888,10 @@ function saveHistoricalPackage(){
  const transferRows=[...document.querySelectorAll("#histTransferDates .historical-date-row")];
  const burnedDates=burnedRows.map(input=>parseDateInput(input.value));
  const transferRecords=transferRows.map(row=>({originalDate:parseDateInput(row.querySelector("[data-hist-new-original]").value),actualDate:parseDateInput(row.querySelector("[data-hist-new-actual]").value)}));
- const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
+ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&isValidDateValue(value)&&formatLocalDate(parseLocalDate(value))===value;
  const burnedCount=burnedDates.length?burnedDates.length:(document.getElementById("histBurnedCount").value===""?0:Number(document.getElementById("histBurnedCount").value));
  const transferredCount=transferRecords.length?transferRecords.length:(document.getElementById("histTransferredCount").value===""?0:Number(document.getElementById("histTransferredCount").value));
- if(!validDate(firstDate)||!validDate(lastDate)||firstDate>lastDate){alert("Укажите корректные даты первого и последнего занятия.");return}
+ if(!validDate(firstDate)||!validDate(lastDate)||compareDateValues(firstDate,lastDate)>0){alert("Укажите корректные даты первого и последнего занятия.");return}
  if(!validDate(paymentDate)){alert("Укажите корректную дату оплаты абонемента.");document.getElementById("packagePaymentDate").focus();return}
  if(!Number.isInteger(size)||size<1){alert("Укажите общее количество занятий — целое число больше нуля.");return}
  if(priceValue===""||!Number.isFinite(Number(priceValue))||Number(priceValue)<0){alert("Укажите стоимость исторического абонемента.");return}
@@ -944,7 +944,7 @@ function updateHistoricalPackage(pkgId,mutate){
   return false;
  }
  const counts=packageCounts(pkg);
- const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&formatLocalDate(parseLocalDate(value))===value;
+ const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&isValidDateValue(value)&&formatLocalDate(parseLocalDate(value))===value;
  const burnedDates=pkg.burnedDates||[];
  const transfers=pkg.transferRecords||[];
  const datesValid=burnedDates.every(validDate)&&transfers.every(item=>validDate(item.originalDate)&&validDate(item.actualDate));
@@ -1004,10 +1004,10 @@ function materializeLegacyPackage(){
 function applyPackageScheduleVersion(pkg){
  if(!pkg.schedule?.length||!pkg.firstLessonDate)return;
  const versions=(currentStudent.scheduleVersions||[])
-  .filter(version=>version.from<pkg.firstLessonDate)
+  .filter(version=>compareDateValues(version.from,pkg.firstLessonDate)<0)
   .map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
  versions.push({from:pkg.firstLessonDate,schedule:pkg.schedule.map(item=>({...item}))});
- currentStudent.scheduleVersions=versions.sort((a,b)=>a.from.localeCompare(b.from));
+ currentStudent.scheduleVersions=versions.sort((a,b)=>compareDateValues(a.from,b.from));
  currentStudent.schedule=pkg.schedule.map(item=>({...item}));
  currentStudent.days=currentStudent.schedule.map(item=>item.day);
  currentStudent.frequency=currentStudent.schedule.length;
@@ -1052,7 +1052,7 @@ function isHistoricalPackagePeriod(){
  const first=parsePackageDateInput(document.getElementById("histFirstDate").value);
  const last=parseDateInput(document.getElementById("histLastDate").value);
  const today=formatLocalDate(new Date());
- return /^\d{4}-\d{2}-\d{2}$/.test(first)&&/^\d{4}-\d{2}-\d{2}$/.test(last)&&first<=last&&first<today&&last<today;
+ return /^\d{4}-\d{2}-\d{2}$/.test(first)&&/^\d{4}-\d{2}-\d{2}$/.test(last)&&first<=last&&compareDateValues(first,today)<0&&compareDateValues(last,today)<0;
 }
 
 function updatePackageBuilderMode(){
@@ -1066,7 +1066,7 @@ function updatePackageBuilderMode(){
  const regularTitle=document.getElementById("regularPackageTitle");
  const historicalEndInput=document.getElementById("histLastDate");
  const firstDate=parsePackageDateInput(document.getElementById("histFirstDate")?.value||"");
- const isPastStart=!!firstDate&&firstDate<formatLocalDate(new Date());
+ const isPastStart=!!firstDate&&compareDateValues(firstDate,formatLocalDate(new Date()))<0;
  if(regular)regular.hidden=historical;
  if(regularPeriodFields)regularPeriodFields.hidden=historical;
  if(regularTitle)regularTitle.hidden=historical;
@@ -1175,8 +1175,8 @@ function saveNewPackage(){
  const scheduleChanged=scheduleSignature(schedule)!==scheduleSignature(previousSchedule);
  materializeLegacyPackage();
  const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
- const firstDate=document.getElementById("newPackageFirstDate").value;
- const first=new Date(firstDate+"T00:00:00");
+ const firstDate=parseDateInput(document.getElementById("newPackageFirstDate").value);
+ const first=parseLocalDate(firstDate);
  const baseEnd=parseLocalDate(calculatedPackageEndDate);
  if(!baseEnd)throw new Error("Сначала рассчитайте срок действия абонемента.");
  const pkg={
@@ -1191,14 +1191,14 @@ function saveNewPackage(){
  currentStudent.frequency=schedule.length;
  if(scheduleChanged){
   const versions=(currentStudent.scheduleVersions||[])
-   .filter(version=>version.from<firstDate)
+   .filter(version=>compareDateValues(version.from,firstDate)<0)
    .map(version=>({from:version.from,schedule:version.schedule.map(item=>({...item}))}));
   const baselineDate=currentStudent.scheduleStartDate||currentStudent.historyStartDate||formatLocalDate(new Date());
   if(!versions.length&&previousSchedule.length&&baselineDate<firstDate){
    versions.push({from:baselineDate,schedule:previousSchedule.map(item=>({...item}))});
   }
   versions.push({from:firstDate,schedule:schedule.map(item=>({...item}))});
-  versions.sort((a,b)=>a.from.localeCompare(b.from));
+  versions.sort((a,b)=>compareDateValues(a.from,b.from));
   currentStudent.scheduleVersions=versions;
   currentStudent.scheduleStartDate=firstDate;
  }
