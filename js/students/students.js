@@ -239,7 +239,7 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
 
 function packageScheduleSlotOnDate(pkg,date,excludeLessonIds){
  const endDate=getPackageEndDate(pkg);
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!endDate||date<pkg.firstLessonDate||date>endDate)return null;
+ if(!isValidDateValue(date)||!endDate||compareDateValues(date,pkg.firstLessonDate)<0||compareDateValues(date,endDate)>0)return null;
  const parsed=parseLocalDate(date);
  if(!parsed||formatLocalDate(parsed)!==date||!Array.isArray(pkg.schedule)||!pkg.schedule.length)return null;
  const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
@@ -472,7 +472,7 @@ function pauseDayCount(from,to){
 }
 
 function isValidPauseDate(value){
- if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ if(!isValidDateValue(value))return false;
  const parsed=parseLocalDate(value);
  return !!parsed&&formatLocalDate(parsed)===value;
 }
@@ -658,7 +658,7 @@ function saveStudentSchedule(){
  if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
   const answer=promptDate("С какой даты применить новое расписание?",effectiveDate);
   if(answer===null)return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
+  if(!isValidDateValue(answer)){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
   const parsed=parseLocalDate(answer);
   if(Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer){alert("Укажите существующую календарную дату.");return}
   if(compareDateValues(answer,today)<0){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
@@ -674,7 +674,7 @@ function saveStudentSchedule(){
    const answer=promptDate("С какой даты действовало прежнее расписание?",currentStudent.scheduleStartDate||today);
    if(answer===null)return;
    const parsed=parseLocalDate(answer);
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(answer)||Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer||answer>=effectiveDate){alert("Укажите корректную дату начала прежнего расписания, которая раньше даты нового расписания.");return}
+   if(!isValidDateValue(answer)||!parsed||formatLocalDate(parsed)!==answer||compareDateValues(answer,effectiveDate)>=0){alert("Укажите корректную дату начала прежнего расписания, которая раньше даты нового расписания.");return}
    firstDate=answer;
   }
   versions.push({from:firstDate,schedule:previousSchedule});
@@ -888,7 +888,7 @@ function saveHistoricalPackage(){
  const transferRows=[...document.querySelectorAll("#histTransferDates .historical-date-row")];
  const burnedDates=burnedRows.map(input=>parseDateInput(input.value));
  const transferRecords=transferRows.map(row=>({originalDate:parseDateInput(row.querySelector("[data-hist-new-original]").value),actualDate:parseDateInput(row.querySelector("[data-hist-new-actual]").value)}));
- const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&isValidDateValue(value)&&formatLocalDate(parseLocalDate(value))===value;
+ const validDate=value=>isValidDateValue(value)&&formatLocalDate(parseLocalDate(value))===value;
  const burnedCount=burnedDates.length?burnedDates.length:(document.getElementById("histBurnedCount").value===""?0:Number(document.getElementById("histBurnedCount").value));
  const transferredCount=transferRecords.length?transferRecords.length:(document.getElementById("histTransferredCount").value===""?0:Number(document.getElementById("histTransferredCount").value));
  if(!validDate(firstDate)||!validDate(lastDate)||compareDateValues(firstDate,lastDate)>0){alert("Укажите корректные даты первого и последнего занятия.");return}
@@ -944,7 +944,7 @@ function updateHistoricalPackage(pkgId,mutate){
   return false;
  }
  const counts=packageCounts(pkg);
- const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&isValidDateValue(value)&&formatLocalDate(parseLocalDate(value))===value;
+ const validDate=value=>isValidDateValue(value)&&formatLocalDate(parseLocalDate(value))===value;
  const burnedDates=pkg.burnedDates||[];
  const transfers=pkg.transferRecords||[];
  const datesValid=burnedDates.every(validDate)&&transfers.every(item=>validDate(item.originalDate)&&validDate(item.actualDate));
@@ -1052,7 +1052,7 @@ function isHistoricalPackagePeriod(){
  const first=parsePackageDateInput(document.getElementById("histFirstDate").value);
  const last=parseDateInput(document.getElementById("histLastDate").value);
  const today=formatLocalDate(new Date());
- return /^\d{4}-\d{2}-\d{2}$/.test(first)&&/^\d{4}-\d{2}-\d{2}$/.test(last)&&first<=last&&compareDateValues(first,today)<0&&compareDateValues(last,today)<0;
+ return isValidDateValue(first)&&isValidDateValue(last)&&compareDateValues(first,last)<=0&&compareDateValues(first,today)<0&&compareDateValues(last,today)<0;
 }
 
 function updatePackageBuilderMode(){
