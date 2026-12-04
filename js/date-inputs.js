@@ -1,7 +1,7 @@
 export function formatDateInput(value){
  if(!value)return "";
- const match=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
- if(match)return match[3]+"."+match[2]+"."+match[1];
+ const match=String(value).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+ if(match)return match[1]+"."+match[2]+"."+match[3];
  const digits=String(value).replace(/\D/g,"").slice(0,8);
  if(digits.length<2)return digits;
  if(digits.length===2)return digits+".";
