@@ -1,11 +1,11 @@
-import {studentRecords} from "./data.js?v=20261204-1";
+import {compareDateValues,studentRecords} from "./data.js?v=20261204-1";
 import {escapeStudentText} from "./utils.js";
 
 const monthNames=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
 const money=value=>Number(value||0).toLocaleString("ru-RU")+" ₽";
 const dateForStatistics=pkg=>{
  if(!pkg.paymentDate)return "";
- return pkg.firstLessonDate&&pkg.paymentDate<pkg.firstLessonDate?pkg.firstLessonDate:pkg.paymentDate;
+ return pkg.firstLessonDate&&compareDateValues(pkg.paymentDate,pkg.firstLessonDate)<0?pkg.firstLessonDate:pkg.paymentDate;
 };
 
 function collectPayments(){
