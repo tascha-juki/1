@@ -2683,6 +2683,67 @@ test("ошибка записи нового абонемента не долж�
 });
 
 
+test("период отпуска можно редактировать и удалять с пересчётом срока абонемента", async ({ page }) => {
+  const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }];
+  const packageRecord = {
+    id: "pw-vacation-edit-package",
+    number: 1,
+    size: 8,
+    status: "Активный",
+    firstLessonDate: "01.12.2026",
+    baseEndDate: "09.01.2027",
+    endDate: "09.01.2027",
+    pauseExtensionDays: 0,
+    schedule
+  };
+  const fixture = valeriaFixture({ packages: [packageRecord] });
+  fixture.vacations = [
+    { from: "10.12.2026", to: "12.12.2026" },
+    { from: "20.12.2026", to: "21.12.2026" }
+  ];
+  const messages = [];
+  page.on("dialog", async dialog => {
+    messages.push(dialog.message());
+    await dialog.accept();
+  });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.locator('[data-page="settings"]').click();
+
+  await expect(page.locator("#vacationList")).toContainText("10.12.2026 — 12.12.2026");
+  await page.locator('[data-edit-vacation="0"]').click();
+  await expect(page.locator("#vacFrom")).toHaveValue("10.12.2026");
+  await expect(page.locator("#vacTo")).toHaveValue("12.12.2026");
+  await expect(page.locator("#addVacation")).toHaveText("Сохранить изменения");
+  await expect(page.locator("#cancelVacationEdit")).toBeVisible();
+
+  await page.locator("#vacFrom").fill("20.12.2026");
+  await page.locator("#vacTo").fill("22.12.2026");
+  await page.locator("#addVacation").click();
+  expect(messages.some(message => message.includes("пересекается"))).toBe(true);
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.vacations).toEqual(fixture.vacations);
+
+  await page.locator("#vacFrom").fill("10.12.2026");
+  await page.locator("#vacTo").fill("11.12.2026");
+  await page.locator("#addVacation").click();
+  await expect(page.locator("#addVacation")).toHaveText("Добавить отпуск");
+  await expect(page.locator("#cancelVacationEdit")).toBeHidden();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.vacations).toEqual([
+    { from: "10.12.2026", to: "11.12.2026" },
+    { from: "20.12.2026", to: "21.12.2026" }
+  ]);
+  expect(saved.students[0].packages[0].endDate).toBe("13.01.2027");
+
+  await page.locator('[data-delete-vacation="0"]').click();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.vacations).toEqual([{ from: "20.12.2026", to: "21.12.2026" }]);
+  expect(saved.students[0].packages[0].endDate).toBe("11.01.2027");
+  await expect(page.locator("#vacationList")).not.toContainText("10.12.2026");
+  expect(messages.some(message => message.includes("Удалить период отпуска"))).toBe(true);
+});
+
 test("настройки откатываются, если браузер не сохраняет рабочие дни, отпуск и варианты абонементов", async ({ page }) => {
   const messages = [];
   page.on("dialog", async dialog => {
