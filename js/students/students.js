@@ -157,7 +157,7 @@ function readScheduleEditor(validate=true){
 function getPackages(student){
  if(Array.isArray(student.packages))return student.packages;
  const records=lessonRecords.filter(item=>item.studentId===student.id&&!item.packageId);
- const first=records.map(item=>item.originalDate||item.date).filter(Boolean).sort()[0]||"";
+ const first=records.map(item=>item.originalDate||item.date).filter(Boolean).sort(compareDateValues)[0]||"";
  return [{
   id:"legacy-"+student.id,number:null,size:student.packageSize||8,price:student.packagePrice??null,
   status:"Активный",firstLessonDate:first,endDate:"",schedule:student.schedule||[],legacy:true
@@ -527,7 +527,7 @@ function changeStudentStatus(nextStatus){
   if(restore){
    firstLesson=promptDate("Укажите дату первого занятия после паузы.",today);
    if(firstLesson===null){document.getElementById("studentStatus").value=previousStatus;return}
-   if(!isValidPauseDate(firstLesson)||firstLesson<today){
+   if(!isValidPauseDate(firstLesson)||compareDateValues(firstLesson,today)<0){
     alert("Укажите корректную дату первого занятия — не раньше сегодняшнего дня.");
     document.getElementById("studentStatus").value=previousStatus;
     return;
@@ -718,7 +718,7 @@ function fillStudentHistory(){
  if(!fromDate){alert("Укажите дату, с которой заполнить историю занятий.");return}
  if(compareDateValues(fromDate,formatLocalDate(new Date()))>0){alert("Дата начала истории не может быть в будущем.");return}
  const firstVersion=currentStudent.scheduleVersions.slice().sort((a,b)=>compareDateValues(a.from,b.from))[0];
- if(fromDate<firstVersion.from){alert("Нельзя заполнить историю раньше начала сохранённой версии расписания.");return}
+ if(compareDateValues(fromDate,firstVersion.from)<0){alert("Нельзя заполнить историю раньше начала сохранённой версии расписания.");return}
  const confirmed=confirm("Приложение рассчитает занятия по расписанию с "+formatDisplayDate(fromDate)+" по сегодня, пропустит даты отпуска и предложит отметить все найденные занятия как «Проведено». Продолжить?");
  if(!confirmed)return;
  const created=generatePastLessons(currentStudent,fromDate);
