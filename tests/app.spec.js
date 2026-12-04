@@ -4695,3 +4695,207 @@ test("занятия отображаются по дате и времени, �
   await expect(page.locator("#lessonNewStart")).toHaveValue("13:15");
   await expect(page.locator("#lessonNewEnd")).toHaveValue("14:00");
 });
+
+
+test("будущая дата начала паузы отклоняется без изменения ученика", async ({ page }) => {
+  const today = offsetDate(0);
+  const future = offsetDate(2);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-future-start", name: "Проверка будущей паузы", status: "Активный",
+      days: ["Пн", "Чт"], frequency: 2, packageSize: 8, schedule,
+      scheduleStartDate: offsetDate(-20), historyStartDate: offsetDate(-20),
+      scheduleVersions: [{ from: offsetDate(-20), schedule }]
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt") await dialog.accept(displayDate(future));
+    else await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-future-start"]').click();
+  await page.locator("#studentStatus").selectOption("На паузе");
+  await expect(page.locator("#studentStatus")).toHaveValue("Активный");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-pause-future-start");
+  expect(student.status).toBe("Активный");
+  expect(student.pauseStartDate || "").toBe("");
+  expect(student.schedule).toEqual(schedule);
+  expect(student.scheduleVersions).toEqual([{ from: offsetDate(-20), schedule }]);
+});
+
+test("дата окончания паузы раньше даты начала отклоняется без изменения данных", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-2);
+  const invalidEnd = offsetDate(-3);
+  const baseEndDate = offsetDate(20);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-invalid-end", name: "Проверка даты окончания", status: "На паузе",
+      pauseStartDate: pauseStart, pauseScheduleSnapshot: schedule,
+      days: [], frequency: 0, packageSize: 8, schedule: [],
+      scheduleStartDate: today, scheduleVersions: [{ from: today, schedule: [] }],
+      packages: [{
+        id: "pw-pause-invalid-end-package", size: 8, status: "Активный",
+        firstLessonDate: offsetDate(-10), baseEndDate, endDate: baseEndDate,
+        pauseExtensionDays: 0, schedule
+      }]
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
+      await dialog.accept(displayDate(invalidEnd));
+    } else {
+      await dialog.accept();
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-invalid-end"]').click();
+  await page.locator("#studentStatus").selectOption("Активный");
+  await expect(page.locator("#studentStatus")).toHaveValue("На паузе");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-pause-invalid-end");
+  expect(student.status).toBe("На паузе");
+  expect(student.pauseStartDate).toBe(pauseStart);
+  expect(student.pausePeriods || []).toHaveLength(0);
+  expect(student.packages[0].pauseExtensionDays).toBe(0);
+  expect(student.packages[0].endDate).toBe(baseEndDate);
+});
+
+test("занятия ученика не отображаются в доске и календаре во время активной паузы", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-1);
+  const oldDate = offsetDate(-30);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-hidden", name: "Занятия на паузе", status: "На паузе",
+      pauseStartDate: pauseStart, pauseScheduleSnapshot: schedule,
+      days: [], frequency: 0, packageSize: 8, schedule: [],
+      scheduleStartDate: oldDate, historyStartDate: oldDate,
+      scheduleVersions: [{ from: oldDate, schedule }, { from: pauseStart, schedule: [] }]
+    }],
+    lessons: [{
+      id: "pw-pause-hidden-lesson", studentId: "pw-pause-hidden",
+      date: today, start: "11:00", end: "12:00", originalDate: today,
+      originalStart: "11:00", originalEnd: "12:00", status: "Не отмечено"
+    }],
+    vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await expect(page.locator('#boardView [data-open-lesson="pw-pause-hidden-lesson"]')).toHaveCount(0);
+  await page.locator('[data-view="calendar"]').click();
+  await expect(page.locator('#calendarView [data-open-lesson="pw-pause-hidden-lesson"]')).toHaveCount(0);
+});
+
+test("срок абонемента не меняется, пока пауза ещё продолжается", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-4);
+  const baseEndDate = offsetDate(20);
+  const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-freeze-end", name: "Заморозка срока", status: "На паузе",
+      pauseStartDate: pauseStart, pauseScheduleSnapshot: schedule,
+      days: [], frequency: 0, packageSize: 8, schedule: [],
+      scheduleStartDate: today, scheduleVersions: [{ from: today, schedule: [] }],
+      packages: [{
+        id: "pw-pause-freeze-end-package", size: 8, status: "Активный",
+        firstLessonDate: offsetDate(-10), baseEndDate, endDate: baseEndDate,
+        pauseExtensionDays: 0, schedule
+      }]
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-pause-freeze-end");
+  expect(student.status).toBe("На паузе");
+  expect(student.pauseStartDate).toBe(pauseStart);
+  expect(student.packages[0].baseEndDate).toBe(baseEndDate);
+  expect(student.packages[0].endDate).toBe(baseEndDate);
+  expect(student.packages[0].pauseExtensionDays).toBe(0);
+});
+
+test("восстановленное расписание не применяется до подтверждения кнопкой сохранения", async ({ page }) => {
+  const today = offsetDate(0);
+  const tomorrow = offsetDate(1);
+  const pauseStart = offsetDate(-3);
+  const oldDate = offsetDate(-30);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-pending", name: "Ожидание сохранения", status: "На паузе",
+      pauseStartDate: pauseStart, pauseScheduleSnapshot: schedule,
+      days: [], frequency: 0, packageSize: 8, schedule: [],
+      scheduleStartDate: today, historyStartDate: oldDate,
+      scheduleVersions: [{ from: oldDate, schedule }, { from: today, schedule: [] }]
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt" && dialog.message().includes("окончания паузы")) {
+      await dialog.accept(displayDate(today));
+    } else if (dialog.type() === "prompt" && dialog.message().includes("первого занятия после паузы")) {
+      await dialog.accept(displayDate(tomorrow));
+    } else {
+      await dialog.accept();
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-pending"]').click();
+  await page.locator("#studentStatus").selectOption("Активный");
+  await expect(page.locator("#studentStatus")).toHaveValue("Активный");
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let student = saved.students.find(item => item.id === "pw-pause-pending");
+  expect(student.scheduleRestorePending).toBe(true);
+  expect(student.schedule).toEqual([]);
+  expect(student.days).toEqual([]);
+  expect(student.frequency).toBe(0);
+  expect(student.scheduleVersions.at(-1)).toEqual({ from: today, schedule: [] });
+  expect(saved.lessons.filter(item => item.studentId === "pw-pause-pending")).toHaveLength(0);
+
+  await page.locator("#saveStudentSchedule").click();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  student = saved.students.find(item => item.id === "pw-pause-pending");
+  expect(student.scheduleRestorePending).toBe(false);
+  expect(student.schedule).toEqual(schedule);
+  expect(student.days).toEqual(["Пн", "Чт"]);
+  expect(student.frequency).toBe(2);
+  expect(student.scheduleVersions.at(-1)).toEqual({ from: tomorrow, schedule });
+});
