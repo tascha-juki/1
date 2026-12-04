@@ -45,16 +45,67 @@ function renderPackageOptions(){
  }));
 }
 
+let editingVacationIndex=null;
+
 function renderVacations(){
  const html=vacationPeriods
-  .slice()
+  .map((item,index)=>({...item,index}))
   .sort((a,b)=>compareDateValues(a.from,b.from))
-  .map(item=>"<p>• "+formatDate(item.from)+(item.from===item.to?"":" — "+formatDate(item.to))+"</p>")
+  .map(item=>'<div class="vacation-item"><span>• '+formatDate(item.from)+(item.from===item.to?"":" — "+formatDate(item.to))+'</span><div class="vacation-actions"><button type="button" class="btn" data-edit-vacation="'+item.index+'">Изменить</button><button type="button" class="btn" data-delete-vacation="'+item.index+'">Удалить</button></div></div>')
   .join("")||'<p class="muted">Даты отпуска не добавлены.</p>';
  const settingsList=document.getElementById("vacationList");
  const summary=document.getElementById("vacationSummary");
  if(settingsList)settingsList.innerHTML=html;
- if(summary)summary.innerHTML=html;
+ if(summary)summary.innerHTML=vacationPeriods
+  .slice().sort((a,b)=>compareDateValues(a.from,b.from))
+  .map(item=>"<p>• "+formatDate(item.from)+(item.from===item.to?"":" — "+formatDate(item.to))+"</p>").join("")||'<p class="muted">Даты отпуска не добавлены.</p>';
+ if(settingsList){
+  settingsList.querySelectorAll("[data-edit-vacation]").forEach(button=>button.addEventListener("click",()=>{
+   const index=Number(button.dataset.editVacation);
+   const item=vacationPeriods[index];
+   if(!item)return;
+   editingVacationIndex=index;
+   document.getElementById("vacFrom").value=item.from;
+   document.getElementById("vacTo").value=item.to;
+   document.getElementById("addVacation").textContent="Сохранить изменения";
+   document.getElementById("cancelVacationEdit").hidden=false;
+   document.getElementById("vacFrom").focus();
+  }));
+  settingsList.querySelectorAll("[data-delete-vacation]").forEach(button=>button.addEventListener("click",()=>{
+   const index=Number(button.dataset.deleteVacation);
+   const item=vacationPeriods[index];
+   if(!item)return;
+   const label=formatDate(item.from)+(item.from===item.to?"":" — "+formatDate(item.to));
+   if(!confirm("Удалить период отпуска "+label+"?"))return;
+   const previousVacations=vacationPeriods.map(value=>({...value}));
+   const previousPackageDates=studentRecords.flatMap(student=>(student.packages||[]).map(pkg=>({pkg,baseEndDate:pkg.baseEndDate,endDate:pkg.endDate})));
+   vacationPeriods.splice(index,1);
+   applyVacationExtensions();
+   if(!saveAppData()){
+    vacationPeriods.splice(0,vacationPeriods.length,...previousVacations);
+    previousPackageDates.forEach(({pkg,baseEndDate,endDate})=>{
+     if(baseEndDate===undefined)delete pkg.baseEndDate;else pkg.baseEndDate=baseEndDate;
+     if(endDate===undefined)delete pkg.endDate;else pkg.endDate=endDate;
+    });
+    renderVacations();
+    return;
+   }
+   if(editingVacationIndex===index)cancelVacationEdit();
+   else if(editingVacationIndex!==null&&index<editingVacationIndex)editingVacationIndex--;
+   renderVacations();
+   document.dispatchEvent(new Event("vacations-changed"));
+   refreshSchedule();
+   notifyVacationConflicts();
+  }));
+ }
+}
+
+function cancelVacationEdit(){
+ editingVacationIndex=null;
+ document.getElementById("vacFrom").value="";
+ document.getElementById("vacTo").value="";
+ document.getElementById("addVacation").textContent="Добавить отпуск";
+ document.getElementById("cancelVacationEdit").hidden=true;
 }
 
 export function initSettings(){
@@ -115,17 +166,19 @@ export function initSettings(){
   ["--bg","--sidebar","--accent","--soft","--accent-dark"].forEach((name,i)=>document.documentElement.style.setProperty(name,v[i]));
   document.querySelectorAll("[data-theme]").forEach(x=>x.style.outline=x===b?"2px solid var(--accent)":"none");
  }));
+ document.getElementById("cancelVacationEdit").addEventListener("click",cancelVacationEdit);
  document.getElementById("addVacation").addEventListener("click",()=>{
   const from=parseDateInput(document.getElementById("vacFrom").value),to=parseDateInput(document.getElementById("vacTo").value);
   if(!from||!to){alert("Укажите обе корректные даты отпуска в формате ДД.ММ.ГГГГ.");return}
   if(compareDateValues(from,to)>0){alert("Дата окончания отпуска не может быть раньше даты начала.");return}
-  if(vacationPeriods.some(v=>compareDateValues(from,v.to)<=0&&compareDateValues(to,v.from)>=0)){
+  if(vacationPeriods.some((v,index)=>index!==editingVacationIndex&&compareDateValues(from,v.to)<=0&&compareDateValues(to,v.from)>=0)){
    alert("Этот период пересекается с уже добавленным отпуском.");
    return;
   }
   const previousVacations=vacationPeriods.map(item=>({...item}));
   const previousPackageDates=studentRecords.flatMap(student=>(student.packages||[]).map(pkg=>({pkg,baseEndDate:pkg.baseEndDate,endDate:pkg.endDate})));
-  vacationPeriods.push({from,to});
+  if(editingVacationIndex===null)vacationPeriods.push({from,to});
+  else vacationPeriods[editingVacationIndex]={from,to};
   applyVacationExtensions();
   if(!saveAppData()){
    vacationPeriods.splice(0,vacationPeriods.length,...previousVacations);
@@ -133,14 +186,14 @@ export function initSettings(){
     if(baseEndDate===undefined)delete pkg.baseEndDate;else pkg.baseEndDate=baseEndDate;
     if(endDate===undefined)delete pkg.endDate;else pkg.endDate=endDate;
    });
+   renderVacations();
    return;
   }
+  cancelVacationEdit();
   renderVacations();
   document.dispatchEvent(new Event("vacations-changed"));
   refreshSchedule();
   notifyVacationConflicts();
-  document.getElementById("vacFrom").value="";
-  document.getElementById("vacTo").value="";
  });
  document.getElementById("addLessonDuration").addEventListener("click",()=>{
   const input=document.getElementById("newLessonDuration");
