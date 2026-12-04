@@ -44,7 +44,9 @@ async function confirmPackageTransfer(page, lessonId, targetDate) {
   await choosePackageStatus(page, lessonId, "Перенести на");
   const dateInput = page.locator('[data-transfer-date-input="' + lessonId + '"]');
   await expect(dateInput).toBeVisible();
-  await dateInput.fill(targetDate);
+  await expect(dateInput).toHaveAttribute("type", "text");
+  await expect(dateInput).toHaveAttribute("placeholder", "ДД.ММ.ГГГГ");
+  await dateInput.fill(displayDate(targetDate));
   await page.locator('[data-confirm-package-transfer="' + lessonId + '"]').click();
 }
 
@@ -553,7 +555,7 @@ test("перенос из карточки абонемента блокируе
   await choosePackageStatus(page, "pw-transfer-lesson", "Перенести на");
   const transferDate = page.locator('[data-transfer-date-input="pw-transfer-lesson"]');
   await expect(transferDate).toBeVisible();
-  await transferDate.fill(targetDate);
+  await transferDate.fill(displayDate(targetDate));
   await page.locator('[data-confirm-package-transfer="pw-transfer-lesson"]').click();
   expect(dialogMessage).toContain("нет подходящей свободной даты");
 
@@ -624,7 +626,7 @@ test("перенос на дату вне обычного расписания 
   await choosePackageStatus(page, "pw-transfer-invalid-day-lesson", "Перенести на");
   const dateInput = page.locator('[data-transfer-date-input="pw-transfer-invalid-day-lesson"]');
   await expect(dateInput).toBeVisible();
-  await dateInput.fill(invalidTargetDate);
+  await dateInput.fill(displayDate(invalidTargetDate));
   await page.locator('[data-confirm-package-transfer="pw-transfer-invalid-day-lesson"]').click();
   expect(warning).toContain("нет подходящей свободной даты");
 
@@ -2407,7 +2409,7 @@ test("перенос из карточки абонемента блокируе
   await choosePackageStatus(page, "pw-overlap-moving", "Перенести на");
   const transferDate = page.locator('[data-transfer-date-input="pw-overlap-moving"]');
   await expect(transferDate).toBeVisible();
-  await transferDate.fill(targetDate);
+  await transferDate.fill(displayDate(targetDate));
   await page.locator('[data-confirm-package-transfer="pw-overlap-moving"]').click();
   expect(conflictMessage).toContain("свободной даты");
 
