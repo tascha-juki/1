@@ -803,7 +803,7 @@ test("совпадающие дни отпуска преподавателя и
         firstLessonDate,
         baseEndDate,
         endDate: baseEndDate,
-        pauseExtensionDays: 4,
+        pauseExtensionDays: 3,
         schedule: [{ day: "Пн", start: "11:00", end: "12:00" }]
       }]
     }],
@@ -823,13 +823,58 @@ test("совпадающие дни отпуска преподавателя и
   await page.goto("/");
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   let pkg = saved.students[0].packages[0];
-  // 3 vacation days + 4 pause days - 2 overlapping days = 5 extension days.
+  // 3 vacation days + 3 counted pause days - 1 overlapping day = 5 extension days.
   expect(pkg.endDate).toBe(offsetDate(15));
 
   await page.reload();
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   pkg = saved.students[0].packages[0];
   expect(pkg.endDate).toBe(offsetDate(15));
+});
+
+test("пауза в один день не отменяет продление за совпадающий день отпуска", async ({ page }) => {
+  const firstLessonDate = offsetDate(-10);
+  const baseEndDate = offsetDate(10);
+  const sameDay = offsetDate(0);
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-same-day-pause-vacation",
+      name: "Проверка нулевой паузы",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      scheduleStartDate: firstLessonDate,
+      scheduleVersions: [],
+      pausePeriods: [{ from: sameDay, to: sameDay }],
+      packages: [{
+        id: "pw-same-day-pause-vacation-package",
+        size: 8,
+        status: "Активный",
+        firstLessonDate,
+        baseEndDate,
+        endDate: baseEndDate,
+        pauseExtensionDays: 0,
+        schedule: [{ day: "Пн", start: "11:00", end: "12:00" }]
+      }]
+    }],
+    lessons: [],
+    vacations: [{ from: sameDay, to: sameDay }],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+  await page.goto("/");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students[0].packages[0].pauseExtensionDays).toBe(0);
+  expect(saved.students[0].packages[0].baseEndDate).toBe(baseEndDate);
+  expect(saved.students[0].packages[0].endDate).toBe(offsetDate(11));
 });
 
 test("изменение статуса занятия в абонементе синхронизируется с расписанием и остатком", async ({ page }) => {
