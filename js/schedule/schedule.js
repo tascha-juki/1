@@ -1,4 +1,4 @@
-import {studentRecords,lessonRecords,weekdays,selectedWorkdays,appSettings,formatLocalDate,formatDisplayDate,parseLocalDate,isVacationDate,getScheduleForDate,saveAppData} from "../data.js?v=20261204-1";
+import {studentRecords,lessonRecords,weekdays,selectedWorkdays,appSettings,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isVacationDate,getScheduleForDate,saveAppData} from "../data.js?v=20261204-1";
 import {parseDateInput,setDateInput} from "../date-inputs.js";
 import {escapeStudentText} from "../utils.js";
 
@@ -26,8 +26,8 @@ function addDays(date,amount){
 }
 
 function isStudentPausedOnDate(student,date){
- if(student.status==="На паузе"&&student.pauseStartDate&&date>=student.pauseStartDate)return true;
- return (student.pausePeriods||[]).some(period=>date>=period.from&&date<=period.to);
+ if(student.status==="На паузе"&&student.pauseStartDate&&compareDateValues(date,student.pauseStartDate)>=0)return true;
+ return (student.pausePeriods||[]).some(period=>compareDateValues(date,period.from)>=0&&compareDateValues(date,period.to)<=0);
 }
 
 function ensureWeekLessons(){
@@ -41,8 +41,8 @@ function ensureWeekLessons(){
    if(isStudentPausedOnDate(student,date))return;
    const activePackage=(student.packages||[]).find(item=>item.status==="Активный");
    if(activePackage){
-    if(activePackage.firstLessonDate&&date<activePackage.firstLessonDate)return;
-    if(activePackage.endDate&&date>activePackage.endDate)return;
+    if(activePackage.firstLessonDate&&compareDateValues(date,activePackage.firstLessonDate)<0)return;
+    if(activePackage.endDate&&compareDateValues(date,activePackage.endDate)>0)return;
     if(lessonRecords.filter(item=>item.studentId===student.id&&item.packageId===activePackage.id).length>=Number(activePackage.size))return;
    }
    let schedule=getScheduleForDate(student,date);
@@ -76,7 +76,7 @@ function isVacationConflict(lesson){
 }
 
 function getVacationConflicts(){
- return lessonRecords.filter(isVacationConflict).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+ return lessonRecords.filter(isVacationConflict).sort((a,b)=>compareDateValues(a.date,b.date)||a.start.localeCompare(b.start));
 }
 
 function statusButton(lesson){
@@ -185,7 +185,7 @@ function renderStudentHistory(){
    return '<div><span class="history-status '+meta.className+'">'+meta.symbol+'</span><br>'+status+'<br><b>'+count+'</b></div>';
   }).join("");
  }
- const records=allRecords.filter(item=>item.originalDate<=today).sort((a,b)=>b.originalDate.localeCompare(a.originalDate)||b.originalStart.localeCompare(a.originalStart));
+ const records=allRecords.filter(item=>compareDateValues(item.originalDate,today)<=0).sort((a,b)=>compareDateValues(b.originalDate,a.originalDate)||b.originalStart.localeCompare(a.originalStart));
  host.innerHTML=records.length?'<div class="lesson-history-list">'+records.map(item=>{
   const meta=statusMeta[item.status]||statusMeta["Не отмечено"];
   const date=formatDisplayDate(item.date);
