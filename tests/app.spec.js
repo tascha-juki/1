@@ -4915,3 +4915,45 @@ test("восстановленное расписание не применяе�
   expect(student.frequency).toBe(2);
   expect(student.scheduleVersions.at(-1)).toEqual({ from: tomorrow, schedule });
 });
+
+
+test("все даты хранятся в формате ДД.ММ.ГГГГ и корректно сравниваются", async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem("teacherCabinetDataV1"));
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const data = await import("/js/data.js?v=20261204-1");
+    data.saveAppData();
+    const saved = JSON.parse(localStorage.getItem("teacherCabinetDataV1"));
+    const dateValues = [];
+    const dateKeys = /(^date$|Date$|^from$|^to$|^createdAt$)/;
+    const visit = value => {
+      if (Array.isArray(value)) return value.forEach(visit);
+      if (!value || typeof value !== "object") return;
+      for (const [key, child] of Object.entries(value)) {
+        if (dateKeys.test(key) && child) dateValues.push({ key, value: child });
+        visit(child);
+      }
+    };
+    visit(saved);
+    return {
+      savedDate: data.formatLocalDate(new Date(2026, 11, 5)),
+      validLeapDay: data.isValidDateValue("29.02.2028"),
+      invalidLeapDay: data.isValidDateValue("29.02.2027"),
+      chronologicalOrder: [
+        data.compareDateValues("15.12.2026", "28.02.2027") < 0,
+        data.compareDateValues("28.02.2027", "01.03.2027") < 0
+      ],
+      parsedDate: data.formatLocalDate(data.parseLocalDate("05.12.2026")),
+      dateValues
+    };
+  });
+  expect(result.savedDate).toBe("05.12.2026");
+  expect(result.parsedDate).toBe("05.12.2026");
+  expect(result.validLeapDay).toBe(true);
+  expect(result.invalidLeapDay).toBe(false);
+  expect(result.chronologicalOrder).toEqual([true, true]);
+  expect(result.dateValues.length).toBeGreaterThan(0);
+  for (const item of result.dateValues) {
+    expect(item.value).toMatch(/^\\d{2}\\.\\d{2}\\.\\d{4}$/);
+  }
+});
