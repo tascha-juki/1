@@ -4933,7 +4933,7 @@ test("первое занятие legacy-абонемента определяе
   };
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
   await page.goto("/");
-  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-page="students"]').click();
   await page.locator('[data-student-id="pw-legacy-date-order"]').click();
   await expect(page.locator("#activePackageCard")).toContainText("15.11.2026");
   await expect(page.locator("#activePackageCard")).not.toContainText("02.12.2026");
