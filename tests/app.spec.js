@@ -4849,6 +4849,7 @@ test("срок абонемента не меняется, пока пауза �
 });
 
 test("восстановленное расписание не применяется до подтверждения кнопкой сохранения", async ({ page }) => {
+  let firstLessonPromptDefault = "";
   const today = offsetDate(0);
   const tomorrow = offsetDate(1);
   const pauseStart = offsetDate(-3);
