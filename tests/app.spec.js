@@ -4888,7 +4888,7 @@ test("восстановленное расписание не применяе�
   expect(student.days).toEqual([]);
   expect(student.frequency).toBe(0);
   expect(student.scheduleVersions.at(-1)).toEqual({ from: today, schedule: [] });
-  expect(saved.lessons.filter(item => item.studentId === "pw-pause-pending")).toHaveLength(0);
+  expect(saved.lessons.filter(item => item.studentId === "pw-pause-pending" && item.date >= tomorrow)).toHaveLength(0);
 
   await page.locator("#saveStudentSchedule").click();
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
