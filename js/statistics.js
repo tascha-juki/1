@@ -14,7 +14,8 @@ function collectPayments(){
   (student.packages||[]).forEach(pkg=>{
    const date=dateForStatistics(pkg);
    if(!date||pkg.price===null||pkg.price===undefined||!Number.isFinite(Number(pkg.price)))return;
-   records.push({year:Number(date.slice(0,4)),month:Number(date.slice(5,7))-1,student:student.name,number:pkg.number,amount:Number(pkg.price)});
+   const [day,month,year]=date.split(".").map(Number);
+   records.push({year,month:month-1,student:student.name,number:pkg.number,amount:Number(pkg.price)});
   });
  });
  return records;
