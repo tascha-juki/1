@@ -449,7 +449,9 @@ export function applyVacationExtensions(){
     const pauseStart=parseLocalDate(period.from);
     const pauseEnd=parseLocalDate(period.to);
     if(!pauseStart||!pauseEnd||pauseStart>pauseEnd)return;
-    const overlapStart=new Date(Math.max(first.getTime(),pauseStart.getTime()));
+    const countedPauseStart=new Date(pauseStart);
+    countedPauseStart.setDate(countedPauseStart.getDate()+1);
+    const overlapStart=new Date(Math.max(first.getTime(),countedPauseStart.getTime()));
     const overlapEnd=new Date(Math.min(baseEnd.getTime(),pauseEnd.getTime()));
     for(let cursor=overlapStart;cursor<=overlapEnd;cursor.setDate(cursor.getDate()+1)){
      const date=formatLocalDate(cursor);
