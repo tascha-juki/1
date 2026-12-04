@@ -4923,7 +4923,7 @@ test("первое занятие legacy-абонемента определяе
     version: 1,
     students: [{
       id: "pw-legacy-date-order", name: "Проверка старого абонемента", status: "Активный",
-      days: [], frequency: 0, packageSize: 8, schedule: [], packages: []
+      days: [], frequency: 0, packageSize: 8, schedule: []
     }],
     lessons: [
       { id: "pw-legacy-december", studentId: "pw-legacy-date-order", date: "02.12.2026", originalDate: "02.12.2026", status: "Проведено" },
