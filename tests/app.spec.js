@@ -4919,18 +4919,15 @@ test("восстановленное расписание не применяе�
 
 
 test("первое занятие legacy-абонемента определяется по календарному порядку дат", async ({ page }) => {
-  const fixture = {
-    version: 1,
-    students: [{
-      id: "pw-legacy-date-order", name: "Проверка старого абонемента", status: "Активный",
-      days: [], frequency: 0, packageSize: 8, schedule: []
-    }],
-    lessons: [
-      { id: "pw-legacy-december", studentId: "pw-legacy-date-order", date: "02.12.2026", originalDate: "02.12.2026", status: "Проведено" },
-      { id: "pw-legacy-november", studentId: "pw-legacy-date-order", date: "15.11.2026", originalDate: "15.11.2026", status: "Проведено" }
-    ],
-    vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
-  };
+  const fixture = valeriaFixture();
+  const student = fixture.students[0];
+  student.id = "pw-legacy-date-order";
+  student.name = "Проверка старого абонемента";
+  delete student.packages;
+  fixture.lessons = [
+    { id: "pw-legacy-december", studentId: student.id, date: "02.12.2026", originalDate: "02.12.2026", status: "Проведено", start: "11:00", end: "12:00" },
+    { id: "pw-legacy-november", studentId: student.id, date: "15.11.2026", originalDate: "15.11.2026", status: "Проведено", start: "11:00", end: "12:00" }
+  ];
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
   await page.goto("/");
   await page.locator('[data-page="students"]').click();
