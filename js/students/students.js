@@ -98,8 +98,7 @@ function renderProfilePackageOptions(selected){
 
 function formatProfileDateValue(value){
  if(!value)return "";
- const [year,month,day]=String(value).split("-");
- return year&&month&&day?day+"."+month+"."+year:"";
+ return isValidDateValue(String(value))?String(value):"";
 }
 function parseProfileDateValue(value){
  const raw=String(value||"").trim();
