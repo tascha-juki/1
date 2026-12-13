@@ -4588,7 +4588,12 @@ test("исторический periodOnly абонемент сохраняет 
   fixture.students[0].days = [];
   fixture.students[0].frequency = 0;
   fixture.vacations = [{ from: "10.01.2026", to: "12.01.2026" }];
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
   page.on("dialog", async dialog => { await dialog.accept(); });
 
   await page.goto("/");
