@@ -814,7 +814,7 @@ function renderPackageHistory(){
  const packages=getPackages(currentStudent);
  host.innerHTML=packages.slice().sort((a,b)=>(b.number||0)-(a.number||0)).map(pkg=>{
   if(pkg.periodOnly){
-   return '<div class="package-history-row historical-package-row"><div><strong>Исторический абонемент</strong><p>'+formatDisplayDate(pkg.firstLessonDate)+' — '+formatDisplayDate(pkg.endDate)+'</p></div></div>';
+   return '<div class="package-history-row historical-package-row"><div><strong>Исторический абонемент</strong><p>'+formatDisplayDate(pkg.firstLessonDate)+' — '+(pkg.endDate?formatDisplayDate(pkg.endDate):"дата окончания не указана")+'</p></div></div>';
   }
   const counts=packageCounts(pkg);
   if(pkg.historical){
