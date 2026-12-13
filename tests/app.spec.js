@@ -2697,6 +2697,13 @@ test("период отпуска можно редактировать и уд�
     schedule
   };
   const fixture = valeriaFixture({ packages: [packageRecord] });
+  // This test checks vacation editing only; prevent the default recurring schedule
+  // from creating a lesson that triggers the app's startup vacation-conflict dialog.
+  fixture.students[0].schedule = [];
+  fixture.students[0].scheduleStartDate = "";
+  fixture.students[0].scheduleVersions = [];
+  fixture.students[0].days = [];
+  fixture.students[0].frequency = 0;
   fixture.vacations = [
     { from: "10.12.2026", to: "12.12.2026" },
     { from: "20.12.2026", to: "21.12.2026" }
