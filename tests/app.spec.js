@@ -4567,7 +4567,7 @@ test("исторические переносы не дублируются, с�
   expect(pkg.transferRecords).toHaveLength(2);
 });
 
-test("исторический periodOnly абонемент загружается с обязательной датой начала без обязательной даты окончания", async ({ page }) => {
+test("исторический periodOnly абонемент без даты окончания не получает автоматически рассчитанную дату", async ({ page }) => {
   const pkg = {
     id: "period-only-start-date",
     historical: true,
@@ -4581,11 +4581,12 @@ test("исторический periodOnly абонемент загружает�
   await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toHaveCount(0);
   const normalized = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")).students[0].packages[0]);
   expect(normalized.status).toBe("Завершён");
-  expect(normalized.endDate).toBe("13.02.2026");
+  expect(normalized.endDate).toBeUndefined();
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="validation-student"]').click();
   await page.locator("#showPackageHistory").click();
   await expect(page.locator("#packageHistoryList")).toContainText("Исторический абонемент");
+  await expect(page.locator("#packageHistoryList")).toContainText("дата окончания не указана");
 });
 
 
