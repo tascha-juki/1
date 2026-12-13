@@ -3495,6 +3495,12 @@ test("новый ученик создаётся без абонемента и 
   await studentCard.click();
   await expect(page.locator("#activePackageCard")).toBeEmpty();
 
+  await page.locator("#togglePackageBuilder").click();
+  await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
+  await expect(page.locator("#newPackageSize")).toHaveValue("");
+  await expect(page.locator("#newPackageSizeTrigger")).toHaveText("");
+  await expect(page.locator("#newPackageSizeMenu [data-builder-select-choice]")).toHaveCount(2);
+
   await page.locator("#showPackageHistory").click();
   await expect(page.locator("#packageHistoryList")).toBeEmpty();
 
