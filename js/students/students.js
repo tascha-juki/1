@@ -866,7 +866,7 @@ function savePeriodOnlyHistoricalPackage(){
  const lastDate=parseDateInput(document.getElementById("histLastDate").value);
  const paymentDate=parseDateInput(document.getElementById("packagePaymentDate").value);
  if(!paymentDate){alert("Укажите дату оплаты абонемента.");document.getElementById("packagePaymentDate").focus();return}
- const pkg={id:"historical-period-"+currentStudent.id+"-"+Date.now(),historical:true,periodOnly:true,status:"Исторический",firstLessonDate:firstDate,endDate:lastDate,paymentDate};
+ const pkg={id:"historical-period-"+currentStudent.id+"-"+Date.now(),historical:true,periodOnly:true,status:"Завершён",firstLessonDate:firstDate,endDate:lastDate,paymentDate};
  currentStudent.packages=currentStudent.packages||[];
  currentStudent.packages.push(pkg);
  if(!saveAppData())return;
