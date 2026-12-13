@@ -87,7 +87,8 @@ function renderPackageSelect(id,selected){
  if(!select)return;
  const values=[...new Set([...packageOptions,Number(selected)].filter(value=>Number.isInteger(value)&&value>0))].sort((a,b)=>a-b);
  const hasSelection=selected!==null&&selected!==undefined&&selected!=="";
- select.innerHTML=(id==="profilePackageSize"&&!hasSelection?'<option value="" disabled> </option>':"")+values.map(value=>'<option value="'+value+'">'+value+' занятий</option>').join("");
+ const hasPlaceholder=(id==="profilePackageSize"||id==="newPackageSize")&&!hasSelection;
+ select.innerHTML=(hasPlaceholder?'<option value="" disabled selected hidden>Выбрать количество</option>':"")+values.map(value=>'<option value="'+value+'">'+value+' занятий</option>').join("");
  select.value=hasSelection?String(selected):"";
  if(id==="profilePackageSize")renderPackageMenu();
 }
@@ -753,7 +754,7 @@ function renderPackageBuilderSelects(){
  [["newPackageSize","packages"],["newPackageFrequency","frequency"]].forEach(([id,colorGroup])=>{
   const select=document.getElementById(id),menu=document.getElementById(id+"Menu"),trigger=document.getElementById(id+"Trigger");
   if(!select||!menu||!trigger)return;
-  menu.innerHTML=[...select.options].map(option=>{
+  menu.innerHTML=[...select.options].filter(option=>option.value!=="").map(option=>{
    const background=optionColor(colorGroup,option.value);
    return '<div class="option-menu-row"><button type="button" class="option-choice" data-builder-select-choice="'+id+'" data-value="'+option.value+'"><span class="option-color-chip" style="background:'+background+'">'+option.textContent+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+option.textContent+'" aria-expanded="false">•••</button>'+renderColorPalette(colorGroup,option.value)+'</div>';
   }).join("");
@@ -1096,8 +1097,7 @@ function openPackageBuilder(){
  document.getElementById("histBurnedDates").innerHTML="";
  document.getElementById("histTransferDates").innerHTML="";
  syncHistoricalCountFields();
- renderPackageSelect("newPackageSize",8);
- document.getElementById("newPackageSize").value="8";
+ renderPackageSelect("newPackageSize",currentStudent.packageSize??null);
  document.getElementById("packageLessonDuration").value=currentStudent.lessonDuration?currentStudent.lessonDuration+" минут":"";
  const visibleSchedule=[...document.querySelectorAll("#studentScheduleEditor .student-schedule-row")].map(row=>({
   day:row.querySelector(".selected-day-chip")?.dataset.selectedDay||row.querySelector("[data-schedule-day-trigger]")?.dataset.selectedDay||"",
@@ -1128,6 +1128,7 @@ function calculateNewPackage(){
   const schedule=readPackageSchedule();
   const firstDate=parsePackageDateInput(document.getElementById("histFirstDate").value);
   const count=Number(document.getElementById("newPackageSize").value);
+  if(!Number.isInteger(count)||count<1)throw new Error("Выберите количество занятий в абонементе.");
   const durationField=document.getElementById("newPackageDuration");
   const duration=durationField.value.trim()===""?NaN:Number(durationField.value);
   if(!Number.isInteger(duration)||duration<1)throw new Error("Укажите срок действия абонемента в целых днях.");
