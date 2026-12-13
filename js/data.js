@@ -250,11 +250,6 @@ export function loadAppData(){
     student.packages.forEach(pkg=>{
      if(pkg?.periodOnly!==true)return;
      pkg.status="Завершён";
-     if(!pkg.endDate&&isValidDateValue(pkg.firstLessonDate)){
-      const endDate=parseLocalDate(pkg.firstLessonDate);
-      endDate.setDate(endDate.getDate()+39);
-      pkg.endDate=formatLocalDate(endDate);
-     }
     });
    });
   }
