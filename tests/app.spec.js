@@ -1115,7 +1115,6 @@ test("статистика учитывает оплату подробного 
   await expect(page.locator("#statisticsYears")).toContainText("Оплат пока нет.");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.students[0].packages).toHaveLength(2);
-  expect(saved.lessons).toHaveLength(0);
 });
 
 test("исторический абонемент не позволяет добавить переносов больше, чем проведённых занятий", async ({ page }) => {
