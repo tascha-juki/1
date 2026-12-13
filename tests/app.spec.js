@@ -4574,6 +4574,46 @@ test("исторические переносы не дублируются, с�
   expect(pkg.transferRecords).toHaveLength(2);
 });
 
+test("исторический periodOnly абонемент сохраняет фактическую дату окончания и сразу получает статус Завершён", async ({ page }) => {
+  const fixture = savedPackageValidationFixture();
+  fixture.students[0].schedule = [];
+  fixture.students[0].days = [];
+  fixture.students[0].frequency = 0;
+  fixture.vacations = [{ from: "10.01.2026", to: "12.01.2026" }];
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => { await dialog.accept(); });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="validation-student"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await page.locator("#histFirstDate").fill("05.01.2026");
+  await page.locator("#histLastDate").fill("13.02.2026");
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
+  await expect(page.locator("#savePeriodOnlyPackage")).toBeVisible();
+  await page.locator("#savePeriodOnlyPackage").click();
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let pkg = saved.students[0].packages[0];
+  expect(pkg).toMatchObject({
+    historical: true,
+    periodOnly: true,
+    status: "Завершён",
+    firstLessonDate: "05.01.2026",
+    endDate: "13.02.2026"
+  });
+  expect(saved.lessons).toHaveLength(0);
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  pkg = saved.students[0].packages[0];
+  expect(pkg.status).toBe("Завершён");
+  expect(pkg.firstLessonDate).toBe("05.01.2026");
+  expect(pkg.endDate).toBe("13.02.2026");
+  expect(saved.vacations).toEqual([{ from: "10.01.2026", to: "12.01.2026" }]);
+  expect(saved.lessons).toHaveLength(0);
+});
+
 test("исторический periodOnly абонемент без даты окончания не получает автоматически рассчитанную дату", async ({ page }) => {
   const pkg = {
     id: "period-only-start-date",
