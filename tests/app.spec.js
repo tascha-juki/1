@@ -4575,7 +4575,15 @@ test("исторические переносы не дублируются, с�
 });
 
 test("исторический periodOnly абонемент сохраняет фактическую дату окончания и сразу получает статус Завершён", async ({ page }) => {
-  const fixture = savedPackageValidationFixture();
+  const fixture = savedPackageValidationFixture({
+    id: "period-only-create-seed",
+    historical: true,
+    periodOnly: true,
+    status: "Завершён",
+    firstLessonDate: "01.01.2025",
+    endDate: "02.01.2025"
+  });
+  fixture.students[0].packages = [];
   fixture.students[0].schedule = [];
   fixture.students[0].days = [];
   fixture.students[0].frequency = 0;
