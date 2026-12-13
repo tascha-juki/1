@@ -1051,6 +1051,73 @@ test("исторический абонемент сохраняет ручны�
   expect(saved.lessons).toHaveLength(0);
 });
 
+test("статистика учитывает оплату подробного исторического абонемента и не добавляет периодный без цены", async ({ page }) => {
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-historical-statistics",
+      name: "Проверка статистики истории",
+      status: "Активный",
+      days: ["Пн"],
+      frequency: 1,
+      packageSize: 8,
+      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
+      packages: [
+        {
+          id: "pw-historical-statistics-detailed",
+          historical: true,
+          status: "Исторический",
+          number: 1,
+          firstLessonDate: "06.01.2025",
+          endDate: "01.02.2025",
+          paymentDate: "01.01.2025",
+          size: 8,
+          price: 8000,
+          completedCount: 4,
+          burnedCount: 0,
+          transferredCount: 0,
+          burnedDates: [],
+          transferRecords: [],
+          remainingLessons: Array.from({ length: 4 }, (_, index) => ({ id: "pw-historical-statistics-left-" + index, status: "Осталось" }))
+        },
+        {
+          id: "pw-historical-statistics-period",
+          historical: true,
+          periodOnly: true,
+          status: "Завершён",
+          firstLessonDate: "01.02.2025",
+          endDate: "28.02.2025",
+          paymentDate: "01.02.2025"
+        }
+      ]
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("__pwFixtureLoaded")) {
+      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+      localStorage.setItem("__pwFixtureLoaded", "1");
+    }
+  }, fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Статистика" }).click();
+
+  const year = page.locator(".statistics-year").filter({ hasText: "2025 год" });
+  await expect(year).toContainText("8 000 ₽");
+  await expect(year).not.toContainText("13 000 ₽");
+  await expect(page.locator("#statisticsYears")).toContainText("Январь");
+  await expect(page.locator("#statisticsYears")).toContainText("Февраль");
+  await expect(year.locator(".statistics-year-total")).toHaveText("8 000 ₽");
+  await expect(page.locator("#statisticsYears")).toContainText("Оплат пока нет.");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students[0].packages).toHaveLength(2);
+  expect(saved.lessons).toHaveLength(0);
+});
+
 test("исторический абонемент не позволяет добавить переносов больше, чем проведённых занятий", async ({ page }) => {
   const fixture = {
     version: 1,
