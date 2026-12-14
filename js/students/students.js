@@ -1125,6 +1125,8 @@ function scheduleSignature(schedule){
 
 function calculateNewPackage(){
  try{
+  const lessonDuration=Number(currentStudent?.lessonDuration);
+  if(!Number.isInteger(lessonDuration)||lessonDuration<1)throw new Error("Сначала укажите продолжительность урока в карточке ученика.");
   const schedule=readPackageSchedule();
   const firstDate=parsePackageDateInput(document.getElementById("histFirstDate").value);
   const count=Number(document.getElementById("newPackageSize").value);
