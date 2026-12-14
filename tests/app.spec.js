@@ -3509,6 +3509,62 @@ test("новый ученик создаётся без абонемента и 
   expect(created.packages).toEqual([]);
 });
 
+test("расчёт нового абонемента блокируется, если в карточке ученика не указана продолжительность урока", async ({ page }) => {
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "" },
+    { day: "Вт", start: "11:00", end: "" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-no-lesson-duration",
+      name: "Без продолжительности урока",
+      status: "Активный",
+      lessonDuration: null,
+      days: ["Пн", "Вт"],
+      frequency: 2,
+      packageSize: null,
+      schedule,
+      scheduleStartDate: offsetDate(100),
+      scheduleVersions: [],
+      packages: []
+    }],
+    lessons: [],
+    vacations: [],
+    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => {
+    localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-no-lesson-duration"]').click();
+  await page.locator("#togglePackageBuilder").click();
+
+  await page.locator("#histFirstDate").fill(displayDate(nextMonday()));
+  await page.locator("#newPackageDuration").fill("40");
+  await page.locator("#newPackageSizeTrigger").click();
+  await page.locator('#newPackageSizeMenu [data-value="8"]').click();
+  for (const row of await page.locator("#packageScheduleEditor .package-schedule-row").all()) {
+    await row.locator("[data-package-start]").fill("11:00");
+  }
+
+  let message = "";
+  page.once("dialog", async dialog => {
+    message = dialog.message();
+    await dialog.accept();
+  });
+  await page.getByRole("button", { name: "Рассчитать абонемент" }).click();
+
+  expect(message).toContain("Сначала укажите продолжительность урока в карточке ученика");
+  await expect(page.locator("#packagePreview")).toBeEmpty();
+  await expect(page.locator("#saveNewPackage")).toBeDisabled();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students.find(item => item.id === "pw-no-lesson-duration").packages).toEqual([]);
+});
+
 test("срок абонемента рассчитывается по введённой длительности, включая первый день", async ({ page }) => {
   const firstDate = nextMonday();
   const expectedEnd = parseDateValue(firstDate);
