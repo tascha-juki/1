@@ -758,7 +758,7 @@ function renderPackageBuilderSelects(){
    const background=optionColor(colorGroup,option.value);
    return '<div class="option-menu-row"><button type="button" class="option-choice" data-builder-select-choice="'+id+'" data-value="'+option.value+'"><span class="option-color-chip" style="background:'+background+'">'+option.textContent+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+option.textContent+'" aria-expanded="false">•••</button>'+renderColorPalette(colorGroup,option.value)+'</div>';
   }).join("");
-  const selected=[...select.options].find(option=>option.value===select.value);
+  const selected=[...select.options].find(option=>option.value===select.value&&option.value!=="");
   trigger.textContent=selected?.textContent||"";
   trigger.style.setProperty("background",selected?optionColor(colorGroup,select.value):"transparent","important");
  });
