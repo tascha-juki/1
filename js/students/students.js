@@ -1461,22 +1461,10 @@ export function initStudents(openPage){
   field.addEventListener("input",invalidatePackagePreview);
   field.addEventListener("change",invalidatePackagePreview);
  });
- document.getElementById("newPackagePrice").addEventListener("input",event=>{
-  const input=event.target;
-  const caret=input.selectionStart??input.value.length;
-  const rawValue=input.value;
-  const digitsBeforeCaret=rawValue.slice(0,caret).replace(/\D/g,"").length;
-  const negative=rawValue.trim().startsWith("-");
-  const digits=rawValue.replace(/\D/g,"");
-  const grouped=digits.replace(/\B(?=(\d{3})+(?!\d))/g," ");
-  const formatted=(negative?"-":"")+grouped;
-  input.value=formatted;
-  let nextCaret=negative?1:0,count=0;
-  while(nextCaret<formatted.length&&count<digitsBeforeCaret){
-   if(/\d/.test(formatted[nextCaret]))count++;
-   nextCaret++;
-  }
-  input.setSelectionRange(nextCaret,nextCaret);
+ ["newPackagePrice","packagePaymentDate"].forEach(id=>{
+  const field=document.getElementById(id);
+  field.addEventListener("input",invalidatePackagePreview);
+  field.addEventListener("change",invalidatePackagePreview);
  });
  document.getElementById("packageScheduleEditor").addEventListener("click",event=>{
   const choice=event.target.closest("[data-package-day-choice]");
