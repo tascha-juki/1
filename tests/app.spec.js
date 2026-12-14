@@ -3555,6 +3555,7 @@ test("срок абонемента рассчитывается по введё
       id: "pw-duration",
       name: "Проверка срока",
       status: "Активный",
+      lessonDuration: 60,
       days: ["Пн", "Вт"],
       frequency: 2,
       packageSize: 8,
@@ -3600,6 +3601,18 @@ test("срок абонемента рассчитывается по введё
 
   await page.getByRole("button", { name: "Рассчитать абонемент" }).click();
   await expect(page.locator("#packagePreview")).toContainText("Последний день действия");
+  await expect(page.locator("#packagePreview")).toContainText(expectedEndDate);
+
+  await page.locator("#newPackagePrice").fill("16000");
+  await expect(page.locator("#newPackagePrice")).toHaveValue("16000");
+  await expect(page.getByRole("button", { name: "Сохранить абонемент" })).toBeDisabled();
+
+  const changedPaymentDate = new Date();
+  changedPaymentDate.setDate(changedPaymentDate.getDate() + 1);
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(changedPaymentDate)));
+  await expect(page.getByRole("button", { name: "Сохранить абонемент" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "Рассчитать абонемент" }).click();
   await expect(page.locator("#packagePreview")).toContainText(expectedEndDate);
   await page.getByRole("button", { name: "Сохранить абонемент" }).click();
 
