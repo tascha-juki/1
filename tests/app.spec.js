@@ -5504,3 +5504,72 @@ test("сохранение рассчитанного абонемента тр�
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.students.find(item => item.id === "pw-package-payment-required").packages).toEqual([]);
 });
+
+
+test("абонемент на 12 занятий корректно рассчитывается при трёх днях в неделю", async ({ page }) => {
+  const fixture = valeriaFixture();
+  fixture.students[0].id = "pw-package-three-days";
+  fixture.students[0].name = "Проверка трёх дней";
+  fixture.students[0].lessonDuration = 60;
+  fixture.students[0].packages = [];
+  fixture.lessons = [];
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-three-days"]').click();
+  await page.locator("#togglePackageBuilder").click();
+
+  await page.locator("#newPackageFrequencyTrigger").click();
+  await page.locator('#newPackageFrequencyMenu [data-value="3"]').click();
+  await expect(page.locator("#packageScheduleEditor .package-schedule-row")).toHaveCount(3);
+  await page.locator("#newPackageSizeTrigger").click();
+  await page.locator('#newPackageSizeMenu [data-value="12"]').click();
+
+  const rows = page.locator("#packageScheduleEditor .package-schedule-row");
+  for (const row of await rows.all()) {
+    await row.locator("[data-package-start]").fill("11:00");
+    await expect(row.locator("[data-package-end]")).toHaveValue("12:00");
+  }
+  await page.locator("#histFirstDate").fill(displayDate(nextMonday()));
+  await page.locator("#newPackageDuration").fill("25");
+  page.once("dialog", async dialog => { expect(dialog.type()).toBe("confirm"); await dialog.accept(); });
+  await page.locator("#calculatePackageDates").click();
+
+  await expect(page.locator("#packagePreview .package-preview-list li")).toHaveCount(12);
+  await expect(page.locator("#saveNewPackage")).toBeEnabled();
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
+  await page.locator("#saveNewPackage").click();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-package-three-days");
+  expect(student.packages[0].size).toBe(12);
+  expect(student.packages[0].schedule).toHaveLength(3);
+  expect(new Set(student.packages[0].schedule.map(item => item.day)).size).toBe(3);
+  expect(saved.lessons.filter(item => item.packageId === student.packages[0].id)).toHaveLength(12);
+});
+
+test("расчёт не принимает время начала, при котором урок выходит за пределы суток", async ({ page }) => {
+  const fixture = valeriaFixture();
+  fixture.students[0].id = "pw-package-time-boundary";
+  fixture.students[0].name = "Проверка границы времени";
+  fixture.students[0].lessonDuration = 60;
+  fixture.students[0].packages = [];
+  fixture.lessons = [];
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-time-boundary"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await page.locator("#histFirstDate").fill(displayDate(nextMonday()));
+  await page.locator("#newPackageDuration").fill("40");
+  await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("23:30");
+
+  let message = "";
+  page.once("dialog", async dialog => { message = dialog.message(); await dialog.accept(); });
+  await page.locator("#calculatePackageDates").click();
+  expect(message).toContain("Введите корректное время начала занятия");
+  await expect(page.locator("#packagePreview")).toBeEmpty();
+  await expect(page.locator("#saveNewPackage")).toBeDisabled();
+});
