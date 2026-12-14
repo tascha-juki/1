@@ -2638,6 +2638,7 @@ test("сохранение нового абонемента не допуска
       id: "pw-negative-package-price",
       name: "Проверка стоимости",
       status: "Активный",
+      lessonDuration: 60,
       days: ["Пн", "Чт"],
       frequency: 2,
       packageSize: 8,
@@ -2670,6 +2671,7 @@ test("сохранение нового абонемента не допуска
   await page.locator("#newPackageDuration").fill("60");
   await page.locator("#calculatePackageDates").click();
   await page.locator("#newPackagePrice").fill("-1");
+  await page.locator("#calculatePackageDates").click();
   await page.locator("#saveNewPackage").click();
   expect(alertText).toContain("Стоимость не может быть отрицательной");
 
@@ -3511,6 +3513,8 @@ test("новый ученик создаётся без абонемента и 
 
 test("расчёт нового абонемента блокируется, если в карточке ученика не указана продолжительность урока", async ({ page }) => {
   const fixture = valeriaFixture();
+  fixture.students[0].id = "pw-no-lesson-duration";
+  fixture.students[0].name = "Ученик без длительности";
   fixture.students[0].lessonDuration = null;
   fixture.students[0].packageSize = null;
   await page.addInitScript(data => {
