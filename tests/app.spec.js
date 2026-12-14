@@ -5533,12 +5533,12 @@ test("абонемент на 12 занятий корректно рассчи�
   }
   await page.locator("#histFirstDate").fill(displayDate(nextMonday()));
   await page.locator("#newPackageDuration").fill("25");
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
   page.once("dialog", async dialog => { expect(dialog.type()).toBe("confirm"); await dialog.accept(); });
   await page.locator("#calculatePackageDates").click();
 
   await expect(page.locator("#packagePreview .package-preview-list li")).toHaveCount(12);
   await expect(page.locator("#saveNewPackage")).toBeEnabled();
-  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
   await page.locator("#saveNewPackage").click();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
