@@ -5464,6 +5464,7 @@ test("изменение времени после расчёта требует
   await expect(page.locator("#saveNewPackage")).toBeDisabled();
   await expect(page.locator("#packagePreview")).toBeEmpty();
 
+  page.once("dialog", async dialog => { expect(dialog.type()).toBe("confirm"); await dialog.accept(); });
   await page.locator("#calculatePackageDates").click();
   await expect(page.locator("#packagePreview")).toContainText("12:00–13:00");
   await expect(page.locator("#saveNewPackage")).toBeEnabled();
