@@ -3636,6 +3636,15 @@ test("срок абонемента рассчитывается по введё
   const lessons = saved.lessons.filter(item => item.packageId === student.packages[0].id);
   expect(lessons).toHaveLength(8);
   expect(lessons.every(item => compareDateValues(item.date, firstDate) >= 0 && compareDateValues(item.date, expectedEndDate) <= 0)).toBe(true);
+
+  const activeCard = page.locator("#activePackageCard");
+  await expect(activeCard).toContainText("Действующий абонемент № 1");
+  await expect(activeCard).toContainText(displayDate(firstDate));
+  await expect(activeCard).toContainText(displayDate(expectedEndDate));
+  await expect(activeCard).toContainText("16 000 руб.");
+  await expect(activeCard.locator(".package-lesson-dot")).toHaveCount(8);
+  await expect(activeCard.locator(".package-lesson-row")).toHaveCount(8);
+  await expect(activeCard).toContainText("8Осталось");
 });
 
 
