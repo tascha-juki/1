@@ -3510,30 +3510,9 @@ test("новый ученик создаётся без абонемента и 
 });
 
 test("расчёт нового абонемента блокируется, если в карточке ученика не указана продолжительность урока", async ({ page }) => {
-  const schedule = [
-    { day: "Пн", start: "11:00", end: "" },
-    { day: "Вт", start: "11:00", end: "" }
-  ];
-  const fixture = {
-    version: 1,
-    students: [{
-      id: "pw-no-lesson-duration",
-      name: "Без продолжительности урока",
-      status: "Активный",
-      lessonDuration: null,
-      days: ["Пн", "Вт"],
-      frequency: 2,
-      packageSize: null,
-      schedule,
-      scheduleStartDate: offsetDate(100),
-      scheduleVersions: [],
-      packages: []
-    }],
-    lessons: [],
-    vacations: [],
-    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
-    packageOptions: [8, 12]
-  };
+  const fixture = valeriaFixture();
+  fixture.students[0].lessonDuration = null;
+  fixture.students[0].packageSize = null;
   await page.addInitScript(data => {
     localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
   }, fixture);
