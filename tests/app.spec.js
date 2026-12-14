@@ -3645,6 +3645,17 @@ test("срок абонемента рассчитывается по введё
   await expect(activeCard.locator(".package-lesson-dot")).toHaveCount(8);
   await expect(activeCard.locator(".package-lesson-row")).toHaveCount(8);
   await expect(activeCard).toContainText("8Осталось");
+
+  await page.locator('[data-page="home"]').click();
+  await page.locator('#homeMiniCalendar [data-select-schedule-date="'+firstDate+'"]').click();
+  await expect(page.locator("#boardView")).toContainText("Проверка срока");
+  await expect(page.locator("#boardView")).toContainText("11:00–12:00");
+  await expect(page.locator("#boardView .lesson-card")).toHaveCount(2);
+
+  await page.locator('[data-view="calendar"]').click();
+  await expect(page.locator("#calendarView")).toHaveClass(/active/);
+  await expect(page.locator("#calendarView")).toContainText("Проверка срока");
+  await expect(page.locator("#calendarView .calendar-event")).toHaveCount(2);
 });
 
 
