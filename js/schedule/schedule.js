@@ -224,12 +224,15 @@ function openLesson(id){
  activeLessonId=id;
  const student=studentRecords.find(item=>item.id===lesson.studentId);
  document.getElementById("lessonModalTitle").textContent=student?student.name:"Занятие";
- document.getElementById("lessonOriginalTime").textContent="Исходное время: "+formatDisplayDate(lesson.originalDate)+" · "+lesson.originalStart+"–"+lesson.originalEnd;
+ document.getElementById("lessonOriginalTime").textContent="Исходное время: "+formatDisplayDate(lesson.originalDate||lesson.date)+" · "+(lesson.originalStart||lesson.start)+"–"+(lesson.originalEnd||lesson.end);
  document.getElementById("lessonStatus").value=lesson.status;
  setDateInput(document.getElementById("lessonNewDate"),lesson.date);
  document.getElementById("lessonNewStart").value=lesson.start;
  document.getElementById("lessonNewEnd").value=lesson.end;
+ document.getElementById("lessonTransferReason").value=lesson.transferReason||"";
  document.getElementById("lessonTransferFields").classList.toggle("visible",lesson.status==="Перенесено");
+ const history=Array.isArray(lesson.transferHistory)?lesson.transferHistory:[];
+ document.getElementById("lessonTransferHistory").textContent=history.length?"История переносов: "+history.map(item=>(item.fromDate||"—")+" → "+(item.toDate||"—")+" · "+(item.status||"Перенесено")+(item.reason?" · "+item.reason:"")).join("; "):"";
  document.getElementById("lessonModal").classList.add("open");
  document.getElementById("lessonModal").setAttribute("aria-hidden","false");
 }
@@ -290,18 +293,20 @@ export function initSchedule(){
   const lesson=lessonRecords.find(item=>item.id===activeLessonId);
   if(!lesson)return;
   const status=document.getElementById("lessonStatus").value;
-  const previous={...lesson};
+  const payload={lessonId:lesson.id,status};
   if(status==="Перенесено"){
-   const date=parseDateInput(document.getElementById("lessonNewDate").value);
-   const start=document.getElementById("lessonNewStart").value;
-   const end=document.getElementById("lessonNewEnd").value;
-   if(!date||!start||!end||start>=end){alert("Укажите корректные дату и время переноса. Дата — ДД.ММ.ГГГГ.");return}
-   if(hasScheduleConflict(lesson,date,start,end)){alert("В выбранные дату и время уже есть занятие или оно пересекается с другим уроком. Выберите другое время.");return}
-   if(!lesson.originalDate){lesson.originalDate=lesson.date;lesson.originalStart=lesson.start;lesson.originalEnd=lesson.end;}
-   lesson.date=date;lesson.start=start;lesson.end=end;
+   payload.date=parseDateInput(document.getElementById("lessonNewDate").value);
+   payload.start=document.getElementById("lessonNewStart").value;
+   payload.end=document.getElementById("lessonNewEnd").value;
+   payload.reason=document.getElementById("lessonTransferReason").value;
+   if(!payload.date||!payload.start||!payload.end||payload.start>=payload.end){alert("Укажите корректные дату и время переноса. Дата — ДД.ММ.ГГГГ.");return;}
+   if(!["Перенос","Форс-мажор"].includes(payload.reason)){alert("Выберите причину переноса.");return;}
   }
-  lesson.status=status;
-  if(!saveAppData())Object.assign(lesson,previous);
+  document.dispatchEvent(new CustomEvent("request-shared-lesson-update",{detail:payload}));
+  if(!payload.success){
+   alert(status==="Перенесено"?"Не удалось выполнить перенос. Проверьте дату, время, расписание и отсутствие конфликтов.":"Не удалось сохранить статус занятия.");
+   return;
+  }
   closeLesson();
   renderSchedule();
  });
