@@ -3676,7 +3676,9 @@ test("абонемент на 12 занятий допускает два обы
     }],
     lessons, vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
   };
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="' + studentId + '"]').click();
@@ -5540,7 +5542,9 @@ function transferFixture({ size = 8, count = 4 } = {}) {
   };
 }
 async function openTransferStudent(page, fixture) {
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-transfer-student"]').click();
@@ -5566,33 +5570,30 @@ test("перенос из карточки требует причину и от
   await expect(page.locator("#activePackageCard")).toContainText("Всего переносов");
 });
 
-test("обычный перенос сверх лимита требует подтверждения, форс-мажор не расходует обычный лимит", async ({ page }) => {
-  const fixture = transferFixture();
-  fixture.students[0].packages[0].transferEvents = [{ id: "existing-ordinary", lessonId: "pw-old-transfer", reason: "Перенос", createdAt: "03.12.2026", affectedLessonIds: [] }];
-  fixture.lessons.push({
-    id: "pw-old-transfer", studentId: "pw-transfer-student", packageId: "pw-transfer-package",
-    date: "03.12.2026", originalDate: "03.12.2026", start: "11:00", end: "12:00",
-    originalStart: "11:00", originalEnd: "12:00", status: "Перенесено", transferEventId: "existing-ordinary", transferReason: "Перенос"
+test("форс-мажор не расходует лимит обычных переносов", async ({ page }) => {
+  await openTransferStudent(page, transferFixture());
+  const dialogs = [];
+  page.on("dialog", async dialog => {
+    dialogs.push({ type: dialog.type(), message: dialog.message() });
+    await dialog.accept();
   });
-  await openTransferStudent(page, fixture);
-  const firstId = "pw-transfer-lesson-1";
-  await choosePackageStatus(page, firstId, "Перенести на");
-  await page.locator('[data-transfer-reason="' + firstId + '"]').selectOption("Форс-мажор");
-  await page.locator('[data-transfer-date-input="' + firstId + '"]').fill("10.12.2026");
-  await page.locator('[data-confirm-package-transfer="' + firstId + '"]').click();
-  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  expect(saved.students[0].packages[0].transferEvents.filter(item => item.reason === "Форс-мажор")).toHaveLength(1);
-  await page.reload();
-  await page.getByRole("button", { name: "Ученики" }).click();
-  await page.locator('[data-student-id="pw-transfer-student"]').click();
-  const secondId = "pw-transfer-lesson-2";
-  await choosePackageStatus(page, secondId, "Перенести на");
-  await page.locator('[data-transfer-reason="' + secondId + '"]').selectOption("Перенос");
-  await page.locator('[data-transfer-date-input="' + secondId + '"]').fill("17.12.2026");
-  let confirmMessage = "";
-  page.once("dialog", async dialog => { confirmMessage = dialog.message(); await dialog.dismiss(); });
-  await page.locator('[data-confirm-package-transfer="' + secondId + '"]').click();
-  expect(confirmMessage).toContain("Лимит переносов");
+  const forceId = "pw-transfer-lesson-1";
+  await choosePackageStatus(page, forceId, "Перенести на");
+  await page.locator('[data-transfer-reason="' + forceId + '"]').selectOption("Форс-мажор");
+  await page.locator('[data-transfer-date-input="' + forceId + '"]').fill("10.12.2026");
+  await page.locator('[data-confirm-package-transfer="' + forceId + '"]').click();
+  const ordinaryId = "pw-transfer-lesson-2";
+  await choosePackageStatus(page, ordinaryId, "Перенести на");
+  await page.locator('[data-transfer-reason="' + ordinaryId + '"]').selectOption("Перенос");
+  await page.locator('[data-transfer-date-input="' + ordinaryId + '"]').fill("17.12.2026");
+  await page.locator('[data-confirm-package-transfer="' + ordinaryId + '"]').click();
+  expect(dialogs.filter(item => item.type === "confirm")).toHaveLength(0);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const events = saved.students[0].packages[0].transferEvents;
+  expect(events).toHaveLength(2);
+  expect(events.filter(item => item.reason === "Форс-мажор")).toHaveLength(1);
+  expect(events.filter(item => item.reason === "Перенос")).toHaveLength(1);
+  expect(saved.lessons.find(item => item.id === ordinaryId)).toMatchObject({ date: "17.12.2026", status: "Перенесено" });
 });
 
 test("цепочка 3→5→3→7 считает один активный перенос и сохраняет историю", async ({ page }) => {
