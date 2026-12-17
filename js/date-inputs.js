@@ -51,7 +51,6 @@ export function initDateInputs(){
   input.value=input.value.slice(0,caret-2)+input.value.slice(caret-1);
   const nextCaret=caret-2;
   input.setSelectionRange(nextCaret,nextCaret);
-  input.dispatchEvent(new Event("input",{bubbles:true}));
  });
  document.addEventListener("input",event=>{
   const timeInput=event.target.closest("[data-time-input]");
