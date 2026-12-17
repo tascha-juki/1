@@ -172,7 +172,7 @@ function findScheduleConflict(schedule,effectiveDate,deletedLessonIds){
   if(!proposed)continue;
   for(const student of studentRecords){
    if(student.id===currentStudent.id||student.status!=="Активный")continue;
-   if(isStudentPausedOnDate(date))continue;
+   if((student.pauseStartDate&&compareDateValues(date,student.pauseStartDate)>=0&&student.status==="На паузе")||(student.pausePeriods||[]).some(period=>compareDateValues(date,period.from)>=0&&compareDateValues(date,period.to)<=0))continue;
    const existing=getScheduleForDate(student,date).find(item=>item.day===day);
    if(existing&&proposed.start<existing.end&&proposed.end>existing.start){
     return {studentName:student.name||"Другой ученик",date,start:existing.start,end:existing.end};
