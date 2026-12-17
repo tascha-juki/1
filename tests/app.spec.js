@@ -3143,6 +3143,33 @@ test("селекты карточки ученика компактные, вы�
 });
 
 
+test("изменение дней не сохраняется при сохранении заметок до подтверждения расписания", async ({ page }) => {
+  const fixture = valeriaFixture();
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="valeria"]').click();
+
+  await page.locator("#studentDaysTrigger").click();
+  await page.locator('#studentDaysMenu [data-day-choice="Пн"]').click();
+  await expect(page.locator("#profileFrequency")).toHaveText("1");
+
+  const scheduleRow = page.locator("#studentScheduleEditor .student-schedule-row").first();
+  await scheduleRow.locator("[data-schedule-day-trigger]").click();
+  await scheduleRow.locator('[data-schedule-day-choice="0"][data-day="Вт"]').click();
+  await expect(page.locator("#profileFrequency")).toHaveText("1");
+
+  await page.locator("#studentGoals").fill("Черновое изменение заметки");
+  await page.locator("#studentGoals").blur();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "valeria");
+  expect(student.days).toEqual(["Пн", "Чт"]);
+  expect(student.frequency).toBe(2);
+  expect(student.schedule).toEqual(fixture.students[0].schedule);
+  expect(student.goals).toBe("Черновое изменение заметки");
+});
+
 test("карточка ученика содержит подписи и основные элементы управления", async ({ page }) => {
   await page.goto("/");
   await page.locator('[data-page="students"]').click();
@@ -5184,6 +5211,77 @@ test("восстановленное расписание не применяе�
 });
 
 
+
+test("выход из паузы сохраняет выбранный статус «Неактивный»", async ({ page }) => {
+  const today = offsetDate(0);
+  const pauseStart = offsetDate(-3);
+  const oldDate = offsetDate(-30);
+  const schedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-pause-inactive", name: "Неактивный после паузы", status: "На паузе",
+      pauseStartDate: pauseStart, pauseScheduleSnapshot: schedule,
+      days: [], frequency: 0, packageSize: 8, schedule: [],
+      scheduleStartDate: today, historyStartDate: oldDate,
+      scheduleVersions: [{ from: oldDate, schedule }, { from: pauseStart, schedule: [] }],
+      packages: []
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt") await dialog.accept(displayDate(today));
+    else if (dialog.type() === "confirm") await dialog.dismiss();
+    else await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-inactive"]').click();
+  await page.locator("#studentStatus").selectOption("Неактивный");
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  let student = saved.students.find(item => item.id === "pw-pause-inactive");
+  expect(student.status).toBe("Неактивный");
+  expect(student.pauseStartDate).toBe("");
+  expect(student.pausePeriods).toContainEqual({ from: pauseStart, to: today });
+  expect(student.days).toEqual([]);
+  expect(student.frequency).toBe(0);
+  expect(student.schedule).toEqual([]);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-pause-inactive"]').click();
+  await expect(page.locator("#studentStatus")).toHaveValue("Неактивный");
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  student = saved.students.find(item => item.id === "pw-pause-inactive");
+  expect(student.status).toBe("Неактивный");
+  expect(student.frequency).toBe(0);
+});
+
+test("неактивный ученик с пустым расписанием и нулевой частотой загружается", async ({ page }) => {
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-inactive-empty-schedule", name: "Неактивный без расписания",
+      status: "Неактивный", days: [], frequency: 0, packageSize: 8,
+      schedule: [], scheduleVersions: [], packages: []
+    }],
+    lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
+    packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Не удалось загрузить сохранённые данные" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-inactive-empty-schedule"]').click();
+  await expect(page.locator("#studentStatus")).toHaveValue("Неактивный");
+  await expect(page.locator("#profileFrequency")).toHaveText("0");
+});
 
 test("первое занятие legacy-абонемента определяется по календарному порядку дат", async ({ page }) => {
   const fixture = valeriaFixture();
