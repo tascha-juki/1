@@ -46,7 +46,7 @@ export function initDateInputs(){
   const caret=input.selectionStart??0;
   if(caret<2)return;
   const separator=input.hasAttribute("data-time-input")?":":".";
-  if(input.value[caret-1]!==separator||!/\\d/.test(input.value[caret-2]||""))return;
+  if(input.value[caret-1]!==separator||!/[0-9]/.test(input.value[caret-2]||""))return;
   event.preventDefault();
   input.value=input.value.slice(0,caret-2)+input.value.slice(caret-1);
   const nextCaret=caret-2;
