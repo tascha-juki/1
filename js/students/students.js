@@ -359,7 +359,7 @@ function commitPackageTransfer(pkg,lesson,plan,targetDate,reason){
   });
  }
  if(!saveAppData()){
-  snapshots.forEach(({lesson:target,values})=>{Object.keys(target).forEach(key=>delete key);Object.assign(target,values);});
+  snapshots.forEach(({lesson:target,values})=>{Object.keys(target).forEach(key=>delete target[key]);Object.assign(target,values);});
   lesson.transferHistory=previousHistory;
   pkg.transferEvents=previousEvents;
   renderActivePackage();refreshSchedule();return false;
