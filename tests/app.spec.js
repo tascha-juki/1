@@ -2967,6 +2967,7 @@ test("обычное расписание сохраняется с выбран
     lessons: [
       { id: "pw-schedule-before", studentId: "pw-save-student-schedule", date: offsetDate(1), start: "11:00", end: "12:00", status: "Не отмечено" },
       { id: "pw-schedule-planned", studentId: "pw-save-student-schedule", date: effectiveDate, start: "11:00", end: "12:00", status: "Не отмечено" },
+      { id: "pw-schedule-transferred", studentId: "pw-save-student-schedule", date: offsetDate(4), start: "11:00", end: "12:00", status: "Перенесено" },
       { id: "pw-schedule-done", studentId: "pw-save-student-schedule", date: effectiveDate, start: "11:00", end: "12:00", status: "Проведено" },
       { id: "pw-schedule-burned", studentId: "pw-save-student-schedule", date: offsetDate(3), start: "11:00", end: "12:00", status: "Сгорело" },
       { id: "pw-schedule-package-lesson", studentId: "pw-save-student-schedule", packageId: "pw-schedule-package", date: effectiveDate, start: "11:00", end: "12:00", status: "Не отмечено" }
@@ -3012,6 +3013,7 @@ test("обычное расписание сохраняется с выбран
   const lessons = saved.lessons.filter(item => item.studentId === student.id);
   expect(lessons.some(item => item.id === "pw-schedule-before")).toBe(true);
   expect(lessons.some(item => item.id === "pw-schedule-planned")).toBe(false);
+  expect(lessons.some(item => item.id === "pw-schedule-transferred")).toBe(false);
   expect(lessons.find(item => item.id === "pw-schedule-done")?.status).toBe("Проведено");
   expect(lessons.find(item => item.id === "pw-schedule-burned")?.status).toBe("Сгорело");
   expect(lessons.find(item => item.id === "pw-schedule-package-lesson")?.packageId).toBe("pw-schedule-package");
@@ -5521,6 +5523,106 @@ test("расчёт не принимает время начала, при ко�
 });
 
 
+
+async function editStudentSchedule(page, schedule) {
+  const rows = page.locator("#studentScheduleEditor .student-schedule-row");
+  for (let index = 0; index < schedule.length; index++) {
+    await rows.nth(index).locator("[data-schedule-day-trigger]").click();
+    await rows.nth(index).locator('[data-schedule-day-choice="' + index + '"][data-day="' + schedule[index].day + '"]').click();
+    await rows.nth(index).locator("[data-schedule-start]").fill(schedule[index].start);
+    await rows.nth(index).locator("[data-schedule-end]").fill(schedule[index].end);
+  }
+}
+
+function scheduleChangeFixture({ ownPackageConflict = false } = {}) {
+  const oldSchedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const newSchedule = [
+    { day: "Вт", start: "15:00", end: "16:00" },
+    { day: "Пт", start: "15:00", end: "16:00" }
+  ];
+  const conflictDate = new Date();
+  conflictDate.setHours(0, 0, 0, 0);
+  conflictDate.setDate(conflictDate.getDate() + ((2 - conflictDate.getDay() + 7) % 7 || 7));
+  const conflictDateValue = localDate(conflictDate);
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-schedule-change-owner", name: "Ученик изменения", status: "Активный",
+      days: ["Пн", "Чт"], frequency: 2, packageSize: 8, schedule: oldSchedule,
+      scheduleStartDate: offsetDate(-30), historyStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule: oldSchedule }],
+      packages: [{ id: "pw-schedule-change-package", size: 8, status: "Активный",
+        firstLessonDate: offsetDate(-10), endDate: offsetDate(30), schedule: oldSchedule }]
+    }],
+    lessons: [
+      { id: "pw-schedule-change-old", studentId: "pw-schedule-change-owner",
+        date: offsetDate(1), start: "11:00", end: "12:00", status: "Не отмечено" },
+      ...(ownPackageConflict ? [{
+        id: "pw-schedule-change-own-package", studentId: "pw-schedule-change-owner",
+        packageId: "pw-schedule-change-package", date: conflictDateValue,
+        start: "15:30", end: "16:30", status: "Не отмечено"
+      }] : [])
+    ],
+    vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+  };
+  if (!ownPackageConflict) {
+    fixture.students.push({
+      id: "pw-schedule-change-other", name: "Другой ученик", status: "Активный",
+      days: ["Вт"], frequency: 1, packageSize: 8,
+      schedule: [{ day: "Вт", start: "15:30", end: "16:30" }],
+      scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule: [{ day: "Вт", start: "15:30", end: "16:30" }] }],
+      packages: []
+    });
+  }
+  return { fixture, newSchedule, conflictDateValue };
+}
+
+test("конфликт с регулярным расписанием другого ученика полностью отменяет изменение расписания", async ({ page }) => {
+  const { fixture, newSchedule } = scheduleChangeFixture();
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  const dialogs = [];
+  page.on("dialog", async dialog => {
+    dialogs.push({ type: dialog.type(), message: dialog.message() });
+    if (dialog.type() === "prompt") await dialog.accept(displayDate(offsetDate(0)));
+    else await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-schedule-change-owner"]').click();
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  await editStudentSchedule(page, newSchedule);
+  await page.locator("#saveStudentSchedule").click();
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(dialogs.some(item => item.message.includes("обнаружен конфликт") && item.message.includes("Другой ученик"))).toBe(true);
+  expect(after.students.find(item => item.id === "pw-schedule-change-owner").schedule).toEqual(before.students.find(item => item.id === "pw-schedule-change-owner").schedule);
+  expect(after.students.find(item => item.id === "pw-schedule-change-owner").scheduleVersions).toEqual(before.students.find(item => item.id === "pw-schedule-change-owner").scheduleVersions);
+  expect(after.lessons).toEqual(before.lessons);
+});
+
+test("конфликт с занятием по абонементу самого ученика полностью отменяет изменение расписания", async ({ page }) => {
+  const { fixture, newSchedule } = scheduleChangeFixture({ ownPackageConflict: true });
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  const dialogs = [];
+  page.on("dialog", async dialog => {
+    dialogs.push(dialog.message());
+    if (dialog.type() === "prompt") await dialog.accept(displayDate(offsetDate(0)));
+    else await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-schedule-change-owner"]').click();
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  await editStudentSchedule(page, newSchedule);
+  await page.locator("#saveStudentSchedule").click();
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(dialogs.some(message => message.includes("обнаружен конфликт") && message.includes("Ученик изменения"))).toBe(true);
+  expect(after.students.find(item => item.id === "pw-schedule-change-owner").scheduleVersions).toEqual(before.students.find(item => item.id === "pw-schedule-change-owner").scheduleVersions);
+  expect(after.lessons).toEqual(before.lessons);
+});
 function transferFixture({ size = 8, count = 4 } = {}) {
   const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }, { day: "Чт", start: "11:00", end: "12:00" }];
   const dates = ["07.12.2026", "10.12.2026", "14.12.2026", "17.12.2026", "21.12.2026", "24.12.2026"];
