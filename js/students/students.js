@@ -252,25 +252,24 @@ function packageScheduleSlotOnDate(pkg,date,excludeLessonIds){
 }
 
 function buildPackageTransferPlan(pkg,lesson,targetDate,targetStart="",targetEnd=""){
- const debugFailure=(stage,details={})=>{if(typeof window!=="undefined")window.__lastTransferDebug={stage,targetDate,lessonId:lesson.id,studentId:currentStudent?.id,packageId:pkg?.id,...details};return null;};
  const lessons=packageLessons(pkg).slice().sort((a,b)=>compareDateValues(a.originalDate||a.date,b.originalDate||b.date));
  const index=lessons.findIndex(item=>item.id===lesson.id);
- if(index<0)return debugFailure("lesson-not-in-package",{packageLessonIds:lessons.map(item=>item.id)});
+ if(index<0)return null;
  const following=lessons.slice(index+1).filter(item=>!["Проведено","Сгорело"].includes(item.status));
  const affected=[lesson,...following];
  const excludedLessonIds=affected.map(item=>item.id);
  const firstSlot=packageScheduleSlotOnDate(pkg,targetDate,excludedLessonIds);
- if(!firstSlot)return debugFailure("no-first-slot",{firstLessonDate:pkg.firstLessonDate,endDate:getPackageEndDate(pkg),schedule:pkg.schedule,paused:isStudentPausedOnDate(targetDate),vacation:isVacationDate(targetDate),lessonIds:lessons.map(item=>({id:item.id,date:item.date,status:item.status})),validDate:isValidDateValue(targetDate)});
+ if(!firstSlot)return null;
  if(targetStart||targetEnd){
-  if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(targetStart)||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(targetEnd)||targetStart>=targetEnd)return debugFailure("invalid-time",{targetStart,targetEnd});
-  if(hasScheduleConflict({id:lesson.id,studentId:currentStudent.id},targetDate,targetStart,targetEnd,{ignoreStudentScheduleId:currentStudent.id,excludeLessonIds}))return debugFailure("custom-time-conflict",{targetStart,targetEnd,excludedLessonIds});
+  if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(targetStart)||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(targetEnd)||targetStart>=targetEnd)return null;
+  if(hasScheduleConflict({id:lesson.id,studentId:currentStudent.id},targetDate,targetStart,targetEnd,{ignoreStudentScheduleId:currentStudent.id,excludeLessonIds:excludedLessonIds}))return null;
   firstSlot.start=targetStart;firstSlot.end=targetEnd;
  }
  const changes=[{lesson:affected[0],...firstSlot}];
  let afterDate=firstSlot.date;
  for(const item of affected.slice(1)){
   const slot=nextPackageScheduleSlot(pkg,afterDate,excludedLessonIds);
-  if(!slot)return debugFailure("no-following-slot",{afterDate,followingLessonId:item.id,endDate:getPackageEndDate(pkg),excludedLessonIds});
+  if(!slot)return null;
   changes.push({lesson:item,...slot});
   afterDate=slot.date;
  }
@@ -1359,10 +1358,7 @@ function saveStudentIdentity(field,value){
 export function initStudents(openPage){
  navigateToPage=openPage;
  document.addEventListener("request-shared-lesson-update",event=>{
-  if(typeof window!=="undefined")window.__lastTransferDebug={stage:"event-received",lessonId:event.detail?.lessonId,status:event.detail?.status,date:event.detail?.date,start:event.detail?.start,end:event.detail?.end,reason:event.detail?.reason};
-  try{event.detail.success=handleSharedLessonUpdate(event.detail);}
-  catch(error){event.detail.success=false;if(typeof window!=="undefined")window.__lastTransferDebug={...(window.__lastTransferDebug||{}),error:String(error),stack:error?.stack||""};}
-  if(typeof window!=="undefined")window.__lastTransferDebug={...(window.__lastTransferDebug||{}),success:event.detail.success};
+  event.detail.success=handleSharedLessonUpdate(event.detail);
  });
  document.getElementById("addStudentButton").addEventListener("click",()=>{
   document.getElementById("studentForm").reset();
