@@ -5675,6 +5675,58 @@ test("изменение расписания разрешено задним ч
   expect(saved.lessons.find(item => item.id === "pw-schedule-past-burned")?.status).toBe("Сгорело");
 });
 
+
+test("изменение расписания разрешено задним числом и пересоздаёт обычные занятия с выбранной даты", async ({ page }) => {
+  const oldSchedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const newSchedule = [
+    { day: "Вт", start: "15:00", end: "16:00" },
+    { day: "Пт", start: "15:00", end: "16:00" }
+  ];
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-schedule-past-date", name: "Проверка даты в прошлом", status: "Активный",
+      days: ["Пн", "Чт"], frequency: 2, packageSize: 8, schedule: oldSchedule,
+      scheduleStartDate: offsetDate(-30), historyStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule: oldSchedule }],
+      packages: [{ id: "pw-schedule-past-package", size: 8, status: "Активный",
+        firstLessonDate: offsetDate(-20), endDate: offsetDate(30), schedule: oldSchedule }]
+    }],
+    lessons: [
+      { id: "pw-schedule-past-old", studentId: "pw-schedule-past-date",
+        date: offsetDate(-1), start: "11:00", end: "12:00", status: "Не отмечено" },
+      { id: "pw-schedule-past-future", studentId: "pw-schedule-past-date",
+        date: offsetDate(1), start: "11:00", end: "12:00", status: "Не отмечено" },
+      { id: "pw-schedule-past-done", studentId: "pw-schedule-past-date",
+        date: offsetDate(1), start: "11:00", end: "12:00", status: "Проведено" },
+      { id: "pw-schedule-past-burned", studentId: "pw-schedule-past-date",
+        date: offsetDate(2), start: "11:00", end: "12:00", status: "Сгорело" }
+    ],
+    vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  const selectedDate = offsetDate(-2);
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt") await dialog.accept(displayDate(selectedDate));
+    else await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-schedule-past-date"]').click();
+  await editStudentSchedule(page, newSchedule);
+  await page.locator("#saveStudentSchedule").click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-schedule-past-date");
+  expect(student.scheduleVersions.at(-1)).toEqual({ from: selectedDate, schedule: newSchedule });
+  expect(saved.lessons.some(item => item.id === "pw-schedule-past-old")).toBe(false);
+  expect(saved.lessons.some(item => item.id === "pw-schedule-past-future")).toBe(false);
+  expect(saved.lessons.find(item => item.id === "pw-schedule-past-done")?.status).toBe("Проведено");
+  expect(saved.lessons.find(item => item.id === "pw-schedule-past-burned")?.status).toBe("Сгорело");
+});
+
 function transferFixture({ size = 8, count = 4 } = {}) {
   const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }, { day: "Чт", start: "11:00", end: "12:00" }];
   const dates = ["07.12.2026", "10.12.2026", "14.12.2026", "17.12.2026", "21.12.2026", "24.12.2026"];
