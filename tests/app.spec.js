@@ -5340,6 +5340,45 @@ test("после паузы нельзя восстановить расписа
   expect(student.pausePeriods || []).toHaveLength(0);
 });
 
+test("Backspace после разделителя даты и времени удаляет цифру, сохраняя разделитель", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const { initDateInputs } = await import("/js/date-inputs.js");
+    initDateInputs();
+    const date = document.createElement("input");
+    date.type = "text";
+    date.setAttribute("data-date-input", "");
+    date.value = "12.34.2026";
+    document.body.append(date);
+    date.setSelectionRange(3, 3);
+    date.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+    const dateAfterBackspace = { value: date.value, caret: date.selectionStart };
+    date.value = "12.34.2026";
+    date.setSelectionRange(3, 3);
+    date.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+    date.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: "2" }));
+    const dateAfterRetyping = date.value;
+
+    const time = document.createElement("input");
+    time.type = "text";
+    time.setAttribute("data-time-input", "");
+    time.value = "12:34";
+    document.body.append(time);
+    time.setSelectionRange(3, 3);
+    time.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
+    return {
+      dateAfterBackspace,
+      dateAfterRetyping,
+      timeAfterBackspace: time.value,
+      timeCaret: time.selectionStart
+    };
+  });
+  expect(result.dateAfterBackspace).toEqual({ value: "1.34.2026", caret: 1 });
+  expect(result.dateAfterRetyping).toBe("12.34.2026");
+  expect(result.timeAfterBackspace).toBe("1:34");
+  expect(result.timeCaret).toBe(1);
+});
+
 test("все даты хранятся в формате ДД.ММ.ГГГГ и корректно сравниваются", async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem("teacherCabinetDataV1"));
   await page.goto("/");
