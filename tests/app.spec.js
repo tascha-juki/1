@@ -5640,8 +5640,7 @@ test("изменение расписания разрешено задним ч
       days: ["Пн", "Чт"], frequency: 2, packageSize: 8, schedule: oldSchedule,
       scheduleStartDate: offsetDate(-30), historyStartDate: offsetDate(-30),
       scheduleVersions: [{ from: offsetDate(-30), schedule: oldSchedule }],
-      packages: [{ id: "pw-schedule-past-package", size: 8, status: "Активный",
-        firstLessonDate: offsetDate(-20), endDate: offsetDate(30), schedule: oldSchedule }]
+      packages: []
     }],
     lessons: [
       { id: "pw-schedule-past-old", studentId: "pw-schedule-past-date",
@@ -5673,6 +5672,9 @@ test("изменение расписания разрешено задним ч
   expect(saved.lessons.some(item => item.id === "pw-schedule-past-future")).toBe(false);
   expect(saved.lessons.find(item => item.id === "pw-schedule-past-done")?.status).toBe("Проведено");
   expect(saved.lessons.find(item => item.id === "pw-schedule-past-burned")?.status).toBe("Сгорело");
+  expect(saved.lessons.some(item => item.studentId === "pw-schedule-past-date" &&
+    item.start === "15:00" && item.end === "16:00" &&
+    compareDateValues(item.date, selectedDate) >= 0)).toBe(true);
 });
 
 
