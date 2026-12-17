@@ -5635,7 +5635,9 @@ test("перенос из окна занятия проходит через т
   await page.locator("#lessonTransferReason").selectOption("Форс-мажор");
   await page.locator('#lessonForm button[type="submit"]').click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  expect(saved.students[0].packages[0].transferEvents).toHaveLength(1);
+  const transferDebug = await page.evaluate(() => window.__lastTransferDebug || null);
+  console.log("TRANSFER_DEBUG", JSON.stringify(transferDebug));
+  expect(saved.students[0].packages[0].transferEvents, JSON.stringify(transferDebug)).toHaveLength(1);
   expect(saved.students[0].packages[0].transferEvents[0].reason).toBe("Форс-мажор");
   expect(saved.lessons[0]).toMatchObject({ status: "Перенесено", transferReason: "Форс-мажор", date: "10.12.2026" });
 });
