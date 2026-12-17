@@ -5353,10 +5353,9 @@ test("Backspace после разделителя даты и времени у�
     date.setSelectionRange(3, 3);
     date.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
     const dateAfterBackspace = { value: date.value, caret: date.selectionStart };
-    date.value = "12.34.2026";
-    date.setSelectionRange(3, 3);
-    date.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true }));
-    date.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: "2" }));
+    date.setSelectionRange(1, 1);
+    date.setRangeText("2", 1, 1, "end");
+    date.dispatchEvent(new Event("input", { bubbles: true }));
     const dateAfterRetyping = date.value;
 
     const time = document.createElement("input");
