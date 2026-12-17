@@ -49,6 +49,12 @@ async function choosePackageStatus(page, lessonId, value) {
   await picker.locator('[data-package-status-choice="' + value + '"]').click();
 }
 
+async function fillMaskedDate(locator,value) {
+  await locator.fill("");
+  await locator.type(displayDate(value).replace(/\\D/g, ""));
+  await expect(locator).toHaveValue(displayDate(value));
+}
+
 async function confirmPackageTransfer(page, lessonId, targetDate) {
   await choosePackageStatus(page, lessonId, "Перенести на");
   const dateInput = page.locator('[data-transfer-date-input="' + lessonId + '"]');
@@ -56,7 +62,7 @@ async function confirmPackageTransfer(page, lessonId, targetDate) {
   await expect(dateInput).toHaveAttribute("type", "text");
   await expect(dateInput).toHaveAttribute("placeholder", "ДД.ММ.ГГГГ");
   await page.locator('[data-transfer-reason="' + lessonId + '"]').selectOption("Перенос");
-  await dateInput.fill(displayDate(targetDate));
+  await fillMaskedDate(dateInput, targetDate);
   await page.locator('[data-confirm-package-transfer="' + lessonId + '"]').click();
 }
 
@@ -5555,13 +5561,13 @@ test("перенос из карточки требует причину и от
   const id = "pw-transfer-lesson-1";
   await choosePackageStatus(page, id, "Перенести на");
   const input = page.locator('[data-transfer-date-input="' + id + '"]');
-  await input.fill("10.12.2026");
+  await fillMaskedDate(input, "10.12.2026");
   let message = "";
   page.once("dialog", async dialog => { message = dialog.message(); await dialog.accept(); });
   await page.locator('[data-confirm-package-transfer="' + id + '"]').click();
   expect(message).toContain("Выберите причину переноса");
   await page.locator('[data-transfer-reason="' + id + '"]').selectOption("Форс-мажор");
-  await input.fill("10.12.2026");
+  await expect(input).toHaveValue("10.12.2026");
   await page.locator('[data-confirm-package-transfer="' + id + '"]').click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.students[0].packages[0].transferEvents).toHaveLength(1);
@@ -5580,12 +5586,12 @@ test("форс-мажор не расходует лимит обычных пе
   const forceId = "pw-transfer-lesson-1";
   await choosePackageStatus(page, forceId, "Перенести на");
   await page.locator('[data-transfer-reason="' + forceId + '"]').selectOption("Форс-мажор");
-  await page.locator('[data-transfer-date-input="' + forceId + '"]').fill("10.12.2026");
+  await fillMaskedDate(page.locator('[data-transfer-date-input="' + forceId + '"]'), "10.12.2026");
   await page.locator('[data-confirm-package-transfer="' + forceId + '"]').click();
   const ordinaryId = "pw-transfer-lesson-2";
   await choosePackageStatus(page, ordinaryId, "Перенести на");
   await page.locator('[data-transfer-reason="' + ordinaryId + '"]').selectOption("Перенос");
-  await page.locator('[data-transfer-date-input="' + ordinaryId + '"]').fill("17.12.2026");
+  await fillMaskedDate(page.locator('[data-transfer-date-input="' + ordinaryId + '"]'), "17.12.2026");
   await page.locator('[data-confirm-package-transfer="' + ordinaryId + '"]').click();
   expect(dialogs.filter(item => item.type === "confirm")).toHaveLength(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -5601,15 +5607,15 @@ test("цепочка 3→5→3→7 считает один активный пе
   const id = "pw-transfer-lesson-1";
   await choosePackageStatus(page, id, "Перенести на");
   await page.locator('[data-transfer-reason="' + id + '"]').selectOption("Перенос");
-  await page.locator('[data-transfer-date-input="' + id + '"]').fill("10.12.2026");
+  await fillMaskedDate(page.locator('[data-transfer-date-input="' + id + '"]'), "10.12.2026");
   await page.locator('[data-confirm-package-transfer="' + id + '"]').click();
   await choosePackageStatus(page, id, "Перенести на");
   await page.locator('[data-transfer-reason="' + id + '"]').selectOption("Перенос");
-  await page.locator('[data-transfer-date-input="' + id + '"]').fill("07.12.2026");
+  await fillMaskedDate(page.locator('[data-transfer-date-input="' + id + '"]'), "07.12.2026");
   await page.locator('[data-confirm-package-transfer="' + id + '"]').click();
   await choosePackageStatus(page, id, "Перенести на");
   await page.locator('[data-transfer-reason="' + id + '"]').selectOption("Перенос");
-  await page.locator('[data-transfer-date-input="' + id + '"]').fill("14.12.2026");
+  await fillMaskedDate(page.locator('[data-transfer-date-input="' + id + '"]'), "14.12.2026");
   await page.locator('[data-confirm-package-transfer="' + id + '"]').click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.students[0].packages[0].transferEvents).toHaveLength(1);
@@ -5625,7 +5631,7 @@ test("перенос из окна занятия проходит через т
   await page.evaluate(() => document.dispatchEvent(new CustomEvent("open-student-lesson", { detail: { id: "pw-transfer-lesson-1" } })));
   await expect(page.locator("#lessonModal")).toHaveClass(/open/);
   await page.locator("#lessonStatus").selectOption("Перенесено");
-  await page.locator("#lessonNewDate").fill("10.12.2026");
+  await fillMaskedDate(page.locator("#lessonNewDate"), "10.12.2026");
   await page.locator("#lessonTransferReason").selectOption("Форс-мажор");
   await page.locator('#lessonForm button[type="submit"]').click();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
