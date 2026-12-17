@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isValidDateValue,isVacationDate,saveAppData,applyVacationExtensions} from "../data.js?v=20261204-1";
+import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isValidDateValue,isVacationDate,saveAppData,applyVacationExtensions,getScheduleForDate} from "../data.js?v=20261204-1";
 import {escapeStudentText} from "../utils.js";
 import {formatDateInput,parseDateInput,setDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js?v=20261217-1";
@@ -153,6 +153,41 @@ function readScheduleEditor(validate=true){
  if(validate&&result.some(item=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(item.end)||item.start>=item.end))throw new Error("Введите время в формате ЧЧ:ММ и проверьте, что окончание позже начала.");
  if(new Set(result.map(item=>item.day)).size!==result.length)throw new Error("Каждый день недели можно выбрать только один раз.");
  return result.sort((a,b)=>weekdays.indexOf(a.day)-weekdays.indexOf(b.day));
+}
+
+function findScheduleConflict(schedule,effectiveDate,deletedLessonIds){
+ const start=parseLocalDate(effectiveDate);
+ if(!start)return {studentName:"",date:effectiveDate,start:"",end:""};
+ const activePackage=(currentStudent.packages||[]).find(item=>item.status==="Активный");
+ let end=activePackage?.endDate?parseLocalDate(activePackage.endDate):null;
+ if(!end||compareDateValues(formatLocalDate(end),effectiveDate)<0){
+  end=new Date(start);
+  end.setDate(end.getDate()+6);
+ }
+ const excluded=new Set(deletedLessonIds);
+ for(let cursor=new Date(start);cursor<=end;cursor.setDate(cursor.getDate()+1)){
+  const date=formatLocalDate(cursor);
+  const day=weekdays[(cursor.getDay()+6)%7];
+  const proposed=schedule.find(item=>item.day===day);
+  if(!proposed)continue;
+  for(const student of studentRecords){
+   if(student.id===currentStudent.id||student.status!=="Активный")continue;
+   if(isStudentPausedOnDate(date))continue;
+   const existing=getScheduleForDate(student,date).find(item=>item.day===day);
+   if(existing&&proposed.start<existing.end&&proposed.end>existing.start){
+    return {studentName:student.name||"Другой ученик",date,start:existing.start,end:existing.end};
+   }
+  }
+  const lesson=lessonRecords.find(item=>{
+   if(excluded.has(item.id)||item.date!==date)return false;
+   return proposed.start<item.end&&proposed.end>item.start;
+  });
+  if(lesson){
+   const owner=studentRecords.find(item=>item.id===lesson.studentId);
+   return {studentName:owner?.name||"Ученик",date,start:lesson.start,end:lesson.end};
+  }
+ }
+ return null;
 }
 
 function getPackages(student){
@@ -738,7 +773,7 @@ function saveStudentSchedule(){
  if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГГГ.");return}
  // При восстановлении после паузы поле может отсутствовать: используем выбранную дату, сохранённую при подтверждении возобновления.
  let effectiveDate=enteredDate||currentStudent.scheduleStartDate||today;
- if(changed&&compareDateValues(effectiveDate,today)<0)effectiveDate=today;
+ 
  const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&compareDateValues(item.date,today)>=0&&item.status==="Не отмечено");
  if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
   const answer=promptDate("С какой даты применить новое расписание?",effectiveDate);
@@ -746,10 +781,9 @@ function saveStudentSchedule(){
   if(!isValidDateValue(answer)){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
   const parsed=parseLocalDate(answer);
   if(Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer){alert("Укажите существующую календарную дату.");return}
-  if(compareDateValues(answer,today)<0){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
   effectiveDate=answer;
  }
- if(changed&&compareDateValues(effectiveDate,today)<0){alert("Новое расписание можно применять только с сегодняшнего или будущего дня.");return}
+ 
  const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:version.schedule}));
  if(!versions.length){
   let firstDate=getProfileDateFieldValue("historyStartDate");
@@ -763,20 +797,29 @@ function saveStudentSchedule(){
    firstDate=answer;
   }
   versions.push({from:firstDate,schedule:previousSchedule});
-  currentStudent.historyStartDate=firstDate;
+
  }
  if(changed){
   versions.sort((a,b)=>compareDateValues(a.from,b.from));
   const latest=versions[versions.length-1];
   if(compareDateValues(effectiveDate,latest.from)<0){alert("Дата нового расписания не может быть раньше начала последней версии.");return}
+  const deletedLessonIds=lessonRecords
+   .filter(lesson=>lesson.studentId===currentStudent.id&&!lesson.packageId&&compareDateValues(lesson.date,effectiveDate)>=0&&!["Проведено","Сгорело"].includes(lesson.status))
+   .map(lesson=>lesson.id);
+  const conflict=findScheduleConflict(schedule,effectiveDate,deletedLessonIds);
+  if(conflict){
+   alert("Новое расписание не сохранено: обнаружен конфликт.\n\n"+conflict.studentName+" — "+formatDisplayDate(conflict.date)+", "+conflict.start+"–"+conflict.end+".\n\nПрежнее расписание и занятия не изменены.");
+   return;
+  }
   if(effectiveDate===latest.from)latest.schedule=schedule;
   else versions.push({from:effectiveDate,schedule});
   for(let i=lessonRecords.length-1;i>=0;i--){
    const lesson=lessonRecords[i];
-   if(lesson.studentId===currentStudent.id&&compareDateValues(lesson.date,effectiveDate)>=0&&lesson.status==="Не отмечено"&&!lesson.packageId&&!(currentStudent.pausePeriods||[]).some(period=>compareDateValues(lesson.date,period.from)>=0&&compareDateValues(lesson.date,period.to)<=0))lessonRecords.splice(i,1);
+   if(deletedLessonIds.includes(lesson.id))lessonRecords.splice(i,1);
   }
  }
  versions.sort((a,b)=>compareDateValues(a.from,b.from));
+ if(!currentStudent.historyStartDate&&versions.length)currentStudent.historyStartDate=versions[0].from;
  currentStudent.scheduleVersions=versions;
  currentStudent.schedule=schedule;
  currentStudent.days=schedule.map(item=>item.day);
