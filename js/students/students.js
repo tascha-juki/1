@@ -1359,7 +1359,9 @@ function saveStudentIdentity(field,value){
 export function initStudents(openPage){
  navigateToPage=openPage;
  document.addEventListener("request-shared-lesson-update",event=>{
+  if(typeof window!=="undefined")window.__lastTransferDebug={stage:"event-received",lessonId:event.detail?.lessonId,status:event.detail?.status,date:event.detail?.date,start:event.detail?.start,end:event.detail?.end,reason:event.detail?.reason};
   event.detail.success=handleSharedLessonUpdate(event.detail);
+  if(typeof window!=="undefined")window.__lastTransferDebug={...(window.__lastTransferDebug||{}),success:event.detail.success};
  });
  document.getElementById("addStudentButton").addEventListener("click",()=>{
   document.getElementById("studentForm").reset();
