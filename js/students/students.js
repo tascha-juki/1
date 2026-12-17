@@ -1360,7 +1360,8 @@ export function initStudents(openPage){
  navigateToPage=openPage;
  document.addEventListener("request-shared-lesson-update",event=>{
   if(typeof window!=="undefined")window.__lastTransferDebug={stage:"event-received",lessonId:event.detail?.lessonId,status:event.detail?.status,date:event.detail?.date,start:event.detail?.start,end:event.detail?.end,reason:event.detail?.reason};
-  event.detail.success=handleSharedLessonUpdate(event.detail);
+  try{event.detail.success=handleSharedLessonUpdate(event.detail);}
+  catch(error){event.detail.success=false;if(typeof window!=="undefined")window.__lastTransferDebug={...(window.__lastTransferDebug||{}),error:String(error),stack:error?.stack||""};}
   if(typeof window!=="undefined")window.__lastTransferDebug={...(window.__lastTransferDebug||{}),success:event.detail.success};
  });
  document.getElementById("addStudentButton").addEventListener("click",()=>{
