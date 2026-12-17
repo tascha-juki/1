@@ -39,6 +39,20 @@ export function formatTimeInput(value){
  return digits.slice(0,2)+":"+digits.slice(2);
 }
 export function initDateInputs(){
+ document.addEventListener("keydown",event=>{
+  if(event.key!=="Backspace"||event.defaultPrevented)return;
+  const input=event.target.closest("[data-date-input], [data-time-input]");
+  if(!input||input.selectionStart!==input.selectionEnd)return;
+  const caret=input.selectionStart??0;
+  if(caret<2)return;
+  const separator=input.hasAttribute("data-time-input")?":":".";
+  if(input.value[caret-1]!==separator||!/\\d/.test(input.value[caret-2]||""))return;
+  event.preventDefault();
+  input.value=input.value.slice(0,caret-2)+input.value.slice(caret-1);
+  const nextCaret=caret-2;
+  input.setSelectionRange(nextCaret,nextCaret);
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+ });
  document.addEventListener("input",event=>{
   const timeInput=event.target.closest("[data-time-input]");
   if(timeInput){const start=timeInput.selectionStart??timeInput.value.length;const count=timeInput.value.slice(0,start).replace(/\D/g,"").length;const formatted=formatTimeInput(timeInput.value);timeInput.value=formatted;const caret=count===2?3:count<=2?count:count+1;timeInput.setSelectionRange(Math.min(caret,formatted.length),Math.min(caret,formatted.length));return;}
