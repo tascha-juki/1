@@ -5233,7 +5233,9 @@ test("выход из паузы сохраняет выбранный стат�
     lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
     packageOptions: [8, 12]
   };
-  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.addInitScript(data => {
+    if (!localStorage.getItem("teacherCabinetDataV1")) localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
+  }, fixture);
   page.on("dialog", async dialog => {
     if (dialog.type() === "prompt") await dialog.accept(displayDate(today));
     else if (dialog.type() === "confirm") await dialog.dismiss();
