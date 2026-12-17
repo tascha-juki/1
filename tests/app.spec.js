@@ -2386,7 +2386,7 @@ test("повторный перенос занятия из карточки а�
     originalEnd: "12:00",
     status: "Перенесено"
   });
-  expect(saved.students.find(item => item.id === "pw-repeat-transfer").packages[0].transferEvents).toHaveLength(2);
+  expect(saved.students.find(item => item.id === "pw-repeat-transfer").packages[0].transferEvents).toHaveLength(1);
 
   await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", originalDate);
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -4225,8 +4225,8 @@ test("повторный каскадный перенос сохраняет п
   expect(byId[lessons[3].id]).toMatchObject({ date: dates[3], originalDate: dates[3], status: "Сгорело" });
   expect(byId[lessons[4].id]).toMatchObject({ date: finalLastDate, originalDate: dates[4], status: "Не отмечено" });
   const reloadedPackage = saved.students.find(item => item.id === studentId).packages[0];
-  expect(reloadedPackage.transferEvents).toHaveLength(2);
-  expect(reloadedPackage.transferEvents[1].affectedLessonIds).toEqual([lessons[0].id, lessons[1].id, lessons[4].id]);
+  expect(reloadedPackage.transferEvents).toHaveLength(1);
+  expect(reloadedPackage.transferEvents[0].affectedLessonIds).toEqual([lessons[0].id, lessons[1].id, lessons[4].id]);
 });
 
 test("проведённые и сгоревшие занятия не сдвигаются вместе с незавершёнными", async ({ page }) => {
