@@ -158,8 +158,9 @@ function readScheduleEditor(validate=true){
 function findScheduleConflict(schedule,effectiveDate,deletedLessonIds){
  const start=parseLocalDate(effectiveDate);
  if(!start)return {studentName:"",date:effectiveDate,start:"",end:""};
- const activePackage=(currentStudent.packages||[]).find(item=>item.status==="Активный");
- let end=activePackage?.endDate?parseLocalDate(activePackage.endDate):null;
+ const activePackage=getPackages(currentStudent).find(item=>item.status==="Активный");
+ const activePackageEnd=activePackage?getPackageEndDate(activePackage):"";
+ let end=activePackageEnd?parseLocalDate(activePackageEnd):null;
  if(!end||compareDateValues(formatLocalDate(end),effectiveDate)<0){
   end=new Date(start);
   end.setDate(end.getDate()+6);
@@ -774,7 +775,7 @@ function saveStudentSchedule(){
  // При восстановлении после паузы поле может отсутствовать: используем выбранную дату, сохранённую при подтверждении возобновления.
  let effectiveDate=enteredDate||currentStudent.scheduleStartDate||today;
  
- const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&compareDateValues(item.date,today)>=0&&item.status==="Не отмечено");
+ const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&!item.packageId&&compareDateValues(item.date,today)>=0&&!["Проведено","Сгорело"].includes(item.status));
  if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
   const answer=promptDate("С какой даты применить новое расписание?",effectiveDate);
   if(answer===null)return;
