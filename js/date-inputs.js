@@ -43,7 +43,7 @@ export function initDateInputs(){
   const timeInput=event.target.closest("[data-time-input]");
   if(timeInput){const start=timeInput.selectionStart??timeInput.value.length;const count=timeInput.value.slice(0,start).replace(/\D/g,"").length;const formatted=formatTimeInput(timeInput.value);timeInput.value=formatted;const caret=count===2?3:count<=2?count:count+1;timeInput.setSelectionRange(Math.min(caret,formatted.length),Math.min(caret,formatted.length));return;}
   const input=event.target.closest("[data-date-input]");
-  if(!input)return;
+  if(!input||!input.value)return;
   if(/^\d{2}\.\d{2}\.\d{4}$/.test(input.value))return;
   const start=input.selectionStart??input.value.length;
   const count=input.value.slice(0,start).replace(/\D/g,"").length;
