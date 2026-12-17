@@ -5,7 +5,7 @@ import {initSettings} from "./settings/settings.js?v=20261217-1";
 import {initAccount} from "./account.js?v=20261204-1";
 import {initStatistics} from "./statistics.js?v=20261204-1";
 import {loadAppData,resetAppData} from "./data.js?v=20261204-1";
-import {initDateInputs} from "./date-inputs.js?v=20261217-2";
+import {initDateInputs} from "./date-inputs.js?v=20261217-3";
 
 const dataLoad=loadAppData();
 let canInitialize=true;
