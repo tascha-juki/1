@@ -409,7 +409,8 @@ function applyPackageLessonUpdate(student,lesson,payload){
  delete lesson.transferEventId;delete lesson.transferReason;
  if(!saveAppData()){
   Object.keys(lesson).forEach(key=>delete lesson[key]);Object.assign(lesson,previous);
-  pkg.transferEvents=previousEvents;return false;
+  pkg.transferEvents=previousEvents;
+  renderActivePackage();refreshSchedule();return false;
  }
  renderActivePackage();refreshSchedule();return true;
 }
