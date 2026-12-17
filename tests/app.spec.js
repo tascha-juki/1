@@ -51,7 +51,7 @@ async function choosePackageStatus(page, lessonId, value) {
 
 async function fillMaskedDate(locator,value) {
   await locator.fill("");
-  await locator.type(displayDate(value).replace(/\\D/g, ""));
+  await locator.type(displayDate(value).replace(/\D/g, ""));
   await expect(locator).toHaveValue(displayDate(value));
 }
 
