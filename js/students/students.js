@@ -134,8 +134,6 @@ function renderScheduleEditor(schedule){
   rows[index].day=day;
   renderScheduleEditor(rows);
   syncDayOptions(rows);
-  currentStudent.days=rows.map(item=>item.day);
-  currentStudent.frequency=rows.length;
   document.getElementById("profileFrequency").textContent=String(rows.length);
  }));
  host.querySelectorAll("[data-schedule-day-menu]").forEach(menu=>{
@@ -667,7 +665,7 @@ function changeStudentStatus(nextStatus){
    applyVacationExtensions();
   }
   currentStudent.pauseStartDate="";
-  currentStudent.status="Активный";
+  currentStudent.status=nextStatus;
   currentStudent.scheduleVersions=(currentStudent.scheduleVersions||[])
    .filter(version=>compareDateValues(version.from,today)<0)
    .map(version=>({from:version.from,schedule:(version.schedule||[]).map(item=>({...item}))}));
@@ -693,7 +691,7 @@ function changeStudentStatus(nextStatus){
    setProfileDateField("scheduleStartDate",today);
   }
   if(!saveAppData()){showStudent(currentStudent.id);return;}
-  document.getElementById("studentStatus").value="Активный";
+  document.getElementById("studentStatus").value=nextStatus;
   renderStudentGroups();
   refreshSchedule();
   return;
@@ -1472,8 +1470,6 @@ export function initStudents(openPage){
   const day=choice.dataset.dayChoice;
   const schedule=existing.some(item=>item.day===day)?existing.filter(item=>item.day!==day):[...existing,{day,start:"",end:""}];
   renderScheduleEditor(schedule);
-  currentStudent.days=schedule.map(item=>item.day);
-  currentStudent.frequency=schedule.length;
   document.getElementById("profileFrequency").textContent=String(schedule.length);
   syncDayOptions(schedule);
  });
