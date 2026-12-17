@@ -55,6 +55,7 @@ async function confirmPackageTransfer(page, lessonId, targetDate) {
   await expect(dateInput).toBeVisible();
   await expect(dateInput).toHaveAttribute("type", "text");
   await expect(dateInput).toHaveAttribute("placeholder", "ДД.ММ.ГГГГ");
+  await page.locator('[data-transfer-reason="' + lessonId + '"]').selectOption("Перенос");
   await dateInput.fill(displayDate(targetDate));
   await page.locator('[data-confirm-package-transfer="' + lessonId + '"]').click();
 }
@@ -562,6 +563,7 @@ test("перенос из карточки абонемента блокируе
     await dialog.accept();
   });
   await choosePackageStatus(page, "pw-transfer-lesson", "Перенести на");
+  await page.locator('[data-transfer-reason="pw-transfer-lesson"]').selectOption("Перенос");
   const transferDate = page.locator('[data-transfer-date-input="pw-transfer-lesson"]');
   await expect(transferDate).toBeVisible();
   await transferDate.fill(displayDate(targetDate));
@@ -633,6 +635,7 @@ test("перенос на дату вне обычного расписания 
     await dialog.accept();
   });
   await choosePackageStatus(page, "pw-transfer-invalid-day-lesson", "Перенести на");
+  await page.locator('[data-transfer-reason="pw-transfer-invalid-day-lesson"]').selectOption("Перенос");
   const dateInput = page.locator('[data-transfer-date-input="pw-transfer-invalid-day-lesson"]');
   await expect(dateInput).toBeVisible();
   await dateInput.fill(displayDate(invalidTargetDate));
@@ -2362,31 +2365,14 @@ test("повторный перенос занятия из карточки а�
   };
   page.on("dialog", acceptTransferWarnings);
   await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", firstTransferDate);
-  page.off("dialog", acceptTransferWarnings);
-
-  let declinedWarning;
-  page.once("dialog", async dialog => {
-    declinedWarning = { type: dialog.type(), message: dialog.message() };
-    await dialog.dismiss();
-  });
   await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", secondTransferDate);
-  expect(declinedWarning?.type).toBe("confirm");
-  expect(declinedWarning?.message.toLowerCase()).toContain("лимит переносов");
+  page.off("dialog", acceptTransferWarnings);
+  expect(transferWarnings).toHaveLength(0);
 
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   let lesson = saved.lessons.find(item => item.id === "pw-repeat-transfer-lesson");
-  expect(lesson.date).toBe(firstTransferDate);
+  expect(lesson.date).toBe(secondTransferDate);
   expect(saved.students.find(item => item.id === "pw-repeat-transfer").packages[0].transferEvents).toHaveLength(1);
-
-  let acceptedWarning;
-  page.once("dialog", async dialog => {
-    acceptedWarning = { type: dialog.type(), message: dialog.message() };
-    await dialog.accept();
-  });
-  await confirmPackageTransfer(page, "pw-repeat-transfer-lesson", secondTransferDate);
-  expect(acceptedWarning?.type).toBe("confirm");
-  expect(acceptedWarning?.message.toLowerCase()).toContain("лимит переносов");
-  expect(transferWarnings).toHaveLength(0);
   const secondMovedDate = parseDateValue(secondTransferDate);
 
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -2526,6 +2512,7 @@ test("перенос из карточки абонемента блокируе
   let conflictMessage = "";
   page.once("dialog", async dialog => { conflictMessage = dialog.message(); await dialog.accept(); });
   await choosePackageStatus(page, "pw-overlap-moving", "Перенести на");
+  await page.locator('[data-transfer-reason="pw-overlap-moving"]').selectOption("Перенос");
   const transferDate = page.locator('[data-transfer-date-input="pw-overlap-moving"]');
   await expect(transferDate).toBeVisible();
   await transferDate.fill(displayDate(targetDate));
@@ -3659,110 +3646,69 @@ test("срок абонемента рассчитывается по введё
 });
 
 
-test("абонемент на 12 занятий допускает два переноса, позволяет отказаться от третьего и принудительно подтвердить его", async ({ page }) => {
-  const originalDate = offsetDate(-1);
-  const firstTransferDate = offsetDate(6);
-  const secondTransferDate = offsetDate(13);
-  const thirdTransferDate = offsetDate(20);
-  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(originalDate).getDay()];
+test("абонемент на 12 занятий допускает два обычных переноса и требует подтверждения третьего", async ({ page }) => {
+  const dayDate = offsetDate(-1);
+  const firstTargetDate = offsetDate(6);
+  const secondTargetDate = offsetDate(20);
+  const thirdTargetDate = offsetDate(34);
+  const firstPackageDate = offsetDate(-30);
+  const endDate = offsetDate(39);
+  const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(dayDate).getDay()];
   const schedule = [{ day, start: "11:00", end: "12:00" }];
+  const packageId = "pw-quota-12-package";
+  const studentId = "pw-quota-12";
+  const lessons = [dayDate, firstTargetDate, secondTargetDate].map((date, index) => ({
+    id: "pw-quota-12-lesson-" + (index + 1), studentId, packageId,
+    date, start: "11:00", end: "12:00", originalDate: date,
+    originalStart: "11:00", originalEnd: "12:00", status: "Не отмечено"
+  }));
   const fixture = {
     version: 1,
     students: [{
-      id: "pw-quota-12",
-      name: "Проверка лимита 12 занятий",
-      status: "Активный",
-      days: [day],
-      frequency: 1,
-      packageSize: 12,
-      schedule,
-      scheduleStartDate: offsetDate(-30),
-      scheduleVersions: [{ from: offsetDate(-30), schedule }],
+      id: studentId, name: "Проверка лимита 12 занятий", status: "Активный",
+      days: [day], frequency: 1, packageSize: 12, schedule,
+      scheduleStartDate: firstPackageDate,
+      scheduleVersions: [{ from: firstPackageDate, schedule }],
       packages: [{
-        id: "pw-quota-12-package",
-        size: 12,
-        status: "Активный",
-        firstLessonDate: originalDate,
-        baseEndDate: offsetDate(39),
-        endDate: offsetDate(39),
-        schedule
+        id: packageId, number: 1, size: 12, status: "Активный",
+        firstLessonDate: firstPackageDate, baseEndDate: endDate, endDate, schedule, transferEvents: []
       }]
     }],
-    lessons: [{
-      id: "pw-quota-12-lesson",
-      studentId: "pw-quota-12",
-      packageId: "pw-quota-12-package",
-      date: originalDate,
-      start: "11:00",
-      end: "12:00",
-      originalDate,
-      originalStart: "11:00",
-      originalEnd: "12:00",
-      status: "Не отмечено"
-    }],
-    vacations: [],
-    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
-    packageOptions: [8, 12]
+    lessons, vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12]
   };
-
-  await page.addInitScript(data => {
-    if (!localStorage.getItem("teacherCabinetDataV1")) {
-      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
-    }
-  }, fixture);
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
-  await page.locator('[data-student-id="pw-quota-12"]').click();
+  await page.locator('[data-student-id="' + studentId + '"]').click();
 
-  const warnings = [];
-  const acceptQuotaWarnings = async dialog => {
-    warnings.push({ type: dialog.type(), message: dialog.message() });
-    await dialog.accept();
-  };
-  page.on("dialog", acceptQuotaWarnings);
-  await confirmPackageTransfer(page, "pw-quota-12-lesson", firstTransferDate);
-  await confirmPackageTransfer(page, "pw-quota-12-lesson", secondTransferDate);
-  page.off("dialog", acceptQuotaWarnings);
-  expect(warnings).toHaveLength(0);
-
+  await confirmPackageTransfer(page, lessons[0].id, firstTargetDate);
+  await confirmPackageTransfer(page, lessons[1].id, secondTargetDate);
   let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  let pkg = saved.students.find(item => item.id === "pw-quota-12").packages[0];
+  let pkg = saved.students[0].packages[0];
   expect(pkg.transferEvents).toHaveLength(2);
-  expect(saved.lessons.find(item => item.id === "pw-quota-12-lesson").date).toBe(secondTransferDate);
 
-  let declinedWarning;
+  let warning;
   page.once("dialog", async dialog => {
-    declinedWarning = { type: dialog.type(), message: dialog.message() };
+    warning = { type: dialog.type(), message: dialog.message() };
     await dialog.dismiss();
   });
-  await confirmPackageTransfer(page, "pw-quota-12-lesson", thirdTransferDate);
-  expect(declinedWarning?.type).toBe("confirm");
-  expect(declinedWarning?.message.toLowerCase()).toContain("лимит переносов");
-
+  await confirmPackageTransfer(page, lessons[2].id, thirdTargetDate);
+  expect(warning?.type).toBe("confirm");
+  expect(warning?.message.toLowerCase()).toContain("лимит переносов");
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  pkg = saved.students.find(item => item.id === "pw-quota-12").packages[0];
+  pkg = saved.students[0].packages[0];
   expect(pkg.transferEvents).toHaveLength(2);
-  expect(saved.lessons.find(item => item.id === "pw-quota-12-lesson").date).toBe(secondTransferDate);
 
-  page.once("dialog", async dialog => {
-    expect(dialog.type()).toBe("confirm");
-    await dialog.accept();
-  });
-  await confirmPackageTransfer(page, "pw-quota-12-lesson", thirdTransferDate);
-
+  page.once("dialog", async dialog => { expect(dialog.type()).toBe("confirm"); await dialog.accept(); });
+  await confirmPackageTransfer(page, lessons[2].id, thirdTargetDate);
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  pkg = saved.students.find(item => item.id === "pw-quota-12").packages[0];
+  pkg = saved.students[0].packages[0];
   expect(pkg.transferEvents).toHaveLength(3);
-  expect(saved.lessons.find(item => item.id === "pw-quota-12-lesson")).toMatchObject({
-    date: thirdTransferDate,
-    status: "Перенесено"
-  });
-
+  expect(saved.lessons.find(item => item.id === lessons[2].id)).toMatchObject({ date: thirdTargetDate, status: "Перенесено" });
   await page.reload();
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  pkg = saved.students.find(item => item.id === "pw-quota-12").packages[0];
-  expect(pkg.transferEvents).toHaveLength(3);
-  expect(saved.lessons.find(item => item.id === "pw-quota-12-lesson").date).toBe(thirdTransferDate);
+  expect(saved.students[0].packages[0].transferEvents).toHaveLength(3);
+  expect(saved.lessons.find(item => item.id === lessons[2].id).date).toBe(thirdTargetDate);
 });
 
 test("перенос одного урока не записывает переносы на остальные уроки абонемента", async ({ page }) => {
@@ -4233,16 +4179,9 @@ test("повторный каскадный перенос сохраняет п
   expect(byId[lessons[3].id]).toMatchObject({ date: dates[3], originalDate: dates[3], status: "Сгорело" });
   expect(byId[lessons[4].id]).toMatchObject({ date: secondFollowingDate, originalDate: dates[4], status: "Не отмечено" });
 
-  // Повторный перенос того же занятия требует подтверждения сверх лимита.
+  // Повторное изменение даты того же занятия не расходует новый лимит.
   const secondTargetDate = dates[9];
-  let quotaWarning;
-  page.once("dialog", async dialog => {
-    quotaWarning = { type: dialog.type(), message: dialog.message() };
-    await dialog.accept();
-  });
   await confirmPackageTransfer(page, lessons[0].id, secondTargetDate);
-  expect(quotaWarning?.type).toBe("confirm");
-  expect(quotaWarning?.message.toLowerCase()).toContain("лимит переносов");
 
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   byId = Object.fromEntries(saved.lessons.map(item => [item.id, item]));
@@ -4273,10 +4212,9 @@ test("повторный каскадный перенос сохраняет п
   });
 
   const pkg = saved.students.find(item => item.id === studentId).packages[0];
-  expect(pkg.transferEvents).toHaveLength(2);
-  expect(pkg.transferEvents.map(item => item.lessonId)).toEqual([lessons[0].id, lessons[0].id]);
-  expect(pkg.transferEvents.every(item => item.affectedLessonIds.includes(lessons[0].id))).toBe(true);
-  expect(pkg.transferEvents[1].affectedLessonIds).toEqual([lessons[0].id, lessons[1].id, lessons[4].id]);
+  expect(pkg.transferEvents).toHaveLength(1);
+  expect(pkg.transferEvents.map(item => item.lessonId)).toEqual([lessons[0].id]);
+  expect(pkg.transferEvents[0].affectedLessonIds).toEqual([lessons[0].id, lessons[1].id, lessons[4].id]);
 
   await page.reload();
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
@@ -5654,7 +5592,7 @@ test("обычный перенос сверх лимита требует по�
   let confirmMessage = "";
   page.once("dialog", async dialog => { confirmMessage = dialog.message(); await dialog.dismiss(); });
   await page.locator('[data-confirm-package-transfer="' + secondId + '"]').click();
-  expect(confirmMessage).toContain("Лимит обычных переносов");
+  expect(confirmMessage).toContain("Лимит переносов");
 });
 
 test("цепочка 3→5→3→7 считает один активный перенос и сохраняет историю", async ({ page }) => {

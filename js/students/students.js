@@ -317,7 +317,7 @@ function commitPackageTransfer(pkg,lesson,plan,targetDate,reason){
  const ordinaryBefore=counts.ordinary-(isLegacyExisting?1:0);
  const isBecomingOrdinary=reason!=="Форс-мажор"&&(!existingEvent||existingEvent.reason==="Форс-мажор");
  if(isBecomingOrdinary&&!restoringOriginal&&limit&&ordinaryBefore>=limit){
-  const accepted=confirm("Лимит обычных переносов для этого абонемента исчерпан. Подтвердить дополнительный перенос?");
+  const accepted=confirm("Лимит переносов (обычных) для этого абонемента исчерпан. Подтвердить дополнительный перенос?");
   if(!accepted){renderActivePackage();return false;}
  }
  const snapshots=plan.map(item=>({lesson:item.lesson,values:JSON.parse(JSON.stringify(item.lesson))}));
@@ -384,7 +384,7 @@ function applyPackageLessonUpdate(student,lesson,payload){
    const limit=packageTransferLimit(pkg);
    const counts=packageTransferStats(pkg,packageLessons(pkg));
    if(payload.reason!=="Форс-мажор"&&activeEvent.reason==="Форс-мажор"&&limit&&counts.ordinary>=limit){
-    const accepted=confirm("Лимит обычных переносов для этого абонемента исчерпан. Подтвердить дополнительный перенос?");
+    const accepted=confirm("Лимит переносов (обычных) для этого абонемента исчерпан. Подтвердить дополнительный перенос?");
     if(!accepted)return false;
    }
    activeEvent.reason=payload.reason;
