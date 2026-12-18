@@ -1262,6 +1262,7 @@ function updatePackageBuilderMode(){
 }
 
 function openPackageBuilder(activationPkg=null){
+ document.getElementById("newPackageSize").disabled=false;const initialSizeTrigger=document.getElementById("newPackageSizeTrigger");if(initialSizeTrigger)initialSizeTrigger.disabled=false;
  pendingActivationId=activationPkg?.id||null;
  packageBuilderMode=activationPkg?"activation":((getActivePackage()||(currentStudent.packages||[]).some(item=>item.status==="Ожидает активации"))?"pending":"active");
  const packages=getPackages(currentStudent);
@@ -1369,11 +1370,13 @@ function savePendingPackage(){
  const price=normalizedPrice===""?null:Number(normalizedPrice);
  if(price!==null&&(!Number.isFinite(price)||price<0)){alert("Стоимость не может быть отрицательной.");return;}
  const previousStudent=JSON.parse(JSON.stringify(currentStudent));
+ const previousLessons=JSON.parse(JSON.stringify(lessonRecords));
  materializeLegacyPackage();
  const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
  currentStudent.packages.push({id:"package-"+currentStudent.id+"-"+Date.now(),number,size,price,paymentDate,status:"Ожидает активации"});
  if(!saveAppData()){
-  Object.keys(currentStudent).forEach(key=>delete currentStudent[key]);Object.assign(currentStudent,previousStudent);
+  Object.keys(currentStudent).forEach(key=>delete key);Object.assign(currentStudent,previousStudent);
+  lessonRecords.splice(0,lessonRecords.length,...previousLessons);
   return;
  }
  document.getElementById("packageBuilder").classList.remove("open");
