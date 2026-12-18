@@ -5379,6 +5379,38 @@ test("Backspace после разделителя даты и времени у�
   expect(result.timeCaret).toBe(1);
 });
 
+test("Delete перед разделителем даты и времени удаляет следующую цифру, сохраняя разделитель", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const { initDateInputs } = await import("/js/date-inputs.js");
+    initDateInputs();
+    const date = document.createElement("input");
+    date.type = "text";
+    date.setAttribute("data-date-input", "");
+    date.value = "12.34.2026";
+    document.body.append(date);
+    date.setSelectionRange(2, 2);
+    date.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    const dateAfterDelete = { value: date.value, caret: date.selectionStart };
+
+    const time = document.createElement("input");
+    time.type = "text";
+    time.setAttribute("data-time-input", "");
+    time.value = "12:34";
+    document.body.append(time);
+    time.setSelectionRange(2, 2);
+    time.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+    return {
+      dateAfterDelete,
+      timeAfterDelete: time.value,
+      timeCaret: time.selectionStart
+    };
+  });
+  expect(result.dateAfterDelete).toEqual({ value: "12.4.2026", caret: 2 });
+  expect(result.timeAfterDelete).toBe("12:4");
+  expect(result.timeCaret).toBe(2);
+});
+
 test("все даты хранятся в формате ДД.ММ.ГГГГ и корректно сравниваются", async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem("teacherCabinetDataV1"));
   await page.goto("/");

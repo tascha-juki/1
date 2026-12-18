@@ -40,16 +40,18 @@ export function formatTimeInput(value){
 }
 export function initDateInputs(){
  document.addEventListener("keydown",event=>{
-  if(event.key!=="Backspace"||event.defaultPrevented)return;
+  if((event.key!=="Backspace"&&event.key!=="Delete")||event.defaultPrevented)return;
   const input=event.target.closest("[data-date-input], [data-time-input]");
   if(!input||input.selectionStart!==input.selectionEnd)return;
   const caret=input.selectionStart??0;
-  if(caret<2)return;
   const separator=input.hasAttribute("data-time-input")?":":".";
-  if(input.value[caret-1]!==separator||!/[0-9]/.test(input.value[caret-2]||""))return;
+  const isBackspace=event.key==="Backspace";
+  const separatorIndex=isBackspace?caret-1:caret;
+  const digitIndex=isBackspace?caret-2:caret+1;
+  if(input.value[separatorIndex]!==separator||!/[0-9]/.test(input.value[digitIndex]||""))return;
   event.preventDefault();
-  input.value=input.value.slice(0,caret-2)+input.value.slice(caret-1);
-  const nextCaret=caret-2;
+  input.value=input.value.slice(0,digitIndex)+input.value.slice(digitIndex+1);
+  const nextCaret=isBackspace?caret-2:caret;
   input.setSelectionRange(nextCaret,nextCaret);
  });
  document.addEventListener("input",event=>{
