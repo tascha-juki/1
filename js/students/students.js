@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isValidDateValue,isVacationDate,saveAppData,applyVacationExtensions,getScheduleForDate} from "../data.js?v=20261204-1";
+import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isValidDateValue,isVacationDate,saveAppData,applyVacationExtensions,getScheduleForDate} from "../data.js?v=20261218-2";
 import {escapeStudentText} from "../utils.js";
 import {formatDateInput,parseDateInput,setDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js?v=20261218-1";
@@ -9,6 +9,7 @@ let calculatedPackageDates=[];
 let calculatedPackageEndDate="";
 let packageScheduleDraft=[];
 let activationPromptedFor=null;
+let pendingActivationId=null;
 
 function renderStudentGroups(){
  const host=document.getElementById("studentsAll");
@@ -237,6 +238,7 @@ function getActivePackage(){
 }
 
 function getPackageEndDate(pkg){
+ if(appSettings.durationLimitEnabled===false||pkg.durationLimitEnabled===false)return "";
  if(pkg.endDate)return pkg.endDate;
  if(!pkg.firstLessonDate)return "";
  const date=parseLocalDate(pkg.firstLessonDate);
@@ -253,14 +255,14 @@ function isStudentPausedOnDate(date){
 
 function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
  const endDate=getPackageEndDate(pkg);
- if(!endDate||!Array.isArray(pkg.schedule)||!pkg.schedule.length)return null;
+ if(!Array.isArray(pkg.schedule)||!pkg.schedule.length)return null;
  const cursor=parseLocalDate(afterDate);
  if(!cursor)return null;
  const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
  for(let guard=0;guard<370;guard++){
   cursor.setDate(cursor.getDate()+1);
   const date=formatLocalDate(cursor);
-  if(compareDateValues(date,endDate)>0)return null;
+  if(endDate&&compareDateValues(date,endDate)>0)return null;
   const day=dayLabels[cursor.getDay()];
   const slot=pkg.schedule.find(item=>item.day===day);
   if(!slot||!slot.start||!slot.end||isVacationDate(date)||isStudentPausedOnDate(date))continue;
@@ -271,9 +273,9 @@ function nextPackageScheduleSlot(pkg,afterDate,excludeLessonIds){
  return null;
 }
 
-function packageScheduleSlotOnDate(pkg,date,excludeLessonIds){
+function packageScheduleSlotOnDate(pkg,date,excludeLessonIds,allowAfterExpiry=false){
  const endDate=getPackageEndDate(pkg);
- if(!isValidDateValue(date)||!endDate||compareDateValues(date,pkg.firstLessonDate)<0||compareDateValues(date,endDate)>0)return null;
+ if(!isValidDateValue(date)||!pkg.firstLessonDate||compareDateValues(date,pkg.firstLessonDate)<0||(endDate&&!allowAfterExpiry&&compareDateValues(date,endDate)>0))return null;
  const parsed=parseLocalDate(date);
  if(!parsed||formatLocalDate(parsed)!==date||!Array.isArray(pkg.schedule)||!pkg.schedule.length)return null;
  const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
@@ -285,14 +287,16 @@ function packageScheduleSlotOnDate(pkg,date,excludeLessonIds){
  return {date,start:slot.start,end:slot.end};
 }
 
-function buildPackageTransferPlan(pkg,lesson,targetDate,targetStart="",targetEnd=""){
+function buildPackageTransferPlan(pkg,lesson,targetDate,targetStart="",targetEnd="",allowAfterExpiry=false){
  const lessons=packageLessons(pkg).slice().sort((a,b)=>compareDateValues(a.originalDate||a.date,b.originalDate||b.date));
  const index=lessons.findIndex(item=>item.id===lesson.id);
  if(index<0)return null;
- const following=lessons.slice(index+1).filter(item=>!["Проведено","Сгорело"].includes(item.status));
+ const endDate=getPackageEndDate(pkg);
+ const isAfterExpiry=!!(allowAfterExpiry&&endDate&&compareDateValues(targetDate,endDate)>0);
+ const following=isAfterExpiry?[]:lessons.slice(index+1).filter(item=>!["Проведено","Сгорело"].includes(item.status));
  const affected=[lesson,...following];
  const excludedLessonIds=affected.map(item=>item.id);
- const firstSlot=packageScheduleSlotOnDate(pkg,targetDate,excludedLessonIds);
+ const firstSlot=packageScheduleSlotOnDate(pkg,targetDate,excludedLessonIds,isAfterExpiry);
  if(!firstSlot)return null;
  if(targetStart||targetEnd){
   if(!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(targetStart)||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(targetEnd)||targetStart>=targetEnd)return null;
@@ -377,7 +381,9 @@ function commitPackageTransfer(pkg,lesson,plan,targetDate,reason){
    const target=item.lesson;
    if(!target.originalDate){target.originalDate=target.date;target.originalStart=target.start;target.originalEnd=target.end;}
    target.date=item.date;target.start=item.start;target.end=item.end;
-   if(index===0){target.status="Перенесено";target.transferEventId=transferEvent.id;target.transferReason=reason;}
+   if(index===0){target.status="Перенесено";target.transferEventId=transferEvent.id;target.transferReason=reason;
+    if(getPackageEndDate(pkg)&&compareDateValues(target.date,getPackageEndDate(pkg))>0)target.authorizedAfterExpiry=true;else delete target.authorizedAfterExpiry;
+   }
   });
  }else{
   const previousStatus=existingEvent?.previousStatus||"Не отмечено";
@@ -431,7 +437,10 @@ function applyPackageLessonUpdate(student,lesson,payload){
    if(!saveAppData()){lesson.transferReason=previousReason;lesson.transferHistory=previousHistory;pkg.transferEvents=previousEvents;return false;}
    renderActivePackage();refreshSchedule();return true;
   }
-  const plan=buildPackageTransferPlan(pkg,lesson,payload.date,payload.start,payload.end);
+  const endDate=getPackageEndDate(pkg);
+  const afterExpiry=!!(endDate&&compareDateValues(payload.date,endDate)>0);
+  if(afterExpiry&&!confirm("Разрешить провести только это занятие после окончания срока абонемента? Остальные неиспользованные занятия сгорят по окончании срока."))return false;
+  const plan=buildPackageTransferPlan(pkg,lesson,payload.date,payload.start,payload.end,afterExpiry);
   if(!plan)return false;
   return commitPackageTransfer(pkg,lesson,plan,payload.date,payload.reason);
  }
@@ -977,8 +986,9 @@ function makePackageDates(firstDate,schedule,count,duration){
 
 function renderPackagePreview(){
  const host=document.getElementById("packagePreview");
- if(!calculatedPackageDates.length||!calculatedPackageEndDate){host.innerHTML="";return}
- host.innerHTML='<strong>Последний день действия: '+formatDisplayDate(calculatedPackageEndDate)+'</strong><p class="muted">Рассчитанные занятия</p><ol class="package-preview-list">'+calculatedPackageDates.map(item=>'<li>'+formatDisplayDate(item.date)+' · '+item.start+'–'+item.end+'</li>').join("")+'</ol>';
+ if(!calculatedPackageDates.length||(appSettings.durationLimitEnabled!==false&&!calculatedPackageEndDate)){host.innerHTML="";return}
+ const expiry=appSettings.durationLimitEnabled===false?"Срок действия не ограничен":'Последний день действия: '+formatDisplayDate(calculatedPackageEndDate);
+ host.innerHTML='<strong>'+expiry+'</strong><p class="muted">Рассчитанные занятия</p><ol class="package-preview-list">'+calculatedPackageDates.map(item=>'<li>'+formatDisplayDate(item.date)+' · '+item.start+'–'+item.end+'</li>').join("")+'</ol>';
  document.getElementById("saveNewPackage").disabled=false;
 }
 
@@ -1305,8 +1315,19 @@ function calculateNewPackage(){
   if(!Number.isInteger(count)||count<1)throw new Error("Выберите количество занятий в абонементе.");
   const durationField=document.getElementById("newPackageDuration");
   const duration=durationField.value.trim()===""?NaN:Number(durationField.value);
-  if(!Number.isInteger(duration)||duration<1)throw new Error("Укажите срок действия абонемента в целых днях.");
-  const calculated=makePackageDates(firstDate,schedule,count,duration);
+  let calculated;
+  if(appSettings.durationLimitEnabled===false){
+   const start=parseLocalDate(firstDate);if(!start||formatLocalDate(start)!==firstDate)throw new Error("Укажите корректную дату первого занятия.");
+   const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+   if(!schedule.some(item=>item.day===dayLabels[start.getDay()]))throw new Error("Дата первого занятия должна совпадать с одним из выбранных дней недели.");
+   const dates=[];const cursor=new Date(start);
+   for(let guard=0;dates.length<count&&guard<730;guard++,cursor.setDate(cursor.getDate()+1)){const date=formatLocalDate(cursor),slot=schedule.find(item=>item.day===dayLabels[cursor.getDay()]);if(slot)dates.push({date,start:slot.start,end:slot.end});}
+   if(dates.length!==count)throw new Error("Не удалось рассчитать все занятия по выбранному расписанию.");
+   calculated={dates,endDate:""};
+  }else{
+   if(!Number.isInteger(duration)||duration<1)throw new Error("Укажите срок действия абонемента в целых днях.");
+   calculated=makePackageDates(firstDate,schedule,count,duration);
+  }
   const dates=calculated.dates;
   if(scheduleSignature(schedule)!==scheduleSignature(currentStudent.schedule||[])){
    const proceed=confirm("Новое расписание в карточке ученика отличается от расписания абонемента. Новые дни: "+schedule.map(item=>item.day).join(", ")+". Продолжить? Новое расписание будет сохранено в карточке ученика с даты первого занятия.");
