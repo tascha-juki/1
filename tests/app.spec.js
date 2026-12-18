@@ -6137,6 +6137,10 @@ test("после истечения срока занятия сгорают, а
   expect(saved.lessons.filter(item => item.id !== lessonId).every(item => item.status === "Сгорело")).toBe(true);
   expect(saved.students[0].packages[0].transferEvents[0].affectedLessonIds).toEqual([lessonId]);
 
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator('[data-activate-package="pw-expiry-next-package"]')).toHaveCount(0);
+  await page.locator("#closePackageHistory").click();
+
   await choosePackageStatus(page, lessonId, "Проведено");
   saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.lessons.find(item => item.id === lessonId).status).toBe("Проведено");
