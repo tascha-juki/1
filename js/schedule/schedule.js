@@ -1,4 +1,4 @@
-import {studentRecords,lessonRecords,weekdays,selectedWorkdays,appSettings,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isVacationDate,getScheduleForDate,saveAppData} from "../data.js?v=20261204-1";
+import {studentRecords,lessonRecords,weekdays,selectedWorkdays,appSettings,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isVacationDate,getScheduleForDate,saveAppData,expireExpiredPackageLessons} from "../data.js?v=20261204-2";
 import {parseDateInput,setDateInput} from "../date-inputs.js";
 import {escapeStudentText} from "../utils.js";
 
@@ -195,6 +195,7 @@ function renderStudentHistory(){
 }
 
 function renderSchedule(){
+ expireExpiredPackageLessons();
  ensureWeekLessons();
  renderBoard();
  renderCalendar();
