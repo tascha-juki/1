@@ -1332,7 +1332,7 @@ function calculateNewPackage(){
    const dayLabels=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
    if(!schedule.some(item=>item.day===dayLabels[start.getDay()]))throw new Error("Дата первого занятия должна совпадать с одним из выбранных дней недели.");
    const dates=[];const cursor=new Date(start);
-   for(let guard=0;dates.length<count&&guard<730;guard++,cursor.setDate(cursor.getDate()+1)){const date=formatLocalDate(cursor),slot=schedule.find(item=>item.day===dayLabels[cursor.getDay()]);if(slot)dates.push({date,start:slot.start,end:slot.end});}
+   for(let guard=0;dates.length<count&&guard<730;guard++,cursor.setDate(cursor.getDate()+1)){const date=formatLocalDate(cursor),slot=schedule.find(item=>item.day===dayLabels[cursor.getDay()]);if(slot&&!isVacationDate(date)&&!isStudentPausedOnDate(date))dates.push({date,start:slot.start,end:slot.end});}
    if(dates.length!==count)throw new Error("Не удалось рассчитать все занятия по выбранному расписанию.");
    calculated={dates,endDate:""};
   }else{
