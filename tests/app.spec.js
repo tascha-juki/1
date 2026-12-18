@@ -5959,3 +5959,97 @@ test("сгоревшее занятие не сдвигает последующ
   expect(saved.lessons[0].status).toBe("Сгорело");
   expect(saved.students[0].packages[0].transferEvents).toEqual([]);
 });
+
+
+test("изменение расписания перестраивает будущие занятия активного абонемента и сохраняет историю переноса", async ({ page }) => {
+  const oldSchedule = [
+    { day: "Пн", start: "11:00", end: "12:00" },
+    { day: "Чт", start: "11:00", end: "12:00" }
+  ];
+  const newSchedule = [
+    { day: "Вт", start: "15:00", end: "16:00" },
+    { day: "Пт", start: "15:00", end: "16:00" }
+  ];
+  const today = offsetDate(0);
+  const firstFuture = offsetDate(1);
+  const secondOriginal = offsetDate(2);
+  const secondMoved = offsetDate(4);
+  const packageId = "pw-schedule-active-package";
+  const transferredLessonId = "pw-schedule-transferred-lesson";
+  const fixture = {
+    version: 1,
+    students: [{
+      id: "pw-schedule-active-owner", name: "Проверка активного абонемента", status: "Активный",
+      days: ["Пн", "Чт"], frequency: 2, packageSize: 8, schedule: oldSchedule,
+      scheduleStartDate: offsetDate(-20), historyStartDate: offsetDate(-20),
+      scheduleVersions: [{ from: offsetDate(-20), schedule: oldSchedule }],
+      packages: [{
+        id: packageId, number: 1, size: 8, status: "Активный",
+        firstLessonDate: offsetDate(-20), baseEndDate: offsetDate(39), endDate: offsetDate(39),
+        schedule: oldSchedule,
+        transferEvents: [{
+          id: "pw-schedule-transfer-event", lessonId: transferredLessonId,
+          createdAt: today, reason: "Перенос", affectedLessonIds: [transferredLessonId],
+          history: [{ fromDate: secondOriginal, toDate: secondMoved, reason: "Перенос", changedAt: today }]
+        }]
+      }]
+    }],
+    lessons: [
+      { id: "pw-schedule-completed", studentId: "pw-schedule-active-owner", packageId,
+        date: offsetDate(-2), originalDate: offsetDate(-2), start: "11:00", end: "12:00",
+        originalStart: "11:00", originalEnd: "12:00", status: "Проведено" },
+      { id: "pw-schedule-future-1", studentId: "pw-schedule-active-owner", packageId,
+        date: firstFuture, originalDate: firstFuture, start: "11:00", end: "12:00",
+        originalStart: "11:00", originalEnd: "12:00", status: "Не отмечено" },
+      { id: transferredLessonId, studentId: "pw-schedule-active-owner", packageId,
+        date: secondMoved, originalDate: secondOriginal, start: "11:00", end: "12:00",
+        originalStart: "11:00", originalEnd: "12:00", status: "Перенесено",
+        transferEventId: "pw-schedule-transfer-event", transferReason: "Перенос",
+        transferHistory: [{ fromDate: secondOriginal, toDate: secondMoved, status: "Перенесено", reason: "Перенос" }] }
+    ],
+    vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12],
+    appSettings: {
+      historyPackageMode: "dates", lessonDurationOptions: [45, 60, 90],
+      enabledLessonDurations: [45, 60, 90], scheduleStartTime: "10:00", scheduleEndTime: "23:00"
+    }
+  };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => {
+    if (dialog.type() === "prompt") await dialog.accept(displayDate(today));
+    else await dialog.accept();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-schedule-active-owner"]').click();
+  await editStudentSchedule(page, newSchedule);
+  await page.locator("#saveStudentSchedule").click();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-schedule-active-owner");
+  const pkg = student.packages[0];
+  const completed = saved.lessons.find(item => item.id === "pw-schedule-completed");
+  const ordinary = saved.lessons.find(item => item.id === "pw-schedule-future-1");
+  const transferred = saved.lessons.find(item => item.id === transferredLessonId);
+  const expectedDates = [];
+  const cursor = parseDateValue(today);
+  for (let guard = 0; guard < 40 && expectedDates.length < 2; guard++) {
+    const day = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][cursor.getDay()];
+    if (newSchedule.some(item => item.day === day)) expectedDates.push(localDate(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  expect(pkg.schedule).toEqual(newSchedule);
+  expect(completed.date).toBe(offsetDate(-2));
+  expect(ordinary.date).toBe(expectedDates[0]);
+  expect(transferred.date).toBe(expectedDates[1]);
+  expect(transferred).toMatchObject({
+    status: "Перенесено", transferEventId: "pw-schedule-transfer-event",
+    transferReason: "Перенос", originalDate: expectedDates[1]
+  });
+  expect(transferred.transferHistory.some(item => item.reason === "Перенос")).toBe(true);
+  expect(transferred.transferHistory.some(item => item.reason === "Изменение расписания")).toBe(true);
+  expect(pkg.transferEvents).toHaveLength(1);
+  expect(pkg.transferEvents[0].id).toBe("pw-schedule-transfer-event");
+  expect(pkg.transferEvents[0].history.some(item => item.reason === "Перенос")).toBe(true);
+  expect(pkg.transferEvents[0].history.some(item => item.reason === "Изменение расписания")).toBe(true);
+});
