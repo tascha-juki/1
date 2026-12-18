@@ -384,7 +384,7 @@ export function expireExpiredPackageLessons(){
  let changed=false;
  studentRecords.forEach(student=>{
   (student.packages||[]).forEach(pkg=>{
-   if(pkg.status!=="Активный"||!pkg.endDate||compareDateValues(today,pkg.endDate)<=0)return;
+   if(pkg.status!=="Активный"||pkg.durationLimitEnabled===false||!pkg.endDate||compareDateValues(today,pkg.endDate)<=0)return;
    lessonRecords.filter(lesson=>lesson.studentId===student.id&&lesson.packageId===pkg.id&&!["Проведено","Сгорело"].includes(lesson.status)&&lesson.authorizedAfterExpiry!==true).forEach(lesson=>{
     lesson.status="Сгорело";changed=true;
    });
