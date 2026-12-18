@@ -95,7 +95,7 @@ test("первое открытие загружает актуальные ст
   await page.goto("/");
 
   const readInitialData = () => page.evaluate(async () => {
-    const data = await import("/js/data.js?v=20261218-2");
+    const data = await import("/js/data.js?v=20261218-3");
     const student = data.studentRecords.find(item => item.id === "valeria");
     const lessons = data.lessonRecords.filter(item => item.studentId === "valeria");
     return {
@@ -5382,7 +5382,7 @@ test("все даты хранятся в формате ДД.ММ.ГГГГ и �
   await page.addInitScript(() => localStorage.removeItem("teacherCabinetDataV1"));
   await page.goto("/");
   const result = await page.evaluate(async () => {
-    const data = await import("/js/data.js?v=20261218-2");
+    const data = await import("/js/data.js?v=20261218-3");
     data.saveAppData();
     const saved = JSON.parse(localStorage.getItem("teacherCabinetDataV1"));
     const dateValues = [];

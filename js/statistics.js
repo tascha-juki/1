@@ -1,4 +1,4 @@
-import {compareDateValues,studentRecords} from "./data.js?v=20261218-2";
+import {compareDateValues,studentRecords} from "./data.js?v=20261218-3";
 import {escapeStudentText} from "./utils.js";
 
 const monthNames=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
