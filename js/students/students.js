@@ -1214,6 +1214,7 @@ function activatePackage(id){
  if(pending[0]?.id!==id){alert("Сначала нужно активировать предыдущий ожидающий абонемент.");return;}
  const active=getActivePackage();
  if(active&&active.id!==pkg.id&&packageCounts(active).used<Number(active.size)){alert("Сначала нужно завершить действующий абонемент, включая разрешённые занятия после срока.");return;}
+ const historyModal=document.getElementById("packageHistoryModal");if(historyModal){historyModal.classList.remove("open");historyModal.setAttribute("aria-hidden","true");}
  openPackageBuilder(pkg);
 }
 
