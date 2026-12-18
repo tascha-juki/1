@@ -66,7 +66,8 @@ function renderPackageMenu(){
  const trigger=document.getElementById("profilePackageTrigger");
  if(!select||!menu)return;
  const values=[...select.options].filter(option=>option.value!=="").map(option=>({value:option.value,label:option.textContent}));
- menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'"><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+item.label+'" aria-expanded="false">•••</button>'+renderColorPalette("packages",item.value)+'</div>').join("");
+ const packageSizeLocked=!!getActivePackage();
+ menu.innerHTML=values.map(item=>'<div class="option-menu-row"><button type="button" class="option-choice" data-package-choice="'+item.value+'" '+(packageSizeLocked?'disabled':'')+'><span class="option-color-chip" style="background:'+optionColor("packages",item.value)+'">'+item.label+'</span></button><button type="button" class="option-color-control" data-open-color-palette aria-label="Изменить цвет варианта '+item.label+'" aria-expanded="false">•••</button>'+renderColorPalette("packages",item.value)+'</div>').join("");
  if(trigger){const selected=values.find(item=>item.value===select.value);trigger.textContent=selected?.label||"";trigger.style.setProperty("background",selected?optionColor("packages",select.value):"transparent","important");}
 }
 
@@ -522,7 +523,7 @@ function renderActivePackage(){
  host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents package-size-'+Number(pkg.size)+'"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div><div class="package-stat"><strong>'+transferStats.ordinary+'</strong>Обычные переносы</div><div class="package-stat"><strong>'+transferStats.force+'</strong>Форс-мажор</div><div class="package-stat"><strong>'+transferStats.total+'</strong>Всего переносов</div></div>';
  renderProfilePackageOptions(pkg.size);
  document.getElementById("profilePackageSize").disabled=true;
- const packageTrigger=document.getElementById("profilePackageTrigger");if(packageTrigger)packageTrigger.disabled=true;
+ const packageTrigger=document.getElementById("profilePackageTrigger");if(packageTrigger)packageTrigger.disabled=false;
  formatProfilePackagePrice(pkg.price);
  host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
  host.querySelectorAll("[data-package-status-trigger]").forEach(trigger=>trigger.addEventListener("click",()=>{

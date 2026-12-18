@@ -3433,7 +3433,7 @@ test("форма добавления абонемента открываетс�
   await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
 });
 
-test("карточка ученика не показывает даты и кнопку создания истории, но позволяет сохранить расписание", async ({ page }) => {
+test("при действующем абонементе следующий создаётся ожидающим активации без даты и расписания", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator("#studentsAll [data-student-id]").first().click();
@@ -3447,11 +3447,12 @@ test("карточка ученика не показывает даты и кн
 
   await page.locator("#togglePackageBuilder").click();
   await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
-  await expect(page.locator("#histFirstDate")).toBeVisible();
-  await expect(page.locator("#histLastDate")).toBeHidden();
-  await expect(page.locator("#newPackageDuration")).toBeVisible();
-  await expect(page.locator("#newPackageDuration")).toHaveValue("");
-  await expect(page.locator("#packageScheduleEditor .package-schedule-row")).toHaveCount(2);
+  await expect(page.locator("#packageFirstDateField")).toBeHidden();
+  await expect(page.locator("#packageDurationField")).toBeHidden();
+  await expect(page.locator("#packageScheduleEditor")).toBeHidden();
+  await expect(page.locator("#calculatePackageDates")).toBeHidden();
+  await expect(page.locator("#saveNewPackage")).toBeEnabled();
+  await expect(page.locator("#saveNewPackage")).toHaveText("Сохранить ожидающий абонемент");
 });
 
 
