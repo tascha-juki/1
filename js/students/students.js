@@ -447,7 +447,7 @@ function applyPackageLessonUpdate(student,lesson,payload){
  }
  const previous=JSON.parse(JSON.stringify(lesson));
  const previousEvents=JSON.parse(JSON.stringify(events));
- if(activeEvent)pkg.transferEvents=events.filter(item=>item.lessonId!==lesson.id);
+ // Transfer events remain in the package statistics after the lesson receives a later status.
  if(lesson.status==="Перенесено"||activeEvent)appendTransferHistory(lesson,{fromDate:lesson.date,toDate:lesson.date,status:"Статус изменён: "+payload.status,reason:lesson.transferReason||""});
  lesson.status=payload.status;
  delete lesson.transferEventId;delete lesson.transferReason;
