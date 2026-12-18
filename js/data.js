@@ -437,9 +437,10 @@ export function isVacationDate(value){
 }
 
 export function applyVacationExtensions(){
+ if(appSettings.durationLimitEnabled===false)return;
  studentRecords.forEach(student=>{
   (student.packages||[]).forEach(pkg=>{
-   if(!["Активный","Ожидает активации"].includes(pkg.status)||!pkg.firstLessonDate)return;
+   if(pkg.durationLimitEnabled===false||!["Активный","Ожидает активации"].includes(pkg.status)||!pkg.firstLessonDate)return;
    if(!pkg.baseEndDate){
     const base=parseLocalDate(pkg.firstLessonDate);
     if(!base)return;
