@@ -132,6 +132,20 @@ export function initSettings(){
   });
  }
 
+ const durationLimit=document.getElementById("durationLimitEnabled");
+ if(durationLimit){
+  durationLimit.checked=appSettings.durationLimitEnabled!==false;
+  durationLimit.addEventListener("change",()=>{
+   const previous=appSettings.durationLimitEnabled;
+   appSettings.durationLimitEnabled=durationLimit.checked;
+   if(!saveAppData()){
+    appSettings.durationLimitEnabled=previous;
+    durationLimit.checked=previous!==false;
+    return;
+   }
+   refreshSchedule();
+  });
+ }
  const historyMode=document.getElementById("historyPackageMode");
  if(historyMode){
   historyMode.value=appSettings.historyPackageMode||"dates";
