@@ -45,8 +45,8 @@ function ensureWeekLessons(){
     if(activePackage.endDate&&compareDateValues(date,activePackage.endDate)>0)return;
     if(lessonRecords.filter(item=>item.studentId===student.id&&item.packageId===activePackage.id).length>=Number(activePackage.size))return;
    }
-   let schedule=getScheduleForDate(student,date);
-   if(!student.scheduleStartDate&&!(student.scheduleVersions||[]).length){
+   let schedule=activePackage&&Array.isArray(activePackage.schedule)&&activePackage.schedule.length?activePackage.schedule:getScheduleForDate(student,date);
+   if(!activePackage&&!student.scheduleStartDate&&!(student.scheduleVersions||[]).length){
     schedule=student.schedule||[];
    }
    const slot=(schedule||[]).find(item=>item.day===weekdays[i]);
