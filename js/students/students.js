@@ -761,6 +761,33 @@ function saveStudentNotes(){
  }
 }
 
+function planActivePackageScheduleChange(schedule,effectiveDate){
+ const pkg=getPackages(currentStudent).find(item=>item.status==="Активный");
+ if(!pkg)return {pkg:null,updates:[]};
+ const lessons=packageLessons(pkg)
+  .filter(lesson=>compareDateValues(lesson.date,effectiveDate)>=0&&!["Проведено","Сгорело"].includes(lesson.status))
+  .sort((a,b)=>compareDateValues(a.originalDate||a.date,b.originalDate||b.date));
+ if(!lessons.length)return {pkg,updates:[]};
+ const endDate=getPackageEndDate(pkg);
+ const cursor=parseLocalDate(effectiveDate);
+ if(!cursor)return {error:"Не удалось рассчитать даты будущих занятий абонемента."};
+ const updates=[];
+ for(let guard=0;guard<740&&updates.length<lessons.length;guard++){
+  const date=formatLocalDate(cursor);
+  if(endDate&&compareDateValues(date,endDate)>0)break;
+  const day=weekdays[(cursor.getDay()+6)%7];
+  const slot=schedule.find(item=>item.day===day);
+  if(slot&&!isVacationDate(date)&&!isStudentPausedOnDate(date)){
+   updates.push({lesson:lessons[updates.length],date,start:slot.start,end:slot.end});
+  }
+  cursor.setDate(cursor.getDate()+1);
+ }
+ if(updates.length!==lessons.length){
+  return {error:"Не удалось разместить все будущие занятия активного абонемента по новому расписанию до окончания срока действия. Расписание не сохранено."};
+ }
+ return {pkg,updates};
+}
+
 function saveStudentSchedule(){
  let schedule;
  try{schedule=readScheduleEditor(true)}catch(error){alert(error.message);return}
@@ -772,8 +799,7 @@ function saveStudentSchedule(){
  if(enteredDate===null){alert("Введите дату начала расписания в формате ДД.ММ.ГГГГ.");return}
  // При восстановлении после паузы поле может отсутствовать: используем выбранную дату, сохранённую при подтверждении возобновления.
  let effectiveDate=enteredDate||currentStudent.scheduleStartDate||today;
- 
- const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&!item.packageId&&compareDateValues(item.date,today)>=0&&!["Проведено","Сгорело"].includes(item.status));
+ const futureLessons=lessonRecords.some(item=>item.studentId===currentStudent.id&&compareDateValues(item.date,today)>=0&&!["Проведено","Сгорело"].includes(item.status));
  if(changed&&futureLessons&&!currentStudent.scheduleRestorePending){
   const answer=promptDate("С какой даты применить новое расписание?",effectiveDate);
   if(answer===null)return;
@@ -782,7 +808,6 @@ function saveStudentSchedule(){
   if(Number.isNaN(parsed.getTime())||formatLocalDate(parsed)!==answer){alert("Укажите существующую календарную дату.");return}
   effectiveDate=answer;
  }
- 
  const versions=(currentStudent.scheduleVersions||[]).map(version=>({from:version.from,schedule:version.schedule}));
  if(!versions.length){
   let firstDate=getProfileDateFieldValue("historyStartDate");
@@ -796,8 +821,8 @@ function saveStudentSchedule(){
    firstDate=answer;
   }
   versions.push({from:firstDate,schedule:previousSchedule});
-
  }
+ let packagePlan={pkg:null,updates:[]};
  if(changed){
   versions.sort((a,b)=>compareDateValues(a.from,b.from));
   const latest=versions[versions.length-1];
@@ -805,7 +830,10 @@ function saveStudentSchedule(){
   const deletedLessonIds=lessonRecords
    .filter(lesson=>lesson.studentId===currentStudent.id&&!lesson.packageId&&compareDateValues(lesson.date,effectiveDate)>=0&&!["Проведено","Сгорело"].includes(lesson.status))
    .map(lesson=>lesson.id);
-  const conflict=findScheduleConflict(schedule,effectiveDate,deletedLessonIds);
+  packagePlan=planActivePackageScheduleChange(schedule,effectiveDate);
+  if(packagePlan.error){alert(packagePlan.error);return}
+  const excludedLessonIds=[...deletedLessonIds,...packagePlan.updates.map(item=>item.lesson.id)];
+  const conflict=findScheduleConflict(schedule,effectiveDate,excludedLessonIds);
   if(conflict){
    alert("Новое расписание не сохранено: обнаружен конфликт.\n\n"+conflict.studentName+" — "+formatDisplayDate(conflict.date)+", "+conflict.start+"–"+conflict.end+".\n\nПрежнее расписание и занятия не изменены.");
    return;
@@ -815,6 +843,23 @@ function saveStudentSchedule(){
   for(let i=lessonRecords.length-1;i>=0;i--){
    const lesson=lessonRecords[i];
    if(deletedLessonIds.includes(lesson.id))lessonRecords.splice(i,1);
+  }
+  if(packagePlan.pkg){
+   packagePlan.pkg.schedule=schedule.map(item=>({...item}));
+   packagePlan.updates.forEach(({lesson,date,start,end})=>{
+    const previous={date:lesson.date,start:lesson.start,end:lesson.end};
+    const relatedEvent=(packagePlan.pkg.transferEvents||[]).find(event=>event.lessonId===lesson.id||(event.affectedLessonIds||[]).includes(lesson.id));
+    lesson.date=date;lesson.start=start;lesson.end=end;
+    lesson.originalDate=date;lesson.originalStart=start;lesson.originalEnd=end;
+    if(relatedEvent){
+     if(!Array.isArray(relatedEvent.history))relatedEvent.history=[];
+     relatedEvent.history.push({lessonId:lesson.id,fromDate:previous.date,toDate:date,fromStart:previous.start,toStart:start,reason:"Изменение расписания",type:"schedule-change",changedAt:today});
+    }
+    if(relatedEvent||lesson.status==="Перенесено"||lesson.transferEventId){
+     if(!Array.isArray(lesson.transferHistory))lesson.transferHistory=[];
+     lesson.transferHistory.push({fromDate:previous.date,toDate:date,fromStart:previous.start,toStart:start,status:"Расписание изменено",reason:"Изменение расписания",changedAt:today});
+    }
+   });
   }
  }
  versions.sort((a,b)=>compareDateValues(a.from,b.from));
@@ -837,7 +882,6 @@ function saveStudentSchedule(){
  refreshSchedule();
  alert("Расписание сохранено.");
 }
-
 function fillStudentHistory(){
  const enteredFromDate=getProfileDateFieldValue("historyStartDate");
  if(enteredFromDate===null){alert("Введите дату в формате ДД.ММ.ГГГГ.");return}
