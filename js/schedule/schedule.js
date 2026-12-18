@@ -1,4 +1,4 @@
-import {studentRecords,lessonRecords,weekdays,selectedWorkdays,appSettings,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isVacationDate,getScheduleForDate,saveAppData,expireExpiredPackageLessons} from "../data.js?v=20261218-3";
+import {studentRecords,lessonRecords,weekdays,selectedWorkdays,appSettings,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isVacationDate,getScheduleForDate,saveAppData,expireExpiredPackageLessons} from "../data.js?v=20261218-5";
 import {parseDateInput,setDateInput} from "../date-inputs.js";
 import {escapeStudentText} from "../utils.js";
 
