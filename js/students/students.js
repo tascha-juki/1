@@ -10,6 +10,7 @@ let calculatedPackageEndDate="";
 let packageScheduleDraft=[];
 let activationPromptedFor=null;
 let pendingActivationId=null;
+let packageBuilderMode="active";
 
 function renderStudentGroups(){
  const host=document.getElementById("studentsAll");
@@ -1010,7 +1011,9 @@ function renderPackageHistory(){
    }).join("");
    return '<div class="package-history-row historical-package-row"><div><strong>Исторический абонемент · '+pkg.size+' занятий</strong><p>Исторический · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>'+formatDisplayDate(pkg.firstLessonDate)+' — '+formatDisplayDate(pkg.endDate)+' · Стоимость: '+Number(pkg.price).toLocaleString("ru-RU")+' руб. · Переносов: '+counts.transferred+'</p><details><summary>Подробности и оставшиеся занятия</summary><div class="historical-details"><strong>Сгоревшие даты</strong>'+burnedDates+'<button class="btn" type="button" data-hist-add-burn="'+pkg.id+'">Добавить дату сгорания</button><strong>Перенесённые занятия</strong>'+transferDates+'<button class="btn" type="button" data-hist-add-transfer="'+pkg.id+'">Добавить перенос</button><strong>Оставшиеся занятия</strong>'+remaining+'</div></details></div></div>';
   }
-  const canActivate=pkg.status==="Ожидает активации"&&(!getActivePackage()||packageCounts(getActivePackage()).used>=Number(getActivePackage().size));
+  const pendingOrder=packages.filter(item=>item.status==="Ожидает активации").sort((a,b)=>(Number(a.number)||0)-(Number(b.number)||0));
+  const activeForActivation=getActivePackage();
+  const canActivate=pkg.status==="Ожидает активации"&&pendingOrder[0]?.id===pkg.id&&(!activeForActivation||packageCounts(activeForActivation).used>=Number(activeForActivation.size));
   const action=canActivate?'<button class="btn primary" type="button" data-activate-package="'+pkg.id+'">Активировать</button>':"";
   return '<div class="package-history-row"><div><strong>'+(pkg.number?"Абонемент № "+pkg.number:"Действующий абонемент")+' · '+pkg.size+' занятий</strong><p>'+pkg.status+' · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>Первое занятие: '+(pkg.firstLessonDate?formatDisplayDate(pkg.firstLessonDate):"не указано")+' · Стоимость: '+(pkg.price===null||pkg.price===undefined?"не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.")+'</p></div>'+action+'</div>';
  }).join("");
@@ -1053,6 +1056,7 @@ function savePeriodOnlyHistoricalPackage(){
  currentStudent.packages=currentStudent.packages||[];
  currentStudent.packages.push(pkg);
  if(!saveAppData())return;
+ pendingActivationId=null;packageBuilderMode="active";
  document.getElementById("packageBuilder").classList.remove("open");
  renderPackageHistory();
  alert("Исторический абонемент добавлен.");
@@ -1198,24 +1202,12 @@ function applyPackageScheduleVersion(pkg){
 
 function activatePackage(id){
  const pkg=(currentStudent.packages||[]).find(item=>item.id===id);
- if(!pkg)return;
+ if(!pkg||pkg.status!=="Ожидает активации")return;
+ const pending=(currentStudent.packages||[]).filter(item=>item.status==="Ожидает активации").sort((a,b)=>(Number(a.number)||0)-(Number(b.number)||0));
+ if(pending[0]?.id!==id){alert("Сначала нужно активировать предыдущий ожидающий абонемент.");return;}
  const active=getActivePackage();
- if(active&&active.id!==pkg.id&&packageCounts(active).used<Number(active.size)){
-  alert("Сначала нужно завершить действующий абонемент.");
-  return;
- }
- if(active&&active.id!==pkg.id)active.status="Завершён";
- pkg.status="Активный";
- currentStudent.packageSize=Number(pkg.size);
-
- if(!saveAppData()){
-  renderActivePackage();renderPackageHistory();renderStudentGroups();refreshSchedule();return;
- }
- renderActivePackage();
- renderPackageHistory();
- renderStudentGroups();
- refreshSchedule();
- alert("Абонемент активирован.");
+ if(active&&active.id!==pkg.id&&packageCounts(active).used<Number(active.size)){alert("Сначала нужно завершить действующий абонемент, включая разрешённые занятия после срока.");return;}
+ openPackageBuilder(pkg);
 }
 
 function promptDate(message,defaultValue){
@@ -1262,11 +1254,13 @@ function updatePackageBuilderMode(){
  return historical;
 }
 
-function openPackageBuilder(){
+function openPackageBuilder(activationPkg=null){
+ pendingActivationId=activationPkg?.id||null;
+ packageBuilderMode=activationPkg?"activation":(getActivePackage()?"pending":"active");
  const packages=getPackages(currentStudent);
  document.getElementById("nextPackageNumber").textContent=String(Math.max(0,...packages.map(item=>Number(item.number)||0))+1);
- document.getElementById("newPackagePrice").value="";
- document.getElementById("packagePaymentDate").value="";
+ document.getElementById("newPackagePrice").value=activationPkg?.price??"";
+ document.getElementById("packagePaymentDate").value=activationPkg?.paymentDate||"";
  document.getElementById("newPackageDuration").value="";
  document.getElementById("newPackageFirstDate").value="";
  document.getElementById("histFirstDate").value="";
@@ -1279,7 +1273,8 @@ function openPackageBuilder(){
  document.getElementById("histBurnedDates").innerHTML="";
  document.getElementById("histTransferDates").innerHTML="";
  syncHistoricalCountFields();
- renderPackageSelect("newPackageSize",currentStudent.packageSize??null);
+ renderPackageSelect("newPackageSize",activationPkg?.size??currentStudent.packageSize??null);
+ if(activationPkg)document.getElementById("newPackageSize").value=String(activationPkg.size);
  document.getElementById("packageLessonDuration").value=currentStudent.lessonDuration?currentStudent.lessonDuration+" минут":"";
  const visibleSchedule=[...document.querySelectorAll("#studentScheduleEditor .student-schedule-row")].map(row=>({
   day:row.querySelector(".selected-day-chip")?.dataset.selectedDay||row.querySelector("[data-schedule-day-trigger]")?.dataset.selectedDay||"",
@@ -1296,8 +1291,13 @@ function openPackageBuilder(){
  calculatedPackageDates=[];
  calculatedPackageEndDate="";
  renderPackagePreview();
- document.getElementById("saveNewPackage").disabled=true;
+ document.getElementById("saveNewPackage").disabled=packageBuilderMode!=="pending";
+ document.getElementById("saveNewPackage").textContent=packageBuilderMode==="pending"?"Сохранить ожидающий абонемент":packageBuilderMode==="activation"?"Активировать абонемент":"Сохранить абонемент";
  updatePackageBuilderMode();
+ const visibility={packageFirstDateField:packageBuilderMode==="pending",packageDurationField:packageBuilderMode==="pending"||appSettings.durationLimitEnabled===false,packageFrequencyField:packageBuilderMode==="pending",packageLessonDurationField:packageBuilderMode==="pending",packageScheduleEditor:packageBuilderMode==="pending",packagePreview:packageBuilderMode==="pending",calculatePackageDates:packageBuilderMode==="pending"};
+ Object.entries(visibility).forEach(([id,hide])=>{const el=document.getElementById(id);if(el)el.hidden=hide;});
+ document.getElementById("newPackageDuration").required=packageBuilderMode!=="pending"&&appSettings.durationLimitEnabled!==false;
+ if(activationPkg){document.getElementById("packageFirstDateField").hidden=false;document.getElementById("packageDurationField").hidden=appSettings.durationLimitEnabled===false;document.getElementById("packageFrequencyField").hidden=false;document.getElementById("packageLessonDurationField").hidden=false;document.getElementById("packageScheduleEditor").hidden=false;document.getElementById("packagePreview").hidden=false;document.getElementById("calculatePackageDates").hidden=false;}
  document.getElementById("packageBuilder").classList.add("open");
 }
 
@@ -1349,7 +1349,31 @@ function calculateNewPackage(){
  }catch(error){calculatedPackageDates=[];calculatedPackageEndDate="";renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;alert(error.message)}
 }
 
+function savePendingPackage(){
+ const paymentDate=parseDateInput(document.getElementById("packagePaymentDate").value);
+ if(!paymentDate){alert("Укажите дату оплаты абонемента.");return;}
+ const size=Number(document.getElementById("newPackageSize").value);
+ if(!Number.isInteger(size)||size<1){alert("Выберите количество занятий в абонементе.");return;}
+ const priceField=document.getElementById("newPackagePrice");
+ if(!priceField.checkValidity()){priceField.reportValidity();return;}
+ const normalizedPrice=priceField.value.replace(/\\s/g,"");
+ const price=normalizedPrice===""?null:Number(normalizedPrice);
+ if(price!==null&&(!Number.isFinite(price)||price<0)){alert("Стоимость не может быть отрицательной.");return;}
+ const previousStudent=JSON.parse(JSON.stringify(currentStudent));
+ materializeLegacyPackage();
+ const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
+ currentStudent.packages.push({id:"package-"+currentStudent.id+"-"+Date.now(),number,size,price,paymentDate,status:"Ожидает активации"});
+ if(!saveAppData()){
+  Object.keys(currentStudent).forEach(key=>delete currentStudent[key]);Object.assign(currentStudent,previousStudent);
+  return;
+ }
+ document.getElementById("packageBuilder").classList.remove("open");
+ renderPackageHistory();renderStudentGroups();
+ alert("Абонемент сохранён. Он ожидает ручной активации после завершения предыдущего.");
+}
+
 function saveNewPackage(){
+ if(packageBuilderMode==="pending"){savePendingPackage();return;}
  if(!calculatedPackageDates.length){alert("Сначала рассчитайте даты абонемента.");return}
  const paymentDate=parseDateInput(document.getElementById("packagePaymentDate").value);
  if(!paymentDate){alert("Укажите дату оплаты абонемента.");document.getElementById("packagePaymentDate").focus();return}
@@ -1373,14 +1397,20 @@ function saveNewPackage(){
  const firstDate=parseDateInput(document.getElementById("newPackageFirstDate").value);
  const first=parseLocalDate(firstDate);
  const baseEnd=parseLocalDate(calculatedPackageEndDate);
- if(!baseEnd)throw new Error("Сначала рассчитайте срок действия абонемента.");
- const pkg={
-  id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),
-  price,paymentDate,
-  firstLessonDate:firstDate,baseEndDate:calculatedPackageEndDate,endDate:calculatedPackageEndDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),
-  status:active?"Ожидает активации":"Активный"
- };
- currentStudent.packages.push(pkg);
+ if(appSettings.durationLimitEnabled!==false&&!baseEnd)throw new Error("Сначала рассчитайте срок действия абонемента.");
+ let pkg;
+ if(pendingActivationId){
+  pkg=currentStudent.packages.find(item=>item.id===pendingActivationId);
+  if(!pkg||pkg.status!=="Ожидает активации")throw new Error("Ожидающий абонемент не найден.");
+  if(active&&active.id!==pkg.id&&packageCounts(active).used<Number(active.size))throw new Error("Сначала нужно завершить действующий абонемент.");
+  if(active&&active.id!==pkg.id)active.status="Завершён";
+  Object.assign(pkg,{size:Number(document.getElementById("newPackageSize").value),price,paymentDate,firstLessonDate:firstDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),status:"Активный"});
+ }else{
+  pkg={id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),price,paymentDate,firstLessonDate:firstDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),status:"Активный"};
+  currentStudent.packages.push(pkg);
+ }
+ if(appSettings.durationLimitEnabled===false){pkg.durationLimitEnabled=false;delete pkg.baseEndDate;delete pkg.endDate;}
+ else{pkg.durationLimitEnabled=true;pkg.baseEndDate=calculatedPackageEndDate;pkg.endDate=calculatedPackageEndDate;}
  currentStudent.schedule=schedule.map(item=>({...item}));
  currentStudent.days=schedule.map(item=>item.day);
  currentStudent.frequency=schedule.length;
@@ -1428,7 +1458,7 @@ function saveNewPackage(){
  renderStudentGroups();
  renderPackageHistory();
  refreshSchedule();
- alert(active?"Абонемент сохранён. Он ожидает ручной активации после завершения текущего.":"Абонемент сохранён и активирован.");
+ alert("Абонемент сохранён и активирован.");
  notifyVacationConflicts();
 }
 
@@ -1635,7 +1665,7 @@ export function initStudents(openPage){
   if(builder.classList.contains("open"))builder.classList.remove("open");else openPackageBuilder();
  });
  const invalidatePackagePreview=()=>{
-  calculatedPackageDates=[];calculatedPackageEndDate="";renderPackagePreview();document.getElementById("saveNewPackage").disabled=true;
+  calculatedPackageDates=[];calculatedPackageEndDate="";renderPackagePreview();document.getElementById("saveNewPackage").disabled=packageBuilderMode!=="pending";
  };
  document.getElementById("newPackageFrequency").addEventListener("change",()=>{
   const frequency=Number(document.getElementById("newPackageFrequency").value);
@@ -1713,12 +1743,6 @@ export function initStudents(openPage){
   if(!currentStudent||!document.getElementById("student-card").classList.contains("active"))return;
   renderActivePackage();
   if(document.getElementById("packageHistoryModal").classList.contains("open"))renderPackageHistory();
-  const active=getActivePackage();
-  const pending=(currentStudent.packages||[]).find(item=>item.status==="Ожидает активации");
-  if(active&&pending&&packageCounts(active).used>=Number(active.size)&&activationPromptedFor!==active.id){
-   activationPromptedFor=active.id;
-   if(confirm("Все занятия действующего абонемента использованы. Активировать следующий оплаченный абонемент № "+pending.number+"?"))activatePackage(pending.id);
-  }
  });
  renderStudentGroups();
 }
