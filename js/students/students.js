@@ -1,7 +1,7 @@
 import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isValidDateValue,isVacationDate,saveAppData,applyVacationExtensions,getScheduleForDate} from "../data.js?v=20261204-1";
 import {escapeStudentText} from "../utils.js";
 import {formatDateInput,parseDateInput,setDateInput} from "../date-inputs.js";
-import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js?v=20261217-1";
+import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js?v=20261218-1";
 
 let currentStudent=studentRecords[0];
 let navigateToPage;
@@ -769,7 +769,8 @@ function planActivePackageScheduleChange(schedule,effectiveDate){
   .sort((a,b)=>compareDateValues(a.originalDate||a.date,b.originalDate||b.date));
  if(!lessons.length)return {pkg,updates:[]};
  const endDate=getPackageEndDate(pkg);
- const cursor=parseLocalDate(effectiveDate);
+ const packageStartDate=pkg.firstLessonDate&&compareDateValues(effectiveDate,pkg.firstLessonDate)<0?pkg.firstLessonDate:effectiveDate;
+ const cursor=parseLocalDate(packageStartDate);
  if(!cursor)return {error:"Не удалось рассчитать даты будущих занятий абонемента."};
  const updates=[];
  for(let guard=0;guard<740&&updates.length<lessons.length;guard++){
