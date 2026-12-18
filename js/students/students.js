@@ -765,7 +765,7 @@ function planActivePackageScheduleChange(schedule,effectiveDate){
  const pkg=getPackages(currentStudent).find(item=>item.status==="Активный");
  if(!pkg)return {pkg:null,updates:[]};
  const lessons=packageLessons(pkg)
-  .filter(lesson=>compareDateValues(lesson.date,effectiveDate)>=0&&!["Проведено","Сгорело"].includes(lesson.status))
+  .filter(lesson=>lesson.originalDate&&compareDateValues(lesson.date,effectiveDate)>=0&&!["Проведено","Сгорело"].includes(lesson.status))
   .sort((a,b)=>compareDateValues(a.originalDate||a.date,b.originalDate||b.date));
  if(!lessons.length)return {pkg,updates:[]};
  const endDate=getPackageEndDate(pkg);
