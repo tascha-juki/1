@@ -1,5 +1,5 @@
 import {initNavigation,openPage} from "./navigation.js";
-import {initStudents} from "./students/students.js?v=20261218-1";
+import {initStudents} from "./students/students.js?v=20261218-2";
 import {initSchedule,notifyVacationConflicts} from "./schedule/schedule.js?v=20261218-1";
 import {initSettings} from "./settings/settings.js?v=20261217-1";
 import {initAccount} from "./account.js?v=20261204-1";
