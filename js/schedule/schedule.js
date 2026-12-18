@@ -42,7 +42,8 @@ function ensureWeekLessons(){
    const activePackage=(student.packages||[]).find(item=>item.status==="Активный");
    if(activePackage){
     if(activePackage.firstLessonDate&&compareDateValues(date,activePackage.firstLessonDate)<0)return;
-    if(activePackage.endDate&&compareDateValues(date,activePackage.endDate)>0)return;
+    const packageEndDate=appSettings.durationLimitEnabled===false||activePackage.durationLimitEnabled===false?"":activePackage.endDate;
+    if(packageEndDate&&compareDateValues(date,packageEndDate)>0)return;
     if(lessonRecords.filter(item=>item.studentId===student.id&&item.packageId===activePackage.id).length>=Number(activePackage.size))return;
    }
    let schedule=activePackage&&Array.isArray(activePackage.schedule)&&activePackage.schedule.length?activePackage.schedule:getScheduleForDate(student,date);
