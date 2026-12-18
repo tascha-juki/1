@@ -1263,7 +1263,7 @@ function updatePackageBuilderMode(){
 
 function openPackageBuilder(activationPkg=null){
  pendingActivationId=activationPkg?.id||null;
- packageBuilderMode=activationPkg?"activation":(getActivePackage()?"pending":"active");
+ packageBuilderMode=activationPkg?"activation":((getActivePackage()||(currentStudent.packages||[]).some(item=>item.status==="Ожидает активации"))?"pending":"active");
  const packages=getPackages(currentStudent);
  document.getElementById("nextPackageNumber").textContent=String(Math.max(0,...packages.map(item=>Number(item.number)||0))+1);
  document.getElementById("newPackagePrice").value=activationPkg?.price??"";
