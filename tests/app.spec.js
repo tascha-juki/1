@@ -95,7 +95,7 @@ test("первое открытие загружает актуальные ст
   await page.goto("/");
 
   const readInitialData = () => page.evaluate(async () => {
-    const data = await import("/js/data.js?v=20261204-1");
+    const data = await import("/js/data.js?v=20261218-2");
     const student = data.studentRecords.find(item => item.id === "valeria");
     const lessons = data.lessonRecords.filter(item => item.studentId === "valeria");
     return {
@@ -5382,7 +5382,7 @@ test("все даты хранятся в формате ДД.ММ.ГГГГ и �
   await page.addInitScript(() => localStorage.removeItem("teacherCabinetDataV1"));
   await page.goto("/");
   const result = await page.evaluate(async () => {
-    const data = await import("/js/data.js?v=20261204-1");
+    const data = await import("/js/data.js?v=20261218-2");
     data.saveAppData();
     const saved = JSON.parse(localStorage.getItem("teacherCabinetDataV1"));
     const dateValues = [];
@@ -6052,4 +6052,124 @@ test("изменение расписания перестраивает буд�
   expect(pkg.transferEvents[0].id).toBe("pw-schedule-transfer-event");
   expect(pkg.transferEvents[0].history.some(item => item.reason === "Перенос")).toBe(true);
   expect(pkg.transferEvents[0].history.some(item => item.reason === "Изменение расписания")).toBe(true);
+});
+
+
+test("размер активного абонемента нельзя изменить после активации", async ({ page }) => {
+  await openTransferStudent(page, transferFixture({ size: 8, count: 4 }));
+  const sizeSelect = page.locator("#profilePackageSize");
+  await expect(sizeSelect).toBeDisabled();
+  await page.evaluate(() => {
+    const select = document.getElementById("profilePackageSize");
+    select.disabled = false;
+    select.value = "12";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students[0].packages[0].size).toBe(8);
+  await expect(sizeSelect).toHaveValue("8");
+});
+
+test("после истечения срока занятия сгорают, а разрешённое занятие остаётся в старом абонементе до проведения", async ({ page }) => {
+  const fixture = transferFixture({ size: 4, count: 4 });
+  const schedule = fixture.students[0].schedule;
+  const endDate = offsetDate(-1);
+  fixture.students[0].packages[0].baseEndDate = endDate;
+  fixture.students[0].packages[0].endDate = endDate;
+  fixture.students[0].packages.push({
+    id: "pw-expiry-next-package", number: 2, size: 8, price: 8000,
+    paymentDate: offsetDate(0), status: "Ожидает активации"
+  });
+  await openTransferStudent(page, fixture);
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons.every(item => item.status === "Сгорело")).toBe(true);
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator('[data-activate-package="pw-expiry-next-package"]')).toBeVisible();
+  await page.locator("#closePackageHistory").click();
+
+  const lessonId = "pw-transfer-lesson-1";
+  const afterExpiry = nextDateForSchedule(endDate, schedule);
+  await choosePackageStatus(page, lessonId, "Перенести на");
+  const dateInput = page.locator('[data-transfer-date-input="' + lessonId + '"]');
+  await fillMaskedDate(dateInput, afterExpiry);
+  await page.locator('[data-transfer-reason="' + lessonId + '"]').selectOption("Перенос");
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator('[data-confirm-package-transfer="' + lessonId + '"]').click();
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const authorized = saved.lessons.find(item => item.id === lessonId);
+  expect(authorized).toMatchObject({
+    status: "Перенесено", date: afterExpiry, authorizedAfterExpiry: true
+  });
+  expect(saved.lessons.filter(item => item.id !== lessonId).every(item => item.status === "Сгорело")).toBe(true);
+  expect(saved.students[0].packages[0].transferEvents[0].affectedLessonIds).toEqual([lessonId]);
+
+  await choosePackageStatus(page, lessonId, "Проведено");
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons.find(item => item.id === lessonId).status).toBe("Проведено");
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator('[data-activate-package="pw-expiry-next-package"]')).toBeVisible();
+});
+
+test("при отключённом ограничении срока не сгорают занятия просроченного абонемента", async ({ page }) => {
+  const fixture = transferFixture({ size: 8, count: 4 });
+  const endDate = offsetDate(-1);
+  fixture.students[0].packages[0].baseEndDate = endDate;
+  fixture.students[0].packages[0].endDate = endDate;
+  fixture.appSettings.durationLimitEnabled = false;
+  await openTransferStudent(page, fixture);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons.every(item => item.status === "Не отмечено")).toBe(true);
+  await expect(page.locator("#durationLimitEnabled")).not.toBeChecked();
+});
+
+test("ожидающий абонемент хранит только оплату и размер, а активируется по очереди с новым расписанием", async ({ page }) => {
+  const fixture = transferFixture({ size: 1, count: 1 });
+  fixture.lessons[0].status = "Проведено";
+  fixture.students[0].packages.push(
+    { id: "pw-pending-package-2", number: 2, size: 8, price: 8000, paymentDate: offsetDate(0), status: "Ожидает активации" },
+    { id: "pw-pending-package-3", number: 3, size: 12, price: 12000, paymentDate: offsetDate(0), status: "Ожидает активации" }
+  );
+  await openTransferStudent(page, fixture);
+
+  await page.locator("#togglePackageBuilder").click();
+  await expect(page.locator("#packageFirstDateField")).toBeHidden();
+  await expect(page.locator("#packageDurationField")).toBeHidden();
+  await expect(page.locator("#packageScheduleEditor")).toBeHidden();
+  await expect(page.locator("#calculatePackageDates")).toBeHidden();
+  await expect(page.locator("#saveNewPackage")).toBeEnabled();
+  await page.locator("#newPackageSize").selectOption("8");
+  await fillMaskedDate(page.locator("#packagePaymentDate"), offsetDate(0));
+  await page.locator("#newPackagePrice").fill("9000");
+  await page.locator("#saveNewPackage").click();
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const newestPending = saved.students[0].packages.find(item => item.number === 4);
+  expect(newestPending).toMatchObject({ status: "Ожидает активации", size: 8, price: 9000 });
+  expect(newestPending.firstLessonDate).toBeUndefined();
+  expect(newestPending.schedule).toBeUndefined();
+  expect(saved.lessons.some(item => item.packageId === newestPending.id)).toBe(false);
+
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator('[data-activate-package="pw-pending-package-2"]')).toBeVisible();
+  await expect(page.locator('[data-activate-package="pw-pending-package-3"]')).toHaveCount(0);
+  await expect(page.locator('[data-activate-package="' + newestPending.id + '"]')).toHaveCount(0);
+  await page.locator('[data-activate-package="pw-pending-package-2"]').click();
+
+  await expect(page.locator("#packageBuilder")).toHaveClass(/open/);
+  await expect(page.locator("#histFirstDate")).toBeVisible();
+  await expect(page.locator("#packageScheduleEditor")).toBeVisible();
+  await expect(page.locator("#newPackageSize")).toBeDisabled();
+  const firstDate = nextDateForSchedule(offsetDate(0), fixture.students[0].schedule);
+  await fillMaskedDate(page.locator("#histFirstDate"), firstDate);
+  await page.locator("#newPackageDuration").fill("40");
+  await page.locator("#calculatePackageDates").click();
+  await page.locator("#saveNewPackage").click();
+
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.students[0].packages.find(item => item.id === "pw-pending-package-2").status).toBe("Активный");
+  expect(saved.students[0].packages.find(item => item.id === "pw-pending-package-3").status).toBe("Ожидает активации");
+  expect(saved.students[0].packages.find(item => item.id === newestPending.id).status).toBe("Ожидает активации");
+  expect(saved.students[0].packages.find(item => item.number === 1).status).toBe("Завершён");
+  expect(saved.lessons.filter(item => item.packageId === "pw-pending-package-2")).toHaveLength(8);
 });
