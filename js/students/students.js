@@ -491,6 +491,8 @@ function renderActivePackage(){
  if(!pkg){
   host.innerHTML="";
   document.getElementById("profilePackageSize").value=currentStudent.packageSize==null?"":String(currentStudent.packageSize);
+  document.getElementById("profilePackageSize").disabled=false;
+  const packageTrigger=document.getElementById("profilePackageTrigger");if(packageTrigger)packageTrigger.disabled=false;
   renderPackageMenu();
   formatProfilePackagePrice(currentStudent.packagePrice);
   return;
@@ -519,6 +521,8 @@ function renderActivePackage(){
  }).join("")+'</div>':'<span>Даты занятий пока не рассчитаны.</span>';
  host.innerHTML='<div class="active-package-heading"><div><h3>Действующий абонемент'+(pkg.number?" № "+pkg.number:"")+'</h3><div class="active-package-subtitle">'+period+'</div></div><div class="package-price">Стоимость · '+price+'</div></div><div class="package-contents package-size-'+Number(pkg.size)+'"><div class="package-lesson-grid">'+dots+'</div><div class="package-date-list">'+dateList+'</div></div><div class="package-stats"><div class="package-stat done"><strong>'+counts.done+'</strong>Проведено</div><div class="package-stat burned"><strong>'+counts.burned+'</strong>Сгорело</div><div class="package-stat remaining"><strong>'+counts.remaining+'</strong>Осталось</div><div class="package-stat"><strong>'+transferStats.ordinary+'</strong>Обычные переносы</div><div class="package-stat"><strong>'+transferStats.force+'</strong>Форс-мажор</div><div class="package-stat"><strong>'+transferStats.total+'</strong>Всего переносов</div></div>';
  renderProfilePackageOptions(pkg.size);
+ document.getElementById("profilePackageSize").disabled=true;
+ const packageTrigger=document.getElementById("profilePackageTrigger");if(packageTrigger)packageTrigger.disabled=true;
  formatProfilePackagePrice(pkg.price);
  host.querySelectorAll("[data-package-lesson]").forEach(button=>button.addEventListener("click",()=>document.dispatchEvent(new CustomEvent("open-student-lesson",{detail:{id:button.dataset.packageLesson}}))));
  host.querySelectorAll("[data-package-status-trigger]").forEach(trigger=>trigger.addEventListener("click",()=>{
@@ -567,7 +571,10 @@ function renderActivePackage(){
    applyPackageLessonUpdate(currentStudent,lesson,{status:"Перенесено",date:targetDate,start:lesson.start,end:lesson.end,reason});
    return;
   }
-  const plan=buildPackageTransferPlan(pkg,lesson,targetDate);
+  const endDate=getPackageEndDate(pkg);
+  const afterExpiry=!!(endDate&&compareDateValues(targetDate,endDate)>0);
+  if(afterExpiry&&!confirm("Разрешить провести только это занятие после окончания срока абонемента? Остальные неиспользованные занятия сгорят по окончании срока."))return;
+  const plan=buildPackageTransferPlan(pkg,lesson,targetDate,"","",afterExpiry);
   if(!plan){alert("Нельзя перенести занятие: нет подходящей свободной даты по расписанию. Проверьте выбранную дату и конфликты.");return;}
   commitPackageTransfer(pkg,lesson,plan,targetDate,reason);
  }));
@@ -1635,6 +1642,8 @@ export function initStudents(openPage){
  });
  document.getElementById("profilePackageSize").addEventListener("change",event=>{
   if(!event.target.value)return;
+  const active=getActivePackage();
+  if(active){event.target.value=String(active.size);alert("Размер активного абонемента нельзя изменить после активации. Оплаченное количество занятий остаётся прежним.");renderPackageMenu();return;}
   const size=Number(event.target.value);currentStudent.packageSize=size;
   const active=getActivePackage();if(active){active.size=size;}
   if(!saveAppData()){
