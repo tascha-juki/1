@@ -1375,7 +1375,7 @@ function savePendingPackage(){
  const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
  currentStudent.packages.push({id:"package-"+currentStudent.id+"-"+Date.now(),number,size,price,paymentDate,status:"Ожидает активации"});
  if(!saveAppData()){
-  Object.keys(currentStudent).forEach(key=>delete key);Object.assign(currentStudent,previousStudent);
+  Object.keys(currentStudent).forEach(key=>delete currentStudent[key]);Object.assign(currentStudent,previousStudent);
   lessonRecords.splice(0,lessonRecords.length,...previousLessons);
   return;
  }
