@@ -1063,7 +1063,7 @@ function savePeriodOnlyHistoricalPackage(){
  currentStudent.packages=currentStudent.packages||[];
  currentStudent.packages.push(pkg);
  if(!saveAppData())return;
- pendingActivationId=null;packageBuilderMode="active";
+ pendingActivationId=null;packageBuilderMode="active";document.getElementById("newPackageSize").disabled=false;const sizeTrigger=document.getElementById("newPackageSizeTrigger");if(sizeTrigger)sizeTrigger.disabled=false;
  document.getElementById("packageBuilder").classList.remove("open");
  renderPackageHistory();
  alert("Исторический абонемент добавлен.");
@@ -1282,6 +1282,8 @@ function openPackageBuilder(activationPkg=null){
  syncHistoricalCountFields();
  renderPackageSelect("newPackageSize",activationPkg?.size??currentStudent.packageSize??null);
  if(activationPkg)document.getElementById("newPackageSize").value=String(activationPkg.size);
+ document.getElementById("newPackageSize").disabled=!!activationPkg;
+ const packageSizeTrigger=document.getElementById("newPackageSizeTrigger");if(packageSizeTrigger)packageSizeTrigger.disabled=!!activationPkg;
  document.getElementById("packageLessonDuration").value=currentStudent.lessonDuration?currentStudent.lessonDuration+" минут":"";
  const visibleSchedule=[...document.querySelectorAll("#studentScheduleEditor .student-schedule-row")].map(row=>({
   day:row.querySelector(".selected-day-chip")?.dataset.selectedDay||row.querySelector("[data-schedule-day-trigger]")?.dataset.selectedDay||"",
@@ -1363,7 +1365,7 @@ function savePendingPackage(){
  if(!Number.isInteger(size)||size<1){alert("Выберите количество занятий в абонементе.");return;}
  const priceField=document.getElementById("newPackagePrice");
  if(!priceField.checkValidity()){priceField.reportValidity();return;}
- const normalizedPrice=priceField.value.replace(/\\s/g,"");
+ const normalizedPrice=priceField.value.replace(/\s/g,"");
  const price=normalizedPrice===""?null:Number(normalizedPrice);
  if(price!==null&&(!Number.isFinite(price)||price<0)){alert("Стоимость не может быть отрицательной.");return;}
  const previousStudent=JSON.parse(JSON.stringify(currentStudent));
@@ -1411,11 +1413,12 @@ function saveNewPackage(){
   if(!pkg||pkg.status!=="Ожидает активации")throw new Error("Ожидающий абонемент не найден.");
   if(active&&active.id!==pkg.id&&packageCounts(active).used<Number(active.size))throw new Error("Сначала нужно завершить действующий абонемент.");
   if(active&&active.id!==pkg.id)active.status="Завершён";
-  Object.assign(pkg,{size:Number(document.getElementById("newPackageSize").value),price,paymentDate,firstLessonDate:firstDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),status:"Активный"});
+  Object.assign(pkg,{price,paymentDate,firstLessonDate:firstDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),status:"Активный"});
  }else{
   pkg={id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),price,paymentDate,firstLessonDate:firstDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),status:"Активный"};
   currentStudent.packages.push(pkg);
  }
+ currentStudent.packageSize=Number(pkg.size);
  if(appSettings.durationLimitEnabled===false){pkg.durationLimitEnabled=false;delete pkg.baseEndDate;delete pkg.endDate;}
  else{pkg.durationLimitEnabled=true;pkg.baseEndDate=calculatedPackageEndDate;pkg.endDate=calculatedPackageEndDate;}
  currentStudent.schedule=schedule.map(item=>({...item}));
