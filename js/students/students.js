@@ -1652,7 +1652,6 @@ export function initStudents(openPage){
   const active=getActivePackage();
   if(active){event.target.value=String(active.size);alert("Размер активного абонемента нельзя изменить после активации. Оплаченное количество занятий остаётся прежним.");renderPackageMenu();return;}
   const size=Number(event.target.value);currentStudent.packageSize=size;
-  const active=getActivePackage();if(active){active.size=size;}
   if(!saveAppData()){
    const active=getActivePackage();event.target.value=String(active?.size||currentStudent.packageSize||8);
   }
