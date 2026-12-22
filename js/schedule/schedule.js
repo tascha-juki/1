@@ -38,7 +38,7 @@ function ensureWeekLessons(){
   const date=formatLocalDate(addDays(start,i));
   studentRecords.forEach(student=>{
    if(student.status!=="Активный")return;
-   if(isStudentPausedOnDate(student,date))return;
+   if(isVacationDate(date)||isStudentPausedOnDate(student,date))return;
    const activePackage=(student.packages||[]).find(item=>item.status==="Активный");
    if(activePackage){
     if(activePackage.firstLessonDate&&compareDateValues(date,activePackage.firstLessonDate)<0)return;
@@ -52,6 +52,8 @@ function ensureWeekLessons(){
    }
    const slot=(schedule||[]).find(item=>item.day===weekdays[i]);
    if(!slot||lessonRecords.some(item=>item.studentId===student.id&&(item.date===date||item.originalDate===date)))return;
+   const probe={id:"auto-generation-probe",studentId:student.id,originalDate:date};
+   if(hasScheduleConflict(probe,date,slot.start,slot.end,{ignoreStudentScheduleId:student.id}))return;
    lessonRecords.push({
     id:"lesson-"+student.id+"-"+date,
     studentId:student.id,

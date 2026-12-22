@@ -300,66 +300,41 @@ test("автоматическая генерация не создаёт зан
   });
 });
 
-test("занятие во время отпуска предупреждается и подсвечивается в обоих режимах", async ({ page }) => {
-  const monday = mondayOfCurrentWeek();
-  const lessonDate = localDate(monday);
-  const fixture = {
-    version: 1,
-    students: [{
-      id: "pw-student",
-      name: "Тестовый ученик",
-      emoji: "🧪",
-      status: "Активный",
-      days: ["Пн"],
-      frequency: 1,
-      packageSize: 8,
-      schedule: [{ day: "Пн", start: "11:00", end: "12:00" }],
-      scheduleStartDate: "",
-      historyStartDate: "",
-      scheduleVersions: [],
-      packages: []
-    }],
-    lessons: [],
-    vacations: [{ from: lessonDate, to: lessonDate }],
-    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
-    packageOptions: [8, 12]
-  };
 
-  await page.addInitScript(data => {
-    if (!localStorage.getItem("__pwFixtureLoaded")) {
-      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
-      localStorage.setItem("__pwFixtureLoaded", "1");
-    }
-  }, fixture);
 
-  let warningText = "";
-  page.on("dialog", async dialog => {
-    if (dialog.type() === "confirm") {
-      warningText = dialog.message();
-      await dialog.accept();
-    } else {
-      await dialog.dismiss();
-    }
-  });
-
+test("автоматическая генерация пропускает занятие при конфликте времени с другим учеником", async ({ page }) => {
+  const monday = localDate(mondayOfCurrentWeek());
+  const schedule = [{ day: "Пн", start: "11:00", end: "12:00" }];
+  const fixture = { version: 1, students: [
+    { id: "pw-existing-owner", name: "Первый ученик", status: "Активный", days: ["Пн"], frequency: 1, packageSize: 8,
+      schedule, scheduleStartDate: offsetDate(-30), scheduleVersions: [{ from: offsetDate(-30), schedule }], packages: [] },
+    { id: "pw-conflicting-owner", name: "Второй ученик", status: "Активный", days: ["Пн"], frequency: 1, packageSize: 8,
+      schedule, scheduleStartDate: offsetDate(-30), scheduleVersions: [{ from: offsetDate(-30), schedule }], packages: [] }
+  ], lessons: [{ id: "pw-existing-lesson", studentId: "pw-existing-owner", date: monday, originalDate: monday,
+    start: "11:00", end: "12:00", originalStart: "11:00", originalEnd: "12:00", status: "Не отмечено" }],
+  vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12] };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
   await page.goto("/");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.lessons).toHaveLength(1);
-  expect(saved.lessons[0]).toMatchObject({
-    studentId: "pw-student",
-    date: lessonDate,
-    originalDate: lessonDate,
-    status: "Не отмечено"
-  });
-  await expect.poll(() => warningText).toContain("отпуск преподавателя");
-  await expect(page.locator("#lessonModal")).toHaveClass(/open/);
-  await expect(page.locator("#lessonModalTitle")).toHaveText("Тестовый ученик");
+  expect(saved.lessons[0].id).toBe("pw-existing-lesson");
+});
 
-  await page.getByRole("button", { name: "Закрыть" }).click();
-  await expect(page.locator("#boardView .lesson-card.vacation-conflict")).toHaveCount(1);
-
-  await page.getByRole("button", { name: "Календарь" }).click();
-  await expect(page.locator("#calendarView .calendar-event.vacation-conflict")).toHaveCount(1);
+test("автоматическая генерация не создаёт занятия во время отпуска преподавателя", async ({ page }) => {
+  const monday = mondayOfCurrentWeek();
+  const lessonDate = localDate(monday);
+  const fixture = { version: 1, students: [{
+    id: "pw-student", name: "Тестовый ученик", status: "Активный", days: ["Пн"], frequency: 1, packageSize: 8,
+    schedule: [{ day: "Пн", start: "11:00", end: "12:00" }], scheduleStartDate: "", historyStartDate: "", scheduleVersions: [], packages: []
+  }], lessons: [], vacations: [{ from: lessonDate, to: lessonDate }],
+  workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12] };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  let warningShown = false;
+  page.on("dialog", async dialog => { warningShown = true; await dialog.accept(); });
+  await page.goto("/");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  expect(saved.lessons).toHaveLength(0);
+  expect(warningShown).toBe(false);
 });
 
 
@@ -2536,86 +2511,99 @@ test("перенос из карточки абонемента блокируе
 });
 
 
-test("расчёт нового абонемента блокируется при пересечении с регулярным расписанием другого ученика", async ({ page }) => {
+test("при конфликте времени расчёт абонемента пропускает дату и продолжает по следующему дню", async ({ page }) => {
   const firstDate = nextMonday();
-  const fixture = {
-    version: 1,
-    students: [
-      {
-        id: "pw-package-owner",
-        name: "Ученик нового абонемента",
-        status: "Активный",
-        days: ["Пн", "Чт"],
-        frequency: 2,
-        packageSize: 8,
-        schedule: [
-          { day: "Пн", start: "10:00", end: "11:00" },
-          { day: "Чт", start: "10:00", end: "11:00" }
-        ],
-        scheduleStartDate: offsetDate(-30),
-        scheduleVersions: [{
-          from: offsetDate(-30),
-          schedule: [
-            { day: "Пн", start: "10:00", end: "11:00" },
-            { day: "Чт", start: "10:00", end: "11:00" }
-          ]
-        }],
-        packages: []
-      },
-      {
-        id: "pw-package-other",
-        name: "Другой ученик",
-        status: "Активный",
-        days: ["Пн"],
-        frequency: 1,
-        packageSize: 8,
-        schedule: [{ day: "Пн", start: "13:00", end: "14:00" }],
-        scheduleStartDate: offsetDate(-30),
-        scheduleVersions: [{
-          from: offsetDate(-30),
-          schedule: [{ day: "Пн", start: "13:00", end: "14:00" }]
-        }],
-        packages: []
-      }
-    ],
-    lessons: [],
-    vacations: [],
-    workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"],
-    packageOptions: [8, 12]
-  };
-
-  await page.addInitScript(data => {
-    if (!localStorage.getItem("teacherCabinetDataV1")) {
-      localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data));
-    }
-  }, fixture);
-
-  let alertText = "";
-  page.on("dialog", async dialog => {
-    if (dialog.type() === "confirm") {
-      await dialog.accept();
-      return;
-    }
-    alertText = dialog.message();
-    await dialog.accept();
-  });
-
+  const fixture = { version: 1, students: [
+    { id: "pw-package-owner", name: "Ученик нового абонемента", status: "Активный", lessonDuration: 60, days: ["Пн", "Чт"], frequency: 2, packageSize: 8,
+      schedule: [{ day: "Пн", start: "10:00", end: "11:00" }, { day: "Чт", start: "10:00", end: "11:00" }],
+      scheduleStartDate: offsetDate(365), scheduleVersions: [{ from: offsetDate(365), schedule: [{ day: "Пн", start: "10:00", end: "11:00" }, { day: "Чт", start: "10:00", end: "11:00" }] }], packages: [] },
+    { id: "pw-package-other", name: "Другой ученик", status: "Активный", days: ["Пн"], frequency: 1, packageSize: 8,
+      schedule: [{ day: "Пн", start: "13:00", end: "14:00" }], scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule: [{ day: "Пн", start: "13:00", end: "14:00" }] }], packages: [] }
+  ], lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12] };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => { await dialog.accept(); });
   await page.goto("/");
   await page.getByRole("button", { name: "Ученики" }).click();
   await page.locator('[data-student-id="pw-package-owner"]').click();
   await page.locator("#togglePackageBuilder").click();
   await page.locator("#histFirstDate").fill(displayDate(firstDate));
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
   await page.locator("#newPackageDuration").fill("60");
   await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("13:00");
-  await expect(page.locator("#packageScheduleEditor [data-package-end]").nth(0)).toHaveValue("14:00");
   await page.locator("#packageScheduleEditor [data-package-start]").nth(1).fill("13:00");
-  await expect(page.locator("#packageScheduleEditor [data-package-end]").nth(1)).toHaveValue("14:00");
   await page.locator("#calculatePackageDates").click();
+  await expect(page.locator("#saveNewPackage")).toBeEnabled();
+  await page.locator("#saveNewPackage").click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-package-owner");
+  const lessons = saved.lessons.filter(item => item.packageId === student.packages[0].id);
+  expect(lessons).toHaveLength(8);
+  expect(lessons[0].date).not.toBe(firstDate);
+  expect(lessons.every(item => item.start === "13:00" && item.end === "14:00")).toBe(true);
+  expect(lessons.every(item => ["Пн", "Чт"].includes(["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(item.date).getDay()]))).toBe(true);
+});
 
-  expect(alertText).toContain("регулярным расписанием");
+test("если все возможные даты конфликтуют, абонемент не сохраняется частично", async ({ page }) => {
+  const firstDate = nextMonday();
+  const schedule = [{ day: "Пн", start: "13:00", end: "14:00" }, { day: "Чт", start: "13:00", end: "14:00" }];
+  const fixture = { version: 1, students: [
+    { id: "pw-package-blocked", name: "Ученик", status: "Активный", lessonDuration: 60, days: ["Пн", "Чт"], frequency: 2, packageSize: 8, schedule,
+      scheduleStartDate: offsetDate(365), scheduleVersions: [{ from: offsetDate(365), schedule }], packages: [] },
+    { id: "pw-package-blocker", name: "Другой ученик", status: "Активный", days: ["Пн"], frequency: 1, packageSize: 8,
+      schedule: [{ day: "Пн", start: "13:00", end: "14:00" }], scheduleStartDate: offsetDate(-30),
+      scheduleVersions: [{ from: offsetDate(-30), schedule: [{ day: "Пн", start: "13:00", end: "14:00" }] }], packages: [] }
+  ], lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12] };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  let alertText = "";
+  page.on("dialog", async dialog => { alertText = dialog.message(); await dialog.accept(); });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-blocked"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await page.locator("#histFirstDate").fill(displayDate(firstDate));
+  await page.locator("#newPackageDuration").fill("1");
+  await page.locator("#packageScheduleEditor [data-package-start]").nth(0).fill("13:00");
+  await page.locator("#packageScheduleEditor [data-package-start]").nth(1).fill("13:00");
+  await page.locator("#calculatePackageDates").click();
+  expect(alertText).toContain("Не удалось разместить все 8 занятий");
   await expect(page.locator("#saveNewPackage")).toBeDisabled();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
-  expect(saved.students.find(item => item.id === "pw-package-owner").packages).toHaveLength(0);
+  expect(saved.students.find(item => item.id === "pw-package-blocked").packages).toHaveLength(0);
+  expect(saved.lessons.filter(item => item.studentId === "pw-package-blocked")).toHaveLength(0);
+});
+
+test("первоначальный расчёт пропускает отпуск и продлевает срок на его календарные дни", async ({ page }) => {
+  const firstDate = nextMonday();
+  const vacationEnd = new Date(parseDateValue(firstDate)); vacationEnd.setDate(vacationEnd.getDate() + 1);
+  const baseEnd = new Date(parseDateValue(firstDate)); baseEnd.setDate(baseEnd.getDate() + 39);
+  const extendedEnd = new Date(baseEnd); extendedEnd.setDate(extendedEnd.getDate() + 2);
+  const schedule = [{ day: "Пн", start: "10:00", end: "11:00" }, { day: "Чт", start: "10:00", end: "11:00" }];
+  const fixture = { version: 1, students: [{
+    id: "pw-package-vacation", name: "Ученик", status: "Активный", lessonDuration: 60, days: ["Пн", "Чт"], frequency: 2, packageSize: 8, schedule,
+    scheduleStartDate: offsetDate(365), scheduleVersions: [{ from: offsetDate(365), schedule }], packages: []
+  }], lessons: [], vacations: [{ from: firstDate, to: localDate(vacationEnd) }],
+  workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12] };
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  page.on("dialog", async dialog => { await dialog.accept(); });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-package-vacation"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await page.locator("#histFirstDate").fill(displayDate(firstDate));
+  await page.locator("#packagePaymentDate").fill(displayDate(localDate(new Date())));
+  await page.locator("#newPackageDuration").fill("40");
+  await page.locator("#calculatePackageDates").click();
+  await expect(page.locator("#saveNewPackage")).toBeEnabled();
+  await page.locator("#saveNewPackage").click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const student = saved.students.find(item => item.id === "pw-package-vacation");
+  const pkg = student.packages[0];
+  const lessons = saved.lessons.filter(item => item.packageId === pkg.id);
+  expect(lessons).toHaveLength(8);
+  expect(lessons.every(item => item.date < firstDate || item.date > localDate(vacationEnd))).toBe(true);
+  expect(pkg.baseEndDate).toBe(localDate(baseEnd));
+  expect(pkg.endDate).toBe(localDate(extendedEnd));
 });
 
 
