@@ -1,4 +1,4 @@
-import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isValidDateValue,isVacationDate,saveAppData,applyVacationExtensions,getScheduleForDate} from "../data.js?v=20261222-1";
+import {studentRecords,weekdays,lessonRecords,vacationPeriods,packageOptions,appSettings,optionColors,optionColorPalette,generatePastLessons,formatLocalDate,formatDisplayDate,parseLocalDate,compareDateValues,isValidDateValue,isVacationDate,saveAppData,applyVacationExtensions,getScheduleForDate} from "../data.js?v=20261218-5";
 import {escapeStudentText} from "../utils.js";
 import {formatDateInput,parseDateInput,setDateInput} from "../date-inputs.js";
 import {refreshSchedule,notifyVacationConflicts,hasScheduleConflict} from "../schedule/schedule.js?v=20261222-1";
@@ -1307,6 +1307,7 @@ function openPackageBuilder(activationPkg=null){
  renderPackageScheduleEditor(draft);
  calculatedPackageDates=[];
  calculatedPackageEndDate="";
+ calculatedPackageBaseEndDate="";
  renderPackagePreview();
  document.getElementById("saveNewPackage").disabled=packageBuilderMode!=="pending";
  document.getElementById("saveNewPackage").textContent=packageBuilderMode==="pending"?"Сохранить ожидающий абонемент":packageBuilderMode==="activation"?"Активировать абонемент":"Сохранить абонемент";
