@@ -62,7 +62,7 @@ function closestOptionColor(color){
  },{color:optionColorPalette[0],distance:Infinity}).color;
 }
 export const accountData={firstName:"Имя",lastName:"Фамилия",avatarEmoji:"Ф",photoDataUrl:""};
-export const appSettings={historyPackageMode:"dates",durationLimitEnabled:true,lessonDurationOptions:[45,60,90],enabledLessonDurations:[45,60,90],scheduleStartTime:"10:00",scheduleEndTime:"23:00",valeriaPackageResetV1:true,valeriaPackagesClearedV2:true};
+export const appSettings={historyPackageMode:"dates",durationLimitEnabled:true,packageDurationDays:40,lessonDurationOptions:[45,60,90],enabledLessonDurations:[45,60,90],scheduleStartTime:"10:00",scheduleEndTime:"23:00",valeriaPackageResetV1:true,valeriaPackagesClearedV2:true};
 
 const STORAGE_KEY="teacherCabinetDataV1";
 const BACKUP_KEY="teacherCabinetDataV1.backup";
@@ -227,7 +227,7 @@ function validateSavedData(saved){
  if(saved.packageOptions?.some(value=>!Number.isInteger(Number(value))||Number(value)<=0)||new Set((saved.packageOptions||[]).map(Number)).size!==(saved.packageOptions||[]).length)return "В вариантах абонементов обнаружено некорректное или повторяющееся значение.";
  if(saved.optionColors!==undefined&&(!saved.optionColors||typeof saved.optionColors!=="object"||Array.isArray(saved.optionColors)||["status","weekdays","packages","frequency"].some(group=>saved.optionColors[group]!==undefined&&(!saved.optionColors[group]||typeof saved.optionColors[group]!=="object"||Array.isArray(saved.optionColors[group])||Object.values(saved.optionColors[group]).some(color=>typeof color!=="string"||!/^#[0-9a-fA-F]{6}$/.test(color))))))return "Цвета вариантов имеют неверный формат.";
  if(saved.account!==undefined&&(!saved.account||typeof saved.account!=="object"||Array.isArray(saved.account)||["firstName","lastName","avatarEmoji","photoDataUrl"].some(key=>saved.account[key]!==undefined&&typeof saved.account[key]!=="string")))return "Настройки аккаунта имеют неверный формат.";
- if(saved.appSettings!==undefined&&(!saved.appSettings||typeof saved.appSettings!=="object"||Array.isArray(saved.appSettings)||!["dates","detailed"].includes(saved.appSettings.historyPackageMode)||(saved.appSettings.durationLimitEnabled!==undefined&&typeof saved.appSettings.durationLimitEnabled!=="boolean")||
+ if(saved.appSettings!==undefined&&(!saved.appSettings||typeof saved.appSettings!=="object"||Array.isArray(saved.appSettings)||!["dates","detailed"].includes(saved.appSettings.historyPackageMode)||(saved.appSettings.durationLimitEnabled!==undefined&&typeof saved.appSettings.durationLimitEnabled!=="boolean")||(saved.appSettings.packageDurationDays!==undefined&&(!Number.isInteger(Number(saved.appSettings.packageDurationDays))||Number(saved.appSettings.packageDurationDays)<1))||
   (saved.appSettings.lessonDurationOptions!==undefined&&(!Array.isArray(saved.appSettings.lessonDurationOptions)||saved.appSettings.lessonDurationOptions.some(value=>!Number.isInteger(Number(value))||Number(value)<1)||new Set(saved.appSettings.lessonDurationOptions.map(Number)).size!==saved.appSettings.lessonDurationOptions.length))||
   (saved.appSettings.enabledLessonDurations!==undefined&&(!Array.isArray(saved.appSettings.enabledLessonDurations)||saved.appSettings.enabledLessonDurations.some(value=>!Number.isInteger(Number(value))||Number(value)<1)||new Set(saved.appSettings.enabledLessonDurations.map(Number)).size!==saved.appSettings.enabledLessonDurations.length||saved.appSettings.enabledLessonDurations.some(value=>!(saved.appSettings.lessonDurationOptions||[45,60,90]).map(Number).includes(Number(value)))))))return "Общие настройки приложения имеют неверный формат.";
  if(saved.appSettings?.scheduleStartTime!==undefined&&!isValidTime(saved.appSettings.scheduleStartTime))return "Время начала сетки имеет неверный формат.";
@@ -272,6 +272,7 @@ export function loadAppData(){
   if(saved.appSettings&&typeof saved.appSettings==="object"){
    appSettings.historyPackageMode=saved.appSettings.historyPackageMode==="detailed"?"detailed":"dates";
    appSettings.durationLimitEnabled=saved.appSettings.durationLimitEnabled!==false;
+   appSettings.packageDurationDays=Number.isInteger(Number(saved.appSettings.packageDurationDays))&&Number(saved.appSettings.packageDurationDays)>0?Number(saved.appSettings.packageDurationDays):40;
    appSettings.lessonDurationOptions=(saved.appSettings.lessonDurationOptions||[45,60,90]).map(Number);
    appSettings.enabledLessonDurations=(saved.appSettings.enabledLessonDurations||[45,60,90]).map(Number);
    appSettings.scheduleStartTime=saved.appSettings.scheduleStartTime||"10:00";
@@ -444,7 +445,7 @@ export function applyVacationExtensions(){
    if(!pkg.baseEndDate){
     const base=parseLocalDate(pkg.firstLessonDate);
     if(!base)return;
-    base.setDate(base.getDate()+39);
+    base.setDate(base.getDate()+(Number.isInteger(Number(pkg.durationDays))&&Number(pkg.durationDays)>0?Number(pkg.durationDays):40)-1);
     pkg.baseEndDate=formatLocalDate(base);
    }
    const first=parseLocalDate(pkg.firstLessonDate);

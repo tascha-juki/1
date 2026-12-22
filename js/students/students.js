@@ -1028,10 +1028,22 @@ function renderPackageHistory(){
   const activeForActivation=getActivePackage();
   const canActivate=pkg.status==="Ожидает активации"&&pendingOrder[0]?.id===pkg.id&&(!activeForActivation||packageCounts(activeForActivation).used>=Number(activeForActivation.size));
   const action=canActivate?'<button class="btn primary" type="button" data-activate-package="'+pkg.id+'">Активировать</button>':"";
-  return '<div class="package-history-row"><div><strong>'+(pkg.number?"Абонемент № "+pkg.number:"Действующий абонемент")+' · '+pkg.size+' занятий</strong><p>'+pkg.status+' · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>Первое занятие: '+(pkg.firstLessonDate?formatDisplayDate(pkg.firstLessonDate):"не указано")+' · Стоимость: '+(pkg.price===null||pkg.price===undefined?"не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.")+'</p></div>'+action+'</div>';
+  const durationDays=Number.isInteger(Number(pkg.durationDays))&&Number(pkg.durationDays)>0?Number(pkg.durationDays):40;
+  const needsDurationDecision=pkg.status==="Ожидает активации"&&appSettings.durationLimitEnabled!==false&&durationDays!==Number(appSettings.packageDurationDays||40)&&Number(pkg.durationChangeDecisionFor)!==Number(appSettings.packageDurationDays||40);
+  const durationDecision=needsDurationDecision?'<div class="package-duration-decision"><p>Стандартный срок изменён: для этого абонемента указано '+durationDays+' дней, новый стандарт — '+Number(appSettings.packageDurationDays||40)+' дней.</p><button class="btn primary" type="button" data-accept-duration-change="'+pkg.id+'">Применить '+Number(appSettings.packageDurationDays||40)+' дней</button> <button class="btn" type="button" data-reject-duration-change="'+pkg.id+'">Оставить '+durationDays+' дней</button></div>':"";
+  return '<div class="package-history-row"><div><strong>'+(pkg.number?"Абонемент № "+pkg.number:"Действующий абонемент")+' · '+pkg.size+' занятий</strong><p>'+pkg.status+' · Проведено: '+counts.done+' · Сгорело: '+counts.burned+' · Осталось: '+counts.remaining+'</p><p>Первое занятие: '+(pkg.firstLessonDate?formatDisplayDate(pkg.firstLessonDate):"не указано")+' · Стоимость: '+(pkg.price===null||pkg.price===undefined?"не указана":Number(pkg.price).toLocaleString("ru-RU")+" руб.")+'</p>'+durationDecision+'</div>'+action+'</div>';
  }).join("");
  bindHistoricalPackageEvents();
  host.querySelectorAll("[data-activate-package]").forEach(button=>button.addEventListener("click",()=>activatePackage(button.dataset.activatePackage)));
+ host.querySelectorAll("[data-accept-duration-change],[data-reject-duration-change]").forEach(button=>button.addEventListener("click",()=>{
+  const pkg=packages.find(item=>item.id===(button.dataset.acceptDurationChange||button.dataset.rejectDurationChange));
+  if(!pkg||pkg.status!=="Ожидает активации")return;
+  const newDuration=Number(appSettings.packageDurationDays)||40;
+  if(button.hasAttribute("data-accept-duration-change"))pkg.durationDays=newDuration;
+  pkg.durationChangeDecisionFor=newDuration;
+  if(!saveAppData())return;
+  renderPackageHistory();
+ }));
 }
 
 function addHistoricalDateRow(kind,values={}){
@@ -1276,7 +1288,7 @@ function openPackageBuilder(activationPkg=null){
  document.getElementById("nextPackageNumber").textContent=String(Math.max(0,...packages.map(item=>Number(item.number)||0))+1);
  document.getElementById("newPackagePrice").value=activationPkg?.price??"";
  document.getElementById("packagePaymentDate").value=activationPkg?.paymentDate||"";
- document.getElementById("newPackageDuration").value="";
+ document.getElementById("newPackageDuration").value=String(activationPkg?.durationDays??appSettings.packageDurationDays??40);
  document.getElementById("newPackageFirstDate").value="";
  document.getElementById("histFirstDate").value="";
  document.getElementById("histLastDate").value="";
@@ -1312,9 +1324,9 @@ function openPackageBuilder(activationPkg=null){
  document.getElementById("saveNewPackage").disabled=packageBuilderMode!=="pending";
  document.getElementById("saveNewPackage").textContent=packageBuilderMode==="pending"?"Сохранить ожидающий абонемент":packageBuilderMode==="activation"?"Активировать абонемент":"Сохранить абонемент";
  updatePackageBuilderMode();
- const visibility={packageFirstDateField:packageBuilderMode==="pending",packageDurationField:packageBuilderMode==="pending"||appSettings.durationLimitEnabled===false,packageFrequencyField:packageBuilderMode==="pending",packageLessonDurationField:packageBuilderMode==="pending",packageScheduleEditor:packageBuilderMode==="pending",packagePreview:packageBuilderMode==="pending",calculatePackageDates:packageBuilderMode==="pending"};
+ const visibility={packageFirstDateField:packageBuilderMode==="pending",packageDurationField:appSettings.durationLimitEnabled===false,packageFrequencyField:packageBuilderMode==="pending",packageLessonDurationField:packageBuilderMode==="pending",packageScheduleEditor:packageBuilderMode==="pending",packagePreview:packageBuilderMode==="pending",calculatePackageDates:packageBuilderMode==="pending"};
  Object.entries(visibility).forEach(([id,hide])=>{const el=document.getElementById(id);if(el)el.hidden=hide;});
- document.getElementById("newPackageDuration").required=packageBuilderMode!=="pending"&&appSettings.durationLimitEnabled!==false;
+ document.getElementById("newPackageDuration").required=appSettings.durationLimitEnabled!==false;
  if(activationPkg){document.getElementById("packageFirstDateField").hidden=false;document.getElementById("packageDurationField").hidden=appSettings.durationLimitEnabled===false;document.getElementById("packageFrequencyField").hidden=false;document.getElementById("packageLessonDurationField").hidden=false;document.getElementById("packageScheduleEditor").hidden=false;document.getElementById("packagePreview").hidden=false;document.getElementById("calculatePackageDates").hidden=false;}
  document.getElementById("packageBuilder").classList.add("open");
 }
@@ -1383,7 +1395,9 @@ function savePendingPackage(){
  const previousLessons=JSON.parse(JSON.stringify(lessonRecords));
  materializeLegacyPackage();
  const number=Math.max(0,...currentStudent.packages.map(item=>Number(item.number)||0))+1;
- currentStudent.packages.push({id:"package-"+currentStudent.id+"-"+Date.now(),number,size,price,paymentDate,status:"Ожидает активации"});
+ const durationDays=Number(document.getElementById("newPackageDuration").value);
+ if(appSettings.durationLimitEnabled!==false&&(!Number.isInteger(durationDays)||durationDays<1)){alert("Укажите срок действия абонемента в целых календарных днях.");return;}
+ currentStudent.packages.push({id:"package-"+currentStudent.id+"-"+Date.now(),number,size,price,paymentDate,durationDays:durationDays||Number(appSettings.packageDurationDays)||40,status:"Ожидает активации"});
  if(!saveAppData()){
   Object.keys(currentStudent).forEach(key=>delete currentStudent[key]);Object.assign(currentStudent,previousStudent);
   lessonRecords.splice(0,lessonRecords.length,...previousLessons);
@@ -1429,8 +1443,10 @@ function saveNewPackage(){
   Object.assign(pkg,{price,paymentDate,firstLessonDate:firstDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),status:"Активный"});
  }else{
   pkg={id:"package-"+currentStudent.id+"-"+Date.now(),number,size:Number(document.getElementById("newPackageSize").value),price,paymentDate,firstLessonDate:firstDate,lessonDuration:currentStudent.lessonDuration??null,schedule:schedule.map(item=>({...item})),status:"Активный"};
+  pkg.durationDays=Number(document.getElementById("newPackageDuration").value)||Number(appSettings.packageDurationDays)||40;
   currentStudent.packages.push(pkg);
  }
+ if(pendingActivationId)pkg.durationDays=Number(document.getElementById("newPackageDuration").value)||Number(pkg.durationDays)||Number(appSettings.packageDurationDays)||40;
  currentStudent.packageSize=Number(pkg.size);
  if(appSettings.durationLimitEnabled===false){pkg.durationLimitEnabled=false;delete pkg.baseEndDate;delete pkg.endDate;}
  else{pkg.durationLimitEnabled=true;pkg.baseEndDate=calculatedPackageBaseEndDate;pkg.endDate=calculatedPackageEndDate;}

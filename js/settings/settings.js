@@ -132,6 +132,23 @@ export function initSettings(){
   });
  }
 
+ const packageDuration=document.getElementById("packageDurationDays");
+ const savePackageDuration=document.getElementById("savePackageDuration");
+ if(packageDuration&&savePackageDuration){
+  packageDuration.value=String(appSettings.packageDurationDays||40);
+  savePackageDuration.addEventListener("click",()=>{
+   const value=Number(packageDuration.value);
+   if(!Number.isInteger(value)||value<1){alert("Укажите целое количество календарных дней больше нуля.");packageDuration.focus();return;}
+   const previous=appSettings.packageDurationDays;
+   appSettings.packageDurationDays=value;
+   if(!saveAppData()){
+    appSettings.packageDurationDays=previous;
+    packageDuration.value=String(previous||40);
+    return;
+   }
+   document.dispatchEvent(new Event("package-duration-setting-changed"));
+  });
+ }
  const durationLimit=document.getElementById("durationLimitEnabled");
  if(durationLimit){
   durationLimit.checked=appSettings.durationLimitEnabled!==false;
