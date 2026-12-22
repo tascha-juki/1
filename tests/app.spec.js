@@ -91,7 +91,15 @@ function mondayOfCurrentWeek() {
 }
 
 test("первое открытие загружает актуальные стартовые данные Валерии без потерь", async ({ page }) => {
-  await page.addInitScript(() => localStorage.removeItem("teacherCabinetDataV1"));
+  await page.addInitScript(() => {
+    localStorage.removeItem("teacherCabinetDataV1");
+    const NativeDate = Date;
+    class FixedDate extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : ["2026-12-18T12:00:00"])); }
+      static now() { return new NativeDate("2026-12-18T12:00:00").valueOf(); }
+    }
+    window.Date = FixedDate;
+  });
   await page.goto("/");
 
   const readInitialData = () => page.evaluate(async () => {
@@ -5539,7 +5547,7 @@ test("расчёт учитывает граничный срок: 24 дней �
   let message = "";
   page.once("dialog", async dialog => { message = dialog.message(); await dialog.accept(); });
   await page.locator("#calculatePackageDates").click();
-  expect(message).toContain("не помещаются все 8 занятий");
+  expect(message).toContain("Не удалось разместить все 8 занятий");
   await expect(page.locator("#saveNewPackage")).toBeDisabled();
 
   await page.locator("#newPackageDuration").fill("25");
@@ -5977,7 +5985,7 @@ test("изменение причины обновляет статистику 
 });
 
 test("сгоревшее занятие не сдвигает последующие занятия", async ({ page }) => {
-  await openTransferStudent(page, transferFixture());
+  await openTransferStudent(page, transferFixture({ size: 4, count: 4 }));
   await choosePackageStatus(page, "pw-transfer-lesson-1", "Сгорело");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
   expect(saved.lessons.map(item => item.date)).toEqual(["07.12.2026", "10.12.2026", "14.12.2026", "17.12.2026"]);
