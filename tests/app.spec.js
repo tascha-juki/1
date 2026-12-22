@@ -2513,6 +2513,9 @@ test("перенос из карточки абонемента блокируе
 
 test("при конфликте времени расчёт абонемента пропускает дату и продолжает по следующему дню", async ({ page }) => {
   const firstDate = nextMonday();
+  const blockedTransferDate = new Date(parseDateValue(firstDate));
+  blockedTransferDate.setDate(blockedTransferDate.getDate() + 3);
+  const blockedTransferDateValue = localDate(blockedTransferDate);
   const fixture = { version: 1, students: [
     { id: "pw-package-owner", name: "Ученик нового абонемента", status: "Активный", lessonDuration: 60, days: ["Пн", "Чт"], frequency: 2, packageSize: 8,
       schedule: [{ day: "Пн", start: "10:00", end: "11:00" }, { day: "Чт", start: "10:00", end: "11:00" }],
@@ -2520,7 +2523,7 @@ test("при конфликте времени расчёт абонемента
     { id: "pw-package-other", name: "Другой ученик", status: "Активный", days: ["Пн"], frequency: 1, packageSize: 8,
       schedule: [{ day: "Пн", start: "13:00", end: "14:00" }], scheduleStartDate: offsetDate(-30),
       scheduleVersions: [{ from: offsetDate(-30), schedule: [{ day: "Пн", start: "13:00", end: "14:00" }] }], packages: [] }
-  ], lessons: [], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12] };
+  ], lessons: [{ id: "pw-existing-transferred", studentId: "pw-package-owner", date: blockedTransferDateValue, originalDate: offsetDate(-2), start: "13:00", end: "14:00", originalStart: "13:00", originalEnd: "14:00", status: "Перенесено" }], vacations: [], workdays: ["Пн", "Вт", "Ср", "Чт", "Пт"], packageOptions: [8, 12] };
   await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
   page.on("dialog", async dialog => { await dialog.accept(); });
   await page.goto("/");
@@ -2540,6 +2543,7 @@ test("при конфликте времени расчёт абонемента
   const lessons = saved.lessons.filter(item => item.packageId === student.packages[0].id);
   expect(lessons).toHaveLength(8);
   expect(lessons[0].date).not.toBe(firstDate);
+  expect(lessons.some(item => item.date === blockedTransferDateValue)).toBe(false);
   expect(lessons.every(item => item.start === "13:00" && item.end === "14:00")).toBe(true);
   expect(lessons.every(item => ["Пн", "Чт"].includes(["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][parseDateValue(item.date).getDay()]))).toBe(true);
 });
@@ -2601,7 +2605,7 @@ test("первоначальный расчёт пропускает отпус�
   const pkg = student.packages[0];
   const lessons = saved.lessons.filter(item => item.packageId === pkg.id);
   expect(lessons).toHaveLength(8);
-  expect(lessons.every(item => item.date < firstDate || item.date > localDate(vacationEnd))).toBe(true);
+  expect(lessons.every(item => compareDateValues(item.date, firstDate) < 0 || compareDateValues(item.date, localDate(vacationEnd)) > 0)).toBe(true);
   expect(pkg.baseEndDate).toBe(localDate(baseEnd));
   expect(pkg.endDate).toBe(localDate(extendedEnd));
 });
