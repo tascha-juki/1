@@ -83,6 +83,54 @@ function nextMonday() {
   return localDate(date);
 }
 
+
+function durationFixture(firstDate, durationDays=40, vacations=[]) {
+  const start = parseDateValue(firstDate);
+  const labels = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  const firstDay = labels[start.getDay()];
+  const second = new Date(start);
+  second.setDate(second.getDate() + 3);
+  const schedule = [
+    { day: firstDay, start: "11:00", end: "12:00" },
+    { day: labels[second.getDay()], start: "11:00", end: "12:00" }
+  ];
+  return {
+    version: 1,
+    students: [{
+      id: "pw-duration-case", name: "Проверка срока", status: "Активный",
+      lessonDuration: 60, days: schedule.map(item => item.day), frequency: 2,
+      packageSize: 1, schedule, scheduleStartDate: firstDate, historyStartDate: firstDate,
+      scheduleVersions: [{ from: firstDate, schedule }], packages: []
+    }],
+    lessons: [], vacations, workdays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+    packageOptions: [1, 8, 12],
+    appSettings: {
+      historyPackageMode: "dates", durationLimitEnabled: true, packageDurationDays: durationDays,
+      lessonDurationOptions: [45, 60, 90], enabledLessonDurations: [45, 60, 90],
+      scheduleStartTime: "10:00", scheduleEndTime: "23:00"
+    }
+  };
+}
+
+async function createDurationPackage(page, firstDate, durationDays, vacations=[]) {
+  const fixture = durationFixture(firstDate, durationDays, vacations);
+  await page.addInitScript(data => localStorage.setItem("teacherCabinetDataV1", JSON.stringify(data)), fixture);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ученики" }).click();
+  await page.locator('[data-student-id="pw-duration-case"]').click();
+  await page.locator("#togglePackageBuilder").click();
+  await expect(page.locator("#newPackageDuration")).toHaveValue(String(durationDays));
+  await page.locator("#newPackageSize").selectOption("1");
+  await page.locator("#histFirstDate").fill(displayDate(firstDate));
+  await page.locator("#packagePaymentDate").fill(displayDate(firstDate));
+  for (const row of await page.locator("#packageScheduleEditor .package-schedule-row").all()) {
+    await row.locator("[data-package-start]").fill("11:00");
+  }
+  await page.locator("#calculatePackageDates").click();
+  await page.locator("#saveNewPackage").click();
+  return page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+}
+
 function mondayOfCurrentWeek() {
   const date = new Date();
   date.setHours(0, 0, 0, 0);
@@ -6147,6 +6195,82 @@ test("после истечения срока занятия сгорают, а
   expect(saved.students[0].packages[0].transferEvents).toHaveLength(1);
   await page.locator("#showPackageHistory").click();
   await expect(page.locator('[data-activate-package="pw-expiry-next-package"]')).toBeVisible();
+});
+
+
+test("40-дневный срок корректно проходит через границу декабря и января", async ({ page }) => {
+  const firstDate = "25.12.2026";
+  const saved = await createDurationPackage(page, firstDate, 40);
+  const expected = "02.02.2027";
+  const pkg = saved.students[0].packages[0];
+  expect(pkg.durationDays).toBe(40);
+  expect(pkg.baseEndDate).toBe(expected);
+  expect(pkg.endDate).toBe(expected);
+});
+
+test("40-дневный срок корректно учитывает 29 февраля високосного года", async ({ page }) => {
+  const firstDate = "21.02.2028";
+  const saved = await createDurationPackage(page, firstDate, 40);
+  const expected = "31.03.2028";
+  const pkg = saved.students[0].packages[0];
+  expect(pkg.durationDays).toBe(40);
+  expect(pkg.baseEndDate).toBe(expected);
+  expect(pkg.endDate).toBe(expected);
+});
+
+test("при сроке в один день дата окончания совпадает с первым днём", async ({ page }) => {
+  const firstDate = nextMonday();
+  const saved = await createDurationPackage(page, firstDate, 1);
+  const pkg = saved.students[0].packages[0];
+  expect(pkg.durationDays).toBe(1);
+  expect(pkg.baseEndDate).toBe(firstDate);
+  expect(pkg.endDate).toBe(firstDate);
+  expect(saved.lessons.filter(item => item.packageId === pkg.id)).toHaveLength(1);
+});
+
+test("если первый день срока попадает на отпуск, занятие пропускается, а срок продлевается", async ({ page }) => {
+  const firstDate = nextMonday();
+  const saved = await createDurationPackage(page, firstDate, 40, [{ from: firstDate, to: firstDate }]);
+  const pkg = saved.students[0].packages[0];
+  const baseEnd = parseDateValue(firstDate);
+  baseEnd.setDate(baseEnd.getDate() + 39);
+  const extendedEnd = new Date(baseEnd);
+  extendedEnd.setDate(extendedEnd.getDate() + 1);
+  expect(pkg.baseEndDate).toBe(localDate(baseEnd));
+  expect(pkg.endDate).toBe(localDate(extendedEnd));
+  const lessons = saved.lessons.filter(item => item.packageId === pkg.id);
+  expect(lessons).toHaveLength(1);
+  expect(lessons[0].date).not.toBe(firstDate);
+});
+
+test("изменение стандартного срока предлагается отдельно для каждого ожидающего абонемента", async ({ page }) => {
+  const fixture = transferFixture({ size: 1, count: 1 });
+  fixture.lessons[0].status = "Проведено";
+  fixture.appSettings.packageDurationDays = 40;
+  fixture.students[0].packages.push(
+    { id: "pw-pending-duration-a", number: 2, size: 8, price: 8000, durationDays: 40, status: "Ожидает активации" },
+    { id: "pw-pending-duration-b", number: 3, size: 8, price: 8000, durationDays: 35, status: "Ожидает активации" }
+  );
+  await openTransferStudent(page, fixture);
+  await page.evaluate(async () => {
+    const data = await import("/js/data.js?v=20261222-1");
+    data.appSettings.packageDurationDays = 30;
+    data.saveAppData();
+  });
+  await page.locator("#showPackageHistory").click();
+  await expect(page.locator('[data-accept-duration-change="pw-pending-duration-a"]')).toBeVisible();
+  await expect(page.locator('[data-accept-duration-change="pw-pending-duration-b"]')).toBeVisible();
+  await page.locator('[data-accept-duration-change="pw-pending-duration-a"]').click();
+  await expect(page.locator('[data-accept-duration-change="pw-pending-duration-a"]')).toHaveCount(0);
+  await expect(page.locator('[data-accept-duration-change="pw-pending-duration-b"]')).toBeVisible();
+  await page.locator('[data-reject-duration-change="pw-pending-duration-b"]').click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("teacherCabinetDataV1")));
+  const accepted = saved.students[0].packages.find(item => item.id === "pw-pending-duration-a");
+  const rejected = saved.students[0].packages.find(item => item.id === "pw-pending-duration-b");
+  expect(accepted.durationDays).toBe(30);
+  expect(accepted.durationChangeDecisionFor).toBe(30);
+  expect(rejected.durationDays).toBe(35);
+  expect(rejected.durationChangeDecisionFor).toBe(30);
 });
 
 test("при отключённом ограничении срока не сгорают занятия просроченного абонемента", async ({ page }) => {
